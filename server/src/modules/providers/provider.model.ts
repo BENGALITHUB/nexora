@@ -1,0 +1,1 @@
+// Provider model scaffold.
