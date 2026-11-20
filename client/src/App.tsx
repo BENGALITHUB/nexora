@@ -1,13 +1,7 @@
+import { LandingPage } from "./pages/customer/LandingPage";
+
 function App() {
-    return (
-        <>
-            <div className="text-4xl font-bold text-gray-900 bg-yellow-300">
-              Nexora welcome 
-              </div>
-                
-            
-        </>
-    );
+    return <LandingPage />;
 }
 
 export default App;
