@@ -65,6 +65,12 @@ const environmentSchema = z.object({
   // Logging
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'http', 'debug']).default('debug'),
 
+  // Cloudinary Configuration
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_API_KEY: z.string().optional(),
+  CLOUDINARY_API_SECRET: z.string().optional(),
+  CLOUDINARY_FOLDER: z.string().default('nexora'),
+
   // Optional External Integrations
   CLOUD_STORAGE_BUCKET: z.string().optional(),
   CLOUD_STORAGE_REGION: z.string().optional(),
