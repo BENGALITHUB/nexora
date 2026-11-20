@@ -4,7 +4,7 @@
   "type": "module",
   "main": "dist/Server.js",
   "scripts": {
-    "dev": "tsx watch src/Server.ts",
+    "dev": "nodemon --watch src --ext ts --exec tsx src/Server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/Server.js",
     "test": "vitest run"
@@ -17,6 +17,7 @@
     "@types/multer": "^2.3.0",
     "@types/node": "^26.6.6",
     "nodemon": "^3.1.14",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
   "dependencies": {
