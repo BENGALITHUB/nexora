@@ -7,14 +7,18 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { env } from "./config/environment.js";
+import { authRouter } from "./modules/auth/auth.routes.js";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 
 export const app = express();
+
+if (env.NODE_ENV === "production") app.set("trust proxy", 1);
 
 // Security and utility middleware
 app.use(helmet());
 app.use(
     cors({
-        origin: env.CORS_ORIGIN,
+        origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
         credentials: true,
     })
 );
@@ -42,16 +46,9 @@ app.get(`${env.API_PREFIX}/health`, (_req: Request, res: Response) => {
     });
 });
 
-// Centralized error handling middleware
-app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-    console.error("Unhandled application error:", err.message);
-    res.status(500).json({
-        error: "Internal Server Error",
-        message:
-            env.NODE_ENV === "production"
-                ? "An unexpected error occurred."
-                : err.message,
-    });
-});
+app.use(`${env.API_PREFIX}/auth`, authRouter);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;

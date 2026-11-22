@@ -1,0 +1,185 @@
+import { env } from "../../config/environment";
+
+export type PublicUser = {
+    id: string;
+    email: string;
+    fullName: string;
+    role: "customer" | "provider" | "admin";
+    status: "active" | "pending" | "suspended" | "rejected";
+    emailVerified: boolean;
+    phoneVerified: boolean;
+};
+
+export type OtpChallengeResponse = {
+    challengeId: string;
+    expiresInSeconds: number;
+    resendAvailableInSeconds: number;
+};
+
+type ApiEnvelope<T> = { success: true; data: T; message?: string };
+type ErrorEnvelope = {
+    success: false;
+    error: { code: string; message: string; details?: Record<string, number> };
+};
+
+export class AuthApiError extends Error {
+    public readonly code: string;
+    public readonly status: number;
+    public readonly details?: Record<string, number>;
+
+    constructor(
+        code: string,
+        message: string,
+        status: number,
+        details?: Record<string, number>
+    ) {
+        super(message);
+        this.code = code;
+        this.status = status;
+        this.details = details;
+    }
+}
+
+function csrfToken(): string | undefined {
+    return document.cookie
+        .split("; ")
+        .find((value) => value.startsWith("nexora_csrf="))
+        ?.split("=")
+        .slice(1)
+        .join("=");
+}
+
+async function api<T>(
+    path: string,
+    init: RequestInit = {},
+    allowRefresh = true
+): Promise<T> {
+    const csrf = csrfToken();
+    const isFormData = init.body instanceof FormData;
+    let response: Response;
+    try {
+        response = await fetch(`${env.VITE_API_BASE_URL}${path}`, {
+            ...init,
+            credentials: "include",
+            headers: {
+                ...(isFormData ? {} : { "Content-Type": "application/json" }),
+                ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}),
+                ...init.headers,
+            },
+        });
+    } catch {
+        throw new AuthApiError(
+            "NETWORK_ERROR",
+            "We could not reach NEXORA. Check your connection and try again.",
+            0
+        );
+    }
+    const payload = (await response.json().catch(() => null)) as
+        ApiEnvelope<T> | ErrorEnvelope | null;
+    if (!response.ok || !payload || !payload.success) {
+        const error = payload && !payload.success ? payload.error : undefined;
+        if (
+            allowRefresh &&
+            response.status === 401 &&
+            error?.code === "SESSION_EXPIRED" &&
+            path !== "/auth/refresh"
+        ) {
+            await api<{ user: PublicUser }>(
+                "/auth/refresh",
+                { method: "POST" },
+                false
+            );
+            return api<T>(path, init, false);
+        }
+        throw new AuthApiError(
+            error?.code ?? "REQUEST_FAILED",
+            error?.message ?? "The request could not be completed.",
+            response.status,
+            error?.details
+        );
+    }
+    return payload.data;
+}
+
+export function sendEmailOtp(email: string, purpose: "login" | "registration") {
+    return api<OtpChallengeResponse>("/auth/email/send-otp", {
+        method: "POST",
+        body: JSON.stringify({ email, purpose }),
+    });
+}
+
+export function resendEmailOtp(
+    email: string,
+    challengeId: string,
+    purpose: "login" | "registration"
+) {
+    return api<OtpChallengeResponse>("/auth/email/resend-otp", {
+        method: "POST",
+        body: JSON.stringify({ email, challengeId, purpose }),
+    });
+}
+
+export function verifyEmailOtp(
+    email: string,
+    challengeId: string,
+    otp: string,
+    purpose: "login" | "registration"
+) {
+    return api<{ challengeId: string; user?: PublicUser }>(
+        "/auth/email/verify-otp",
+        {
+            method: "POST",
+            body: JSON.stringify({ email, challengeId, otp, purpose }),
+        }
+    );
+}
+
+function registrationFormData(
+    values: Record<string, unknown>,
+    challengeId: string,
+    fileFields: string[]
+) {
+    const form = new FormData();
+    const data: Record<string, unknown> = { challengeId };
+    for (const [key, value] of Object.entries(values)) {
+        if (fileFields.includes(key)) {
+            if (value instanceof File) form.append(key, value);
+        } else {
+            data[key] = value;
+        }
+    }
+    form.append("data", JSON.stringify(data));
+    return form;
+}
+
+export function registerCustomer(
+    values: Record<string, unknown>,
+    challengeId: string
+) {
+    return api<{ user: PublicUser }>("/auth/register/customer", {
+        method: "POST",
+        body: registrationFormData(values, challengeId, ["profilePhoto"]),
+    });
+}
+
+export function registerProvider(
+    values: Record<string, unknown>,
+    challengeId: string
+) {
+    return api<{ user: PublicUser }>("/auth/register/provider", {
+        method: "POST",
+        body: registrationFormData(values, challengeId, [
+            "profilePhoto",
+            "identityDocument",
+            "professionalCertificate",
+        ]),
+    });
+}
+
+export function getCurrentUser() {
+    return api<{ user: PublicUser }>("/auth/me");
+}
+
+export function logout() {
+    return api<Record<string, never>>("/auth/logout", { method: "POST" });
+}
