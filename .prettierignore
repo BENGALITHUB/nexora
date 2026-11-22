@@ -1,0 +1,25 @@
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+dist/
+**/dist/
+build/
+coverage/
+.vite/
+
+# Version control
+.git/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Generated and temporary files
+*.min.js
+*.min.css
+*.log
+uploads/

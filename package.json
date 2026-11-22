@@ -1,0 +1,26 @@
+{
+  "devDependencies": {
+    "prettier": "^3.10.1",
+    "prettier-plugin-tailwindcss": "^0.8.1"
+  },
+  "name": "nexora",
+  "version": "1.0.0",
+  "description": "MERN application organized as a modular monolith with customer, provider, and admin experiences.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BENGALITHUB/nexora.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/BENGALITHUB/nexora/issues"
+  },
+  "homepage": "https://github.com/BENGALITHUB/nexora#readme"
+}

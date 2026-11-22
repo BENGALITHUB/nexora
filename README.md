@@ -17,14 +17,17 @@ Detailed configuration documentation, environment variable reference tables, sec
 ### Quick Start
 
 1. **Configure Environment Files**:
+
    ```bash
    # Copy example files
    cp client/.env.example client/.env
    cp server/.env.example server/.env
    ```
+
    Fill in `server/.env` with your MongoDB Atlas URI and cryptographically secure secrets.
 
 2. **Start Backend**:
+
    ```bash
    cd server
    npm run build
@@ -36,4 +39,3 @@ Detailed configuration documentation, environment variable reference tables, sec
    cd client
    npm run dev
    ```
-
