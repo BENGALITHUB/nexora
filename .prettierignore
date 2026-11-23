@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+
+>>>>>>> d07730706ecae02194dc0e1a0f83b6d75f62eb09
 # Dependencies
 node_modules/
 **/node_modules/
@@ -21,4 +25,5 @@ coverage/
 *.min.js
 *.min.css
 *.log
+uploads/
 uploads/

@@ -39,6 +39,7 @@ Detailed configuration documentation, environment variable reference tables, sec
    cd client
    npm run dev
    ```
+<<<<<<< HEAD
 
 ## Email OTP authentication
 
@@ -82,3 +83,5 @@ Automated tests mock delivery and never send email. To explicitly validate an
 approved developer-controlled inbox, set `SMTP_SMOKE_RECIPIENT` and run
 `npm run smtp:smoke` from `server`; this command is never run by the test suite
 or server startup.
+=======
+>>>>>>> d07730706ecae02194dc0e1a0f83b6d75f62eb09
