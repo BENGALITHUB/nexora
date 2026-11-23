@@ -1,57 +1,83 @@
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { ThemeProvider } from "./context/ThemeContext";
 import { LandingPage } from "./pages/customer/LandingPage";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { lazy, Suspense } from "react";
+import { AdminLayout } from "./layouts/AdminLayout";
 
-const RegistrationPage = lazy(() =>
-    import("./pages/auth/RegistrationPage").then((module) => ({
-        default: module.RegistrationPage,
-    }))
-);
+// Admin Pages
+import { OverviewPage } from "./pages/admin/OverviewPage";
+import { CustomersPage } from "./pages/admin/CustomersPage";
+import { ProvidersPage } from "./pages/admin/ProvidersPage";
+import { KYCPage } from "./pages/admin/KYCPage";
+import { CategoriesPage } from "./pages/admin/CategoriesPage";
+import { RequestsPage } from "./pages/admin/RequestsPage";
+import { MatchingPage } from "./pages/admin/MatchingPage";
+import { BookingsPage } from "./pages/admin/BookingsPage";
+import { ManpowerPage } from "./pages/admin/ManpowerPage";
+import { PaymentsPage } from "./pages/admin/PaymentsPage";
+import { SettlementsPage } from "./pages/admin/SettlementsPage";
+import { ReviewsPage } from "./pages/admin/ReviewsPage";
+import { ComplaintsPage } from "./pages/admin/ComplaintsPage";
+import { NotificationsPage } from "./pages/admin/NotificationsPage";
+import { LocationsPage } from "./pages/admin/LocationsPage";
+import { ReportsPage } from "./pages/admin/ReportsPage";
+import { SettingsPage } from "./pages/admin/SettingsPage";
+import { AdminsPage } from "./pages/admin/AdminsPage";
+import { AuditPage } from "./pages/admin/AuditPage";
 
-const LoginPage = lazy(() =>
-    import("./pages/auth/LoginPage").then((module) => ({
-        default: module.LoginPage,
-    }))
-);
-
-const AccountDestinationPage = lazy(() =>
-    import("./pages/auth/AccountDestinationPage").then((module) => ({
-        default: module.AccountDestinationPage,
-    }))
-);
-
-function App() {
+export function App() {
     return (
-        <BrowserRouter>
-            <Suspense
-                fallback={
-                    <div
-                        className="grid min-h-screen place-items-center bg-[#F8F6F1] px-5 text-center font-['Manrope',system-ui,sans-serif] text-sm font-bold text-[#697B76]"
-                        role="status"
-                    >
-                        Preparing your NEXORA experience…
-                    </div>
-                }
-            >
+        <ThemeProvider>
+            <BrowserRouter>
                 <Routes>
+                    {/* Customer Public Landing Page */}
                     <Route path="/" element={<LandingPage />} />
-                    <Route path="/register" element={<RegistrationPage />} />
-                    <Route path="/login" element={<LoginPage />} />
+
+                    {/* Admin Portal Workspace */}
+                    <Route path="/admin" element={<AdminLayout />}>
+                        <Route
+                            index
+                            element={<Navigate to="/admin/overview" replace />}
+                        />
+                        <Route path="overview" element={<OverviewPage />} />
+                        <Route path="customers" element={<CustomersPage />} />
+                        <Route path="providers" element={<ProvidersPage />} />
+                        <Route path="kyc" element={<KYCPage />} />
+                        <Route path="categories" element={<CategoriesPage />} />
+                        <Route path="requests" element={<RequestsPage />} />
+                        <Route path="matching" element={<MatchingPage />} />
+                        <Route path="bookings" element={<BookingsPage />} />
+                        <Route path="manpower" element={<ManpowerPage />} />
+                        <Route path="payments" element={<PaymentsPage />} />
+                        <Route
+                            path="settlements"
+                            element={<SettlementsPage />}
+                        />
+                        <Route path="reviews" element={<ReviewsPage />} />
+                        <Route path="complaints" element={<ComplaintsPage />} />
+                        <Route
+                            path="notifications"
+                            element={<NotificationsPage />}
+                        />
+                        <Route path="locations" element={<LocationsPage />} />
+                        <Route path="reports" element={<ReportsPage />} />
+                        <Route path="settings" element={<SettingsPage />} />
+                        <Route path="admins" element={<AdminsPage />} />
+                        <Route path="audit" element={<AuditPage />} />
+                        {/* Catch-all admin fallback */}
+                        <Route
+                            path="*"
+                            element={<Navigate to="/admin/overview" replace />}
+                        />
+                    </Route>
+
+                    {/* Global Fallback */}
                     <Route
-                        path="/customer/dashboard"
-                        element={<AccountDestinationPage />}
-                    />
-                    <Route
-                        path="/provider/dashboard"
-                        element={<AccountDestinationPage />}
-                    />
-                    <Route
-                        path="/provider/pending"
-                        element={<AccountDestinationPage />}
+                        path="*"
+                        element={<Navigate to="/admin/overview" replace />}
                     />
                 </Routes>
-            </Suspense>
-        </BrowserRouter>
+            </BrowserRouter>
+        </ThemeProvider>
     );
 }
 

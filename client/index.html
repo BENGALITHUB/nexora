@@ -18,7 +18,25 @@
             content="Explore local service categories and manpower requirements for Dinhata and Cooch Behar."
         />
         <meta property="og:type" content="website" />
-        <title>NEXORA — The Right Help. Right Around You.</title>
+        <title>
+            NEXORA — Admin Portal | Local Services &amp; Manpower Marketplace
+        </title>
+        <script>
+            (function () {
+                try {
+                    var saved = localStorage.getItem("nexora_theme");
+                    var prefersDark =
+                        window.matchMedia &&
+                        window.matchMedia("(prefers-color-scheme: dark)")
+                            .matches;
+                    if (saved === "dark" || (!saved && prefersDark)) {
+                        document.documentElement.classList.add("dark");
+                    } else {
+                        document.documentElement.classList.remove("dark");
+                    }
+                } catch (e) {}
+            })();
+        </script>
     </head>
     <body>
         <div id="root"></div>

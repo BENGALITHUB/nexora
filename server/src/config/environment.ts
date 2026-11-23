@@ -67,21 +67,6 @@ const environmentSchema = z.object({
             "JWT_REFRESH_SECRET must be at least 32 characters for cryptographic security"
         ),
     JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
-    OTP_HMAC_SECRET: z
-        .string({
-            message:
-                'OTP_HMAC_SECRET is required. Generate it with crypto.randomBytes(32).toString("hex")',
-        })
-        .min(32, "OTP_HMAC_SECRET must be at least 32 characters"),
-
-    // Transactional email
-    SMTP_HOST: z.string().min(1, "SMTP_HOST is required"),
-    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
-    SMTP_USER: z
-        .string()
-        .email("SMTP_USER must be a valid sender email address"),
-    SMTP_APP_PASSWORD: z.string().min(1, "SMTP_APP_PASSWORD is required"),
-    SMTP_SMOKE_RECIPIENT: z.string().email().optional(),
 
     // Cookie Configuration
     COOKIE_SECRET: z

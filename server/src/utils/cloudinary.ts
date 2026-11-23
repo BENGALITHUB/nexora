@@ -74,7 +74,6 @@ export interface CloudinaryUploadOptions {
     overwrite?: boolean;
     transformation?: Record<string, any> | Record<string, any>[];
     allowedFormats?: string[];
-    deliveryType?: "upload" | "authenticated" | "private";
 }
 
 export interface CloudinaryFileResult {
@@ -133,7 +132,6 @@ export async function uploadBufferToCloudinary(
                 tags: options.tags,
                 transformation: options.transformation,
                 allowed_formats: options.allowedFormats,
-                type: options.deliveryType,
             },
             (error?: UploadApiErrorResponse, result?: UploadApiResponse) => {
                 if (error || !result) {
@@ -174,7 +172,6 @@ export async function uploadFilePathToCloudinary(
             tags: options.tags,
             transformation: options.transformation,
             allowed_formats: options.allowedFormats,
-            type: options.deliveryType,
         });
 
         return formatUploadResponse(result);
