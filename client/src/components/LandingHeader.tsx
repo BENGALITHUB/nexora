@@ -1,13 +1,10 @@
 import { Menu, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { navigationItems } from "../features/landing/landingContent";
 import { BrandLogo } from "./BrandLogo";
 
-type LandingHeaderProps = {
-    onOpenPortal: () => void;
-};
-
-export function LandingHeader({ onOpenPortal }: LandingHeaderProps) {
+export function LandingHeader() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
     useEffect(() => {
@@ -56,14 +53,13 @@ export function LandingHeader({ onOpenPortal }: LandingHeaderProps) {
                     </nav>
 
                     <div className="flex items-center gap-3">
-                        <button
+                        <Link
                             className="hidden min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-[#101F30] transition hover:text-[#9E7F46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] md:inline-flex"
-                            type="button"
-                            onClick={onOpenPortal}
+                            to="/login"
                         >
                             <UserRound aria-hidden="true" size={17} />
                             Login / Register
-                        </button>
+                        </Link>
                         <a
                             className="hidden min-h-11 items-center justify-center rounded-full bg-[#C6A56B] px-5 py-2.5 text-sm font-bold text-[#101F30] shadow-[0_10px_25px_rgba(198,165,107,0.22)] transition hover:-translate-y-0.5 hover:bg-[#E0C797] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101F30] sm:inline-flex"
                             href="#become-provider"
@@ -133,16 +129,13 @@ export function LandingHeader({ onOpenPortal }: LandingHeaderProps) {
                             >
                                 Join as a professional
                             </a>
-                            <button
+                            <Link
                                 className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 px-6 py-3 text-sm font-bold text-white transition hover:border-[#C6A56B] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
-                                type="button"
-                                onClick={() => {
-                                    closeMenu();
-                                    onOpenPortal();
-                                }}
+                                to="/login"
+                                onClick={closeMenu}
                             >
                                 Login / Register
-                            </button>
+                            </Link>
                         </div>
                     </aside>
                 </div>

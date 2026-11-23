@@ -35,6 +35,7 @@ declare module "express" {
 
     export interface ExpressFactory {
         (): Application;
+        Router(): Application;
         json(options?: any): any;
         urlencoded(options?: any): any;
         static(root: string, options?: any): any;

@@ -1,7 +1,27 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { ThemeProvider } from "./context/ThemeContext";
 import { LandingPage } from "./pages/customer/LandingPage";
 import { AdminLayout } from "./layouts/AdminLayout";
+
+// Lazy-loaded Auth Pages (Incoming Changes)
+const RegistrationPage = lazy(() =>
+    import("./pages/auth/RegistrationPage").then((module) => ({
+        default: module.RegistrationPage,
+    }))
+);
+
+const LoginPage = lazy(() =>
+    import("./pages/auth/LoginPage").then((module) => ({
+        default: module.LoginPage,
+    }))
+);
+
+const AccountDestinationPage = lazy(() =>
+    import("./pages/auth/AccountDestinationPage").then((module) => ({
+        default: module.AccountDestinationPage,
+    }))
+);
 
 // Admin Pages
 import { OverviewPage } from "./pages/admin/OverviewPage";
@@ -28,54 +48,81 @@ export function App() {
     return (
         <ThemeProvider>
             <BrowserRouter>
-                <Routes>
-                    {/* Customer Public Landing Page */}
-                    <Route path="/" element={<LandingPage />} />
+                <Suspense
+                    fallback={
+                        <div
+                            className="grid min-h-screen place-items-center bg-[#F8F6F1] px-5 text-center font-['Manrope',system-ui,sans-serif] text-sm font-bold text-[#697B76]"
+                            role="status"
+                        >
+                            Preparing your NEXORA experience…
+                        </div>
+                    }
+                >
+                    <Routes>
+                        {/* Customer Public Landing Page */}
+                        <Route path="/" element={<LandingPage />} />
 
-                    {/* Admin Portal Workspace */}
-                    <Route path="/admin" element={<AdminLayout />}>
+                        {/* Incoming Authentication & Dashboard Routes */}
+                        <Route path="/register" element={<RegistrationPage />} />
+                        <Route path="/login" element={<LoginPage />} />
                         <Route
-                            index
-                            element={<Navigate to="/admin/overview" replace />}
+                            path="/customer/dashboard"
+                            element={<AccountDestinationPage />}
                         />
-                        <Route path="overview" element={<OverviewPage />} />
-                        <Route path="customers" element={<CustomersPage />} />
-                        <Route path="providers" element={<ProvidersPage />} />
-                        <Route path="kyc" element={<KYCPage />} />
-                        <Route path="categories" element={<CategoriesPage />} />
-                        <Route path="requests" element={<RequestsPage />} />
-                        <Route path="matching" element={<MatchingPage />} />
-                        <Route path="bookings" element={<BookingsPage />} />
-                        <Route path="manpower" element={<ManpowerPage />} />
-                        <Route path="payments" element={<PaymentsPage />} />
                         <Route
-                            path="settlements"
-                            element={<SettlementsPage />}
+                            path="/provider/dashboard"
+                            element={<AccountDestinationPage />}
                         />
-                        <Route path="reviews" element={<ReviewsPage />} />
-                        <Route path="complaints" element={<ComplaintsPage />} />
                         <Route
-                            path="notifications"
-                            element={<NotificationsPage />}
+                            path="/provider/pending"
+                            element={<AccountDestinationPage />}
                         />
-                        <Route path="locations" element={<LocationsPage />} />
-                        <Route path="reports" element={<ReportsPage />} />
-                        <Route path="settings" element={<SettingsPage />} />
-                        <Route path="admins" element={<AdminsPage />} />
-                        <Route path="audit" element={<AuditPage />} />
-                        {/* Catch-all admin fallback */}
+
+                        {/* Admin Portal Workspace */}
+                        <Route path="/admin" element={<AdminLayout />}>
+                            <Route
+                                index
+                                element={<Navigate to="/admin/overview" replace />}
+                            />
+                            <Route path="overview" element={<OverviewPage />} />
+                            <Route path="customers" element={<CustomersPage />} />
+                            <Route path="providers" element={<ProvidersPage />} />
+                            <Route path="kyc" element={<KYCPage />} />
+                            <Route path="categories" element={<CategoriesPage />} />
+                            <Route path="requests" element={<RequestsPage />} />
+                            <Route path="matching" element={<MatchingPage />} />
+                            <Route path="bookings" element={<BookingsPage />} />
+                            <Route path="manpower" element={<ManpowerPage />} />
+                            <Route path="payments" element={<PaymentsPage />} />
+                            <Route
+                                path="settlements"
+                                element={<SettlementsPage />}
+                            />
+                            <Route path="reviews" element={<ReviewsPage />} />
+                            <Route path="complaints" element={<ComplaintsPage />} />
+                            <Route
+                                path="notifications"
+                                element={<NotificationsPage />}
+                            />
+                            <Route path="locations" element={<LocationsPage />} />
+                            <Route path="reports" element={<ReportsPage />} />
+                            <Route path="settings" element={<SettingsPage />} />
+                            <Route path="admins" element={<AdminsPage />} />
+                            <Route path="audit" element={<AuditPage />} />
+                            {/* Catch-all admin fallback */}
+                            <Route
+                                path="*"
+                                element={<Navigate to="/admin/overview" replace />}
+                            />
+                        </Route>
+
+                        {/* Global Fallback */}
                         <Route
                             path="*"
-                            element={<Navigate to="/admin/overview" replace />}
+                            element={<Navigate to="/" replace />}
                         />
-                    </Route>
-
-                    {/* Global Fallback */}
-                    <Route
-                        path="*"
-                        element={<Navigate to="/admin/overview" replace />}
-                    />
-                </Routes>
+                    </Routes>
+                </Suspense>
             </BrowserRouter>
         </ThemeProvider>
     );
