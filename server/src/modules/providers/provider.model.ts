@@ -1,1 +1,144 @@
-// Provider model scaffold.
+import { Schema, model } from "mongoose";
+import {
+    BOOKING_STATUSES,
+    type BookingStatus,
+} from "./provider.constants.js";
+
+// --- Service Request / Offer Model ---
+const serviceOfferSchema = new Schema(
+    {
+        offerId: { type: String, required: true, unique: true, index: true },
+        providerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+        customerId: { type: Schema.Types.ObjectId, ref: "User" },
+        customerName: { type: String, required: true },
+        customerPhone: { type: String, required: true },
+        serviceName: { type: String, required: true },
+        category: { type: String, required: true },
+        description: { type: String, required: true },
+        address: { type: String, required: true },
+        distanceKm: { type: Number, default: 2.5 },
+        urgency: {
+            type: String,
+            enum: ["STANDARD", "HIGH", "EMERGENCY"],
+            default: "STANDARD",
+        },
+        requestedDate: { type: String, required: true },
+        preferredTime: { type: String, required: true },
+        budget: { type: Number, default: 500 },
+        expiresAt: { type: Date, required: true, index: true },
+        status: {
+            type: String,
+            enum: ["PENDING", "ACCEPTED", "REJECTED", "EXPIRED"],
+            default: "PENDING",
+            index: true,
+        },
+    },
+    { timestamps: true }
+);
+
+export const ServiceOfferModel = model("ServiceOffer", serviceOfferSchema);
+
+// --- Booking Model ---
+const bookingSchema = new Schema(
+    {
+        bookingId: { type: String, required: true, unique: true, index: true },
+        providerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+        customerId: { type: Schema.Types.ObjectId, ref: "User" },
+        customerName: { type: String, required: true },
+        customerPhone: { type: String, required: true },
+        serviceName: { type: String, required: true },
+        category: { type: String, required: true },
+        address: { type: String, required: true },
+        scheduledDate: { type: String, required: true },
+        scheduledTime: { type: String, required: true },
+        amount: { type: Number, required: true },
+        commission: { type: Number, required: true },
+        providerNet: { type: Number, required: true },
+        paymentMethod: {
+            type: String,
+            enum: ["CASH", "ONLINE"],
+            default: "CASH",
+        },
+        paymentStatus: {
+            type: String,
+            enum: ["PENDING", "PAID", "REFUNDED"],
+            default: "PENDING",
+        },
+        settlementStatus: {
+            type: String,
+            enum: ["PENDING", "SETTLED", "RECONCILED"],
+            default: "PENDING",
+        },
+        status: {
+            type: String,
+            enum: BOOKING_STATUSES,
+            default: "PROVIDER_ACCEPTED",
+            index: true,
+        },
+        serviceOtp: { type: String, default: "4920" },
+        timeline: [
+            {
+                status: { type: String, required: true },
+                timestamp: { type: Date, default: Date.now },
+                note: String,
+            },
+        ],
+    },
+    { timestamps: true }
+);
+
+export const BookingModel = model("Booking", bookingSchema);
+
+// --- Provider Notification Model ---
+const providerNotificationSchema = new Schema(
+    {
+        recipientId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+        type: {
+            type: String,
+            enum: ["OFFER", "BOOKING", "PAYMENT", "KYC", "ANNOUNCEMENT"],
+            required: true,
+        },
+        title: { type: String, required: true },
+        message: { type: String, required: true },
+        link: { type: String, default: "/provider/overview" },
+        read: { type: Boolean, default: false, index: true },
+    },
+    { timestamps: true }
+);
+
+export const ProviderNotificationModel = model(
+    "ProviderNotification",
+    providerNotificationSchema
+);
+
+// --- Support Ticket Model ---
+const supportTicketSchema = new Schema(
+    {
+        ticketId: { type: String, required: true, unique: true, index: true },
+        providerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+        category: {
+            type: String,
+            enum: [
+                "PAYMENT_DISPUTE",
+                "CUSTOMER_ISSUE",
+                "KYC_INQUIRY",
+                "APP_ISSUE",
+                "SAFETY_REPORT",
+            ],
+            required: true,
+        },
+        subject: { type: String, required: true, maxlength: 150 },
+        description: { type: String, required: true, maxlength: 2000 },
+        status: {
+            type: String,
+            enum: ["OPEN", "UNDER_REVIEW", "RESOLVED", "REJECTED"],
+            default: "OPEN",
+            index: true,
+        },
+        adminRemarks: String,
+        resolvedAt: Date,
+    },
+    { timestamps: true }
+);
+
+export const SupportTicketModel = model("SupportTicket", supportTicketSchema);

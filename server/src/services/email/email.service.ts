@@ -2,6 +2,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { env } from "../../config/environment.js";
 import { ApiError } from "../../utils/apiError.js";
 import { renderOtpEmail } from "./otpEmailTemplate.js";
+import { renderKycEmail, type KycEmailParams } from "./kycEmailTemplate.js";
 
 let transporter: Transporter | undefined;
 
@@ -46,6 +47,29 @@ export async function sendOtpEmail(
     }
 }
 
+export async function sendKycStatusEmail(
+    recipient: string,
+    params: KycEmailParams
+): Promise<boolean> {
+    const content = renderKycEmail(params);
+    try {
+        await getTransporter().sendMail({
+            from: { name: "NEXORA Verification Desk", address: env.SMTP_USER },
+            to: recipient,
+            subject: content.subject,
+            html: content.html,
+            text: content.text,
+        });
+        return true;
+    } catch (error) {
+        console.error(
+            `[EmailService] Failed to deliver KYC status (${params.status}) email to ${recipient}:`,
+            error
+        );
+        return false;
+    }
+}
+
 export async function sendSmtpSmokeEmail(recipient: string): Promise<void> {
     await getTransporter().sendMail({
         from: { name: "NEXORA", address: env.SMTP_USER },
@@ -55,4 +79,9 @@ export async function sendSmtpSmokeEmail(recipient: string): Promise<void> {
     });
 }
 
+export type { KycStatusType } from "./kycEmailTemplate.js";
 export type OtpMailer = (recipient: string, otp: string) => Promise<void>;
+export type KycMailer = (
+    recipient: string,
+    params: KycEmailParams
+) => Promise<boolean>;

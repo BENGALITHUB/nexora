@@ -3,6 +3,44 @@ import { lazy, Suspense } from "react";
 import { ThemeProvider } from "./context/ThemeContext";
 import { LandingPage } from "./pages/customer/LandingPage";
 import { AdminLayout } from "./layouts/AdminLayout";
+import { ProviderLayout } from "./layouts/ProviderLayout";
+import { CustomerLayout } from "./layouts/CustomerLayout";
+
+// Customer Pages
+import {
+    CustomerOverviewPage,
+    ExploreServicesPage,
+    FindProfessionalsPage,
+    ServiceRequestsPage,
+    CustomerBookingsPage,
+    ManpowerRequirementsPage,
+    CustomerMessagesPage,
+    CustomerNotificationsPage,
+    CustomerPaymentsPage,
+    CustomerReviewsPage,
+    CustomerProfilePage,
+    SavedAddressesPage,
+    CustomerSupportPage,
+    CustomerSettingsPage,
+} from "./pages/customer";
+
+// Provider Pages
+import {
+    ProviderOverviewPage,
+    IncomingRequestsPage,
+    MyBookingsPage,
+    AvailabilityPage,
+    MySchedulePage,
+    MyProfilePage,
+    ServicesSkillsPage,
+    ServiceAreaPage,
+    KycVerificationPage,
+    EarningsPage,
+    SettlementsPage as ProviderSettlementsPage,
+    ReviewsRatingsPage,
+    NotificationsPage as ProviderNotificationsPage,
+    HelpSupportPage,
+} from "./pages/provider";
 
 // Lazy-loaded Auth Pages (Incoming Changes)
 const RegistrationPage = lazy(() =>
@@ -65,17 +103,75 @@ export function App() {
                         {/* Incoming Authentication & Dashboard Routes */}
                         <Route path="/register" element={<RegistrationPage />} />
                         <Route path="/login" element={<LoginPage />} />
+                        {/* Customer Portal Workspace */}
+                        <Route path="/customer" element={<CustomerLayout />}>
+                            <Route
+                                index
+                                element={<Navigate to="/customer/overview" replace />}
+                            />
+                            <Route path="overview" element={<CustomerOverviewPage />} />
+                            <Route path="services" element={<ExploreServicesPage />} />
+                            <Route path="professionals" element={<FindProfessionalsPage />} />
+                            <Route path="requests" element={<ServiceRequestsPage />} />
+                            <Route path="bookings" element={<CustomerBookingsPage />} />
+                            <Route path="manpower" element={<ManpowerRequirementsPage />} />
+                            <Route path="messages" element={<CustomerMessagesPage />} />
+                            <Route path="notifications" element={<CustomerNotificationsPage />} />
+                            <Route path="payments" element={<CustomerPaymentsPage />} />
+                            <Route path="reviews" element={<CustomerReviewsPage />} />
+                            <Route path="profile" element={<CustomerProfilePage />} />
+                            <Route path="addresses" element={<SavedAddressesPage />} />
+                            <Route path="support" element={<CustomerSupportPage />} />
+                            <Route path="settings" element={<CustomerSettingsPage />} />
+                            <Route
+                                path="*"
+                                element={<Navigate to="/customer/overview" replace />}
+                            />
+                        </Route>
+
+                        {/* Redirect legacy /customer/dashboard */}
                         <Route
                             path="/customer/dashboard"
-                            element={<AccountDestinationPage />}
+                            element={<Navigate to="/customer/overview" replace />}
                         />
                         <Route
-                            path="/provider/dashboard"
+                            path="/account"
                             element={<AccountDestinationPage />}
+                        />
+                        {/* Provider Portal Workspace */}
+                        <Route path="/provider" element={<ProviderLayout />}>
+                            <Route
+                                index
+                                element={<Navigate to="/provider/overview" replace />}
+                            />
+                            <Route path="overview" element={<ProviderOverviewPage />} />
+                            <Route path="requests" element={<IncomingRequestsPage />} />
+                            <Route path="bookings" element={<MyBookingsPage />} />
+                            <Route path="availability" element={<AvailabilityPage />} />
+                            <Route path="schedule" element={<MySchedulePage />} />
+                            <Route path="profile" element={<MyProfilePage />} />
+                            <Route path="services" element={<ServicesSkillsPage />} />
+                            <Route path="service-area" element={<ServiceAreaPage />} />
+                            <Route path="kyc" element={<KycVerificationPage />} />
+                            <Route path="earnings" element={<EarningsPage />} />
+                            <Route path="settlements" element={<ProviderSettlementsPage />} />
+                            <Route path="reviews" element={<ReviewsRatingsPage />} />
+                            <Route path="notifications" element={<ProviderNotificationsPage />} />
+                            <Route path="support" element={<HelpSupportPage />} />
+                            <Route
+                                path="*"
+                                element={<Navigate to="/provider/overview" replace />}
+                            />
+                        </Route>
+
+                        {/* Redirect legacy /provider/dashboard and /provider/pending */}
+                        <Route
+                            path="/provider/dashboard"
+                            element={<Navigate to="/provider/overview" replace />}
                         />
                         <Route
                             path="/provider/pending"
-                            element={<AccountDestinationPage />}
+                            element={<Navigate to="/provider/kyc" replace />}
                         />
 
                         {/* Admin Portal Workspace */}
