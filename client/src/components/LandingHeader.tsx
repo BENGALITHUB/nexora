@@ -1,4 +1,4 @@
-import { Menu, UserRound, X } from "lucide-react";
+import { Menu, Shield, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { navigationItems } from "../features/landing/landingContent";
@@ -53,6 +53,14 @@ export function LandingHeader() {
                     </nav>
 
                     <div className="flex items-center gap-3">
+                        <Link
+                            className="hidden min-h-11 items-center gap-2 rounded-full border border-[#101F30]/15 bg-white/60 px-3.5 py-2 text-xs font-bold text-[#101F30] transition hover:border-[#C6A56B] hover:bg-white hover:text-[#9E7F46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] lg:inline-flex"
+                            to="/admin/login"
+                            title="Access NEXORA Administrative Terminal"
+                        >
+                            <Shield aria-hidden="true" size={15} className="text-[#C6A56B]" />
+                            <span>Admin</span>
+                        </Link>
                         <Link
                             className="hidden min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-[#101F30] transition hover:text-[#9E7F46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] md:inline-flex"
                             to="/login"
@@ -135,6 +143,14 @@ export function LandingHeader() {
                                 onClick={closeMenu}
                             >
                                 Login / Register
+                            </Link>
+                            <Link
+                                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-bold text-[#F8F6F1] transition hover:border-[#C6A56B] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
+                                to="/admin/login"
+                                onClick={closeMenu}
+                            >
+                                <Shield aria-hidden="true" size={16} className="text-[#C6A56B]" />
+                                <span>Admin Console</span>
                             </Link>
                         </div>
                     </aside>

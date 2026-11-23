@@ -64,6 +64,7 @@ import { RequestsPage } from "./pages/admin/RequestsPage";
 import { ReviewsPage } from "./pages/admin/ReviewsPage";
 import { SettingsPage } from "./pages/admin/SettingsPage";
 import { SettlementsPage } from "./pages/admin/SettlementsPage";
+import { AdminProtectedRoute } from "./components/admin/AdminProtectedRoute";
 
 // Lazy-loaded Auth Pages
 const RegistrationPage = lazy(() =>
@@ -81,6 +82,12 @@ const LoginPage = lazy(() =>
 const AccountDestinationPage = lazy(() =>
     import("./pages/auth/AccountDestinationPage").then((module) => ({
         default: module.AccountDestinationPage,
+    }))
+);
+
+const AdminLoginPage = lazy(() =>
+    import("./pages/admin/AdminLoginPage").then((module) => ({
+        default: module.AdminLoginPage,
     }))
 );
 
@@ -279,8 +286,21 @@ export function App() {
                             element={<Navigate to="/provider/kyc" replace />}
                         />
 
-                        {/* Admin Portal Workspace */}
-                        <Route path="/admin" element={<AdminLayout />}>
+                        {/* Admin Login Route */}
+                        <Route
+                            path="/admin/login"
+                            element={<AdminLoginPage />}
+                        />
+
+                        {/* Admin Portal Workspace (Protected) */}
+                        <Route
+                            path="/admin"
+                            element={
+                                <AdminProtectedRoute>
+                                    <AdminLayout />
+                                </AdminProtectedRoute>
+                            }
+                        >
                             <Route
                                 index
                                 element={

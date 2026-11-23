@@ -42,6 +42,7 @@ const userSchema = new Schema(
             enum: ["active", "pending", "suspended", "rejected"],
             required: true,
         },
+        passwordHash: { type: String, select: false },
         emailVerified: { type: Boolean, default: false, required: true },
         phoneVerified: { type: Boolean, default: false, required: true },
         profilePhoto: assetSchema,

@@ -8,6 +8,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { env } from "./config/environment.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { adminAuthRouter } from "./modules/admin/adminAuth.routes.js";
 import { providerRouter } from "./modules/providers/provider.routes.js";
 import { customerRouter } from "./modules/customers/customer.routes.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
@@ -51,6 +52,10 @@ app.get(`${env.API_PREFIX}/health`, (_req: Request, res: Response) => {
 app.use(`${env.API_PREFIX}/auth`, authRouter);
 if (env.API_PREFIX !== "/api") {
     app.use("/api/auth", authRouter);
+}
+app.use(`${env.API_PREFIX}/admin/auth`, adminAuthRouter);
+if (env.API_PREFIX !== "/api") {
+    app.use("/api/admin/auth", adminAuthRouter);
 }
 app.use(`${env.API_PREFIX}/providers`, providerRouter);
 app.use(`${env.API_PREFIX}/customers`, customerRouter);

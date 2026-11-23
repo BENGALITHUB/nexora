@@ -41,6 +41,7 @@ export class AuthApiError extends Error {
 }
 
 function csrfToken(): string | undefined {
+    if (typeof document === "undefined") return undefined;
     return document.cookie
         .split("; ")
         .find((value) => value.startsWith("nexora_csrf="))

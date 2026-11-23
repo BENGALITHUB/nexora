@@ -1,6 +1,6 @@
 import { Schema, model } from "mongoose";
 
-export const otpPurposes = ["login", "registration"] as const;
+export const otpPurposes = ["login", "registration", "admin_login"] as const;
 export type OtpPurpose = (typeof otpPurposes)[number];
 
 const otpChallengeSchema = new Schema(

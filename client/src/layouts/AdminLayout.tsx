@@ -1,14 +1,16 @@
 import React, { useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AdminSidebar } from "../components/admin/AdminSidebar";
 import { AdminHeader } from "../components/admin/AdminHeader";
 import { AdminFooter } from "../components/admin/AdminFooter";
 import { Toast, type ToastMessage } from "../components/admin/Toast";
 import { ConfirmationModal } from "../components/admin/ConfirmationModal";
 import { ADMIN_NAVIGATION } from "../data/mockAdminData";
+import { adminLogout } from "../features/admin/adminAuthApi";
 
 export const AdminLayout: React.FC = () => {
     const location = useLocation();
+    const navigate = useNavigate();
 
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -41,11 +43,17 @@ export const AdminLayout: React.FC = () => {
         }, 4000);
     };
 
-    const handleSignOut = () => {
+    const handleSignOut = async () => {
+        try {
+            await adminLogout();
+        } catch {
+            // Ignore potential network failure during logout
+        }
         showToast(
             "Signed out from NEXORA administrative console session.",
             "info"
         );
+        navigate("/admin/login", { replace: true });
     };
 
     const handleSearch = (query: string) => {

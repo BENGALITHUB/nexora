@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { otpPurposes } from "./otpChallenge.model.js";
 
+export const publicOtpPurposes = ["login", "registration"] as const;
+
 const email = z
     .string()
     .trim()
@@ -10,7 +12,7 @@ const email = z
 
 export const sendOtpSchema = z.object({
     email,
-    purpose: z.enum(otpPurposes),
+    purpose: z.enum(publicOtpPurposes),
 });
 
 export const verifyOtpSchema = sendOtpSchema.extend({
