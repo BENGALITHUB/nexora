@@ -49,6 +49,9 @@ app.get(`${env.API_PREFIX}/health`, (_req: Request, res: Response) => {
 });
 
 app.use(`${env.API_PREFIX}/auth`, authRouter);
+if (env.API_PREFIX !== "/api") {
+    app.use("/api/auth", authRouter);
+}
 app.use(`${env.API_PREFIX}/providers`, providerRouter);
 app.use(`${env.API_PREFIX}/customers`, customerRouter);
 

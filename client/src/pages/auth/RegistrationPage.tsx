@@ -1,6 +1,6 @@
 import { CircleAlert, LockKeyhole } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { CustomerRegistration } from "../../features/registration/CustomerRegistration";
 import { ProviderRegistration } from "../../features/registration/ProviderRegistration";
 import {
@@ -9,11 +9,31 @@ import {
 } from "../../features/registration/registrationComponents";
 import { RegistrationLayout } from "../../layouts/RegistrationLayout";
 
-export function RegistrationPage() {
-    const [role, setRole] = useState<RegistrationRole>("customer");
+export function RegistrationPage({
+    initialRole,
+}: {
+    initialRole?: RegistrationRole;
+} = {}) {
+    const location = useLocation();
+    const effectiveRole: RegistrationRole =
+        initialRole ||
+        (location.pathname.includes("/provider") ? "provider" : "customer");
+    const [role, setRole] = useState<RegistrationRole>(effectiveRole);
     const [statusMessage, setStatusMessage] = useState(
-        "Customer registration selected."
+        effectiveRole === "customer"
+            ? "Customer registration selected."
+            : "Service provider registration selected."
     );
+
+    useEffect(() => {
+        if (initialRole) {
+            setRole(initialRole);
+        } else if (location.pathname.includes("/provider")) {
+            setRole("provider");
+        } else if (location.pathname.includes("/customer")) {
+            setRole("customer");
+        }
+    }, [initialRole, location.pathname]);
 
     useEffect(() => {
         const previousTitle = document.title;

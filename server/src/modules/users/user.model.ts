@@ -23,6 +23,13 @@ const userSchema = new Schema(
             lowercase: true,
             trim: true,
         },
+        normalizedEmail: {
+            type: String,
+            lowercase: true,
+            trim: true,
+            index: true,
+        },
+        emailVerifiedAt: { type: Date },
         fullName: { type: String, required: true, trim: true, maxlength: 100 },
         mobile: { type: String, required: true, unique: true },
         role: {
@@ -90,6 +97,15 @@ const userSchema = new Schema(
 
 userSchema.index({ role: 1, status: 1 });
 
+userSchema.pre("save", function () {
+    if (this.email && (!this.normalizedEmail || this.isModified("email"))) {
+        this.normalizedEmail = this.email.toLowerCase().trim();
+    }
+    if (this.emailVerified && !this.emailVerifiedAt) {
+        this.emailVerifiedAt = new Date();
+    }
+});
+
 export const UserModel = model("User", userSchema);
 export type UserDocument = InstanceType<typeof UserModel>;
 
@@ -97,10 +113,14 @@ export function toSafeUser(user: UserDocument) {
     return {
         id: user.id as string,
         email: user.email as string,
+        normalizedEmail:
+            user.normalizedEmail || (user.email ? user.email.toLowerCase().trim() : ""),
         fullName: user.fullName as string,
         role: user.role as UserRole,
         status: user.status as AccountStatus,
+        accountStatus: user.status as AccountStatus,
         emailVerified: Boolean(user.emailVerified),
+        emailVerifiedAt: user.emailVerifiedAt,
         phoneVerified: Boolean(user.phoneVerified),
     };
 }

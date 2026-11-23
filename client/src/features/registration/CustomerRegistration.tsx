@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, CircleAlert, LoaderCircle, PartyPopper } from "lucide-react";
+import { Check, CheckCircle2, LoaderCircle, PartyPopper } from "lucide-react";
 import { useState } from "react";
-import { AuthApiError, registerCustomer, sendEmailOtp } from "../auth/authApi";
-import { RegistrationEmailVerification } from "../auth/RegistrationEmailVerification";
+import { Link } from "react-router-dom";
+import { AuthApiError, registerCustomer } from "../auth/authApi";
+import { RegistrationEmailVerifier } from "./RegistrationEmailVerifier";
 import {
     useForm,
     useWatch,
@@ -38,18 +39,19 @@ type CustomerRegistrationProps = {
 export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
     const [currentStep, setCurrentStep] = useState(0);
     const [isPreviewComplete, setIsPreviewComplete] = useState(false);
-    const [pendingRegistration, setPendingRegistration] = useState<{
-        values: CustomerRegistrationValues;
-        challengeId: string;
-        cooldown: number;
-    } | null>(null);
+    const [verifiedChallengeId, setVerifiedChallengeId] = useState<string | null>(null);
+    const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+    const [isEmailVerified, setIsEmailVerified] = useState(false);
+    const [emailVerificationError, setEmailVerificationError] = useState<string | null>(null);
+    const [isRegistering, setIsRegistering] = useState(false);
+
     const {
         register,
         control,
         setValue,
         trigger,
         handleSubmit,
-        formState: { errors, isSubmitting },
+        formState: { errors },
     } = useForm<CustomerRegistrationValues>({
         resolver: zodResolver(customerRegistrationSchema),
         mode: "onTouched",
@@ -78,31 +80,53 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
             onStatus("Please review the highlighted fields before continuing.");
             return;
         }
+
+        // Email verification is strictly mandatory before leaving Step 0 (Personal Details)
+        if (currentStep === 0) {
+            const currentEmail = values.email?.toLowerCase().trim();
+            if (!isEmailVerified || !verifiedChallengeId || verifiedEmail !== currentEmail) {
+                setEmailVerificationError(
+                    "Please click 'Verify Email' and complete verification before continuing."
+                );
+                onStatus("Email verification is mandatory before proceeding to location details.");
+                return;
+            }
+        }
+
         setCurrentStep((step) => Math.min(step + 1, steps.length - 1));
         onStatus(`${steps[currentStep]} details saved for this session.`);
     };
 
-    const beginRegistration = async (
+    const finalizeRegistration = async (
         registrationValues: CustomerRegistrationValues
     ) => {
-        onStatus("Sending a secure verification code to your email…");
-        try {
-            const challenge = await sendEmailOtp(
-                registrationValues.email,
-                "registration"
+        const currentEmail = registrationValues.email.toLowerCase().trim();
+        if (!isEmailVerified || !verifiedChallengeId || verifiedEmail !== currentEmail) {
+            setCurrentStep(0);
+            setEmailVerificationError(
+                "Please verify your email address before creating your account."
             );
-            setPendingRegistration({
-                values: registrationValues,
-                challengeId: challenge.challengeId,
-                cooldown: challenge.resendAvailableInSeconds,
-            });
-            onStatus("Verification code sent. It expires in five minutes.");
+            onStatus("Email verification is mandatory before creating your account.");
+            return;
+        }
+
+        setIsRegistering(true);
+        onStatus("Creating your NEXORA customer account…");
+        try {
+            await registerCustomer(
+                registrationValues as unknown as Record<string, unknown>,
+                verifiedChallengeId
+            );
+            setIsPreviewComplete(true);
+            onStatus("Your NEXORA account has been created successfully. You can now sign in.");
         } catch (error) {
             onStatus(
                 error instanceof AuthApiError
                     ? error.message
-                    : "The verification email could not be sent."
+                    : "Registration could not be completed."
             );
+        } finally {
+            setIsRegistering(false);
         }
     };
 
@@ -125,45 +149,22 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                     Welcome to NEXORA.
                 </h2>
                 <p className="mt-4 text-base leading-7 text-[#576561]">
-                    Your email was verified and your customer account was
-                    created securely.
+                    Your NEXORA account has been created successfully. You can now sign in.
                 </p>
                 <div className="mt-6 rounded-xl bg-[#F2EFE9] p-4 text-sm leading-6 text-[#576561]">
-                    Your email is verified. Your mobile number remains
+                    ✓ Your email is verified. Your mobile number remains
                     unverified until NEXORA completes a separate mobile OTP
                     flow.
                 </div>
-                <button
-                    className="mt-7 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#101F30] px-6 text-sm font-extrabold text-white transition hover:bg-[#182C43] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
-                    type="button"
-                    onClick={() => setIsPreviewComplete(false)}
-                >
-                    Review my information
-                </button>
+                <div className="mt-7">
+                    <Link
+                        className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#101F30] px-6 text-sm font-extrabold text-white transition hover:bg-[#182C43] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] shadow-md"
+                        to="/login"
+                    >
+                        Sign in to your account
+                    </Link>
+                </div>
             </section>
-        );
-    }
-
-    if (pendingRegistration) {
-        return (
-            <RegistrationEmailVerification
-                email={pendingRegistration.values.email}
-                initialChallengeId={pendingRegistration.challengeId}
-                initialCooldown={pendingRegistration.cooldown}
-                onCancel={() => setPendingRegistration(null)}
-                onVerified={async (challengeId) => {
-                    await registerCustomer(
-                        pendingRegistration.values as unknown as Record<
-                            string,
-                            unknown
-                        >,
-                        challengeId
-                    );
-                    setPendingRegistration(null);
-                    setIsPreviewComplete(true);
-                    onStatus("Customer account created successfully.");
-                }}
-            />
         );
     }
 
@@ -171,7 +172,7 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
         <form
             className="mt-7"
             noValidate
-            onSubmit={handleSubmit(beginRegistration, () =>
+            onSubmit={handleSubmit(finalizeRegistration, () =>
                 onStatus(
                     "Please review the highlighted fields before continuing."
                 )
@@ -191,7 +192,7 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                         <StepHeading
                             eyebrow="Step 01"
                             title="Tell us about yourself."
-                            description="We’ll use these details to prepare your customer profile. Mobile verification will be added only after secure OTP integration."
+                            description="We’ll use these details to prepare your customer profile. Mandatory email verification protects your account identity."
                             id="customer-personal-title"
                         />
                         <div className="mt-7 grid gap-5 sm:grid-cols-2">
@@ -219,7 +220,7 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                 label="Mobile Number"
                                 required
                                 error={errors.mobile?.message}
-                                hint="Your number will remain unverified until OTP is configured."
+                                hint="Your number will remain unverified until mobile OTP is configured."
                             >
                                 <div className="relative">
                                     <span className="absolute left-4 top-1/2 -translate-y-1/2 border-r border-[#E9E5DD] pr-3 text-sm font-extrabold text-[#101F30]">
@@ -242,18 +243,39 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                             <FieldShell
                                 id="customer-email"
                                 label="Email Address"
-                                error={errors.email?.message}
+                                required
+                                error={emailVerificationError || errors.email?.message}
+                                hint={
+                                    isEmailVerified
+                                        ? "Verified via secure Email OTP."
+                                        : "Mandatory verification code will be sent to this email."
+                                }
                             >
-                                <input
-                                    {...register("email")}
-                                    className={inputClass}
-                                    id="customer-email"
-                                    type="email"
-                                    inputMode="email"
-                                    autoComplete="email"
-                                    placeholder="you@example.com"
-                                    aria-invalid={Boolean(errors.email)}
-                                    aria-describedby="customer-email-description"
+                                <RegistrationEmailVerifier
+                                    email={values.email || ""}
+                                    onChange={(newVal) => {
+                                        setValue("email", newVal, {
+                                            shouldValidate: true,
+                                            shouldDirty: true,
+                                        });
+                                        if (emailVerificationError) setEmailVerificationError(null);
+                                    }}
+                                    isVerified={isEmailVerified}
+                                    verifiedChallengeId={verifiedChallengeId}
+                                    verifiedEmail={verifiedEmail}
+                                    onVerified={(challengeId, verifiedEmailAddr) => {
+                                        setVerifiedChallengeId(challengeId);
+                                        setVerifiedEmail(verifiedEmailAddr);
+                                        setIsEmailVerified(true);
+                                        setEmailVerificationError(null);
+                                    }}
+                                    onInvalidate={() => {
+                                        setVerifiedChallengeId(null);
+                                        setVerifiedEmail(null);
+                                        setIsEmailVerified(false);
+                                    }}
+                                    error={emailVerificationError || errors.email?.message}
+                                    onStatus={onStatus}
                                 />
                             </FieldShell>
                             <div className="sm:col-span-2">
@@ -280,14 +302,11 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                     <section aria-labelledby="customer-location-title">
                         <StepHeading
                             eyebrow="Step 02"
-                            title="Where do you need help?"
-                            description="Your location helps NEXORA prepare nearby service discovery once the marketplace API is connected."
+                            title="Where should we serve you?"
+                            description="Confirm your location details so NEXORA can match qualified professionals in your area."
                             id="customer-location-title"
                         />
-                        <div className="mt-6">
-                            <LocationUnavailableCard />
-                        </div>
-                        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                        <div className="mt-7 grid gap-5 sm:grid-cols-2">
                             <FieldShell
                                 id="customer-state"
                                 label="State"
@@ -299,9 +318,8 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                     className={inputClass}
                                     id="customer-state"
                                     type="text"
-                                    autoComplete="address-level1"
+                                    placeholder="West Bengal"
                                     aria-invalid={Boolean(errors.state)}
-                                    aria-describedby="customer-state-description"
                                 />
                             </FieldShell>
                             <FieldShell
@@ -315,10 +333,8 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                     className={inputClass}
                                     id="customer-district"
                                     type="text"
-                                    autoComplete="address-level2"
-                                    placeholder="e.g. Cooch Behar"
+                                    placeholder="Cooch Behar"
                                     aria-invalid={Boolean(errors.district)}
-                                    aria-describedby="customer-district-description"
                                 />
                             </FieldShell>
                             <FieldShell
@@ -332,14 +348,12 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                     className={inputClass}
                                     id="customer-city"
                                     type="text"
-                                    autoComplete="address-level2"
-                                    placeholder="e.g. Dinhata"
+                                    placeholder="Dinhata"
                                     aria-invalid={Boolean(errors.city)}
-                                    aria-describedby="customer-city-description"
                                 />
                             </FieldShell>
                             <FieldShell
-                                id="customer-pin"
+                                id="customer-pincode"
                                 label="PIN Code"
                                 required
                                 error={errors.pinCode?.message}
@@ -347,14 +361,12 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                 <input
                                     {...register("pinCode")}
                                     className={inputClass}
-                                    id="customer-pin"
+                                    id="customer-pincode"
                                     type="text"
                                     inputMode="numeric"
-                                    autoComplete="postal-code"
                                     maxLength={6}
                                     placeholder="736135"
                                     aria-invalid={Boolean(errors.pinCode)}
-                                    aria-describedby="customer-pin-description"
                                 />
                             </FieldShell>
                             <div className="sm:col-span-2">
@@ -366,16 +378,16 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                 >
                                     <textarea
                                         {...register("address")}
-                                        className={`${inputClass} min-h-28 resize-y py-3`}
+                                        className={`${inputClass} min-h-24 resize-y py-3`}
                                         id="customer-address"
-                                        autoComplete="street-address"
-                                        placeholder="House number, road, landmark and locality"
+                                        rows={3}
+                                        placeholder="Flat, building, street, or landmark"
                                         aria-invalid={Boolean(errors.address)}
-                                        aria-describedby="customer-address-description"
                                     />
                                 </FieldShell>
                             </div>
                         </div>
+                        <LocationUnavailableCard />
                     </section>
                 ) : null}
 
@@ -383,16 +395,16 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                     <section aria-labelledby="customer-review-title">
                         <StepHeading
                             eyebrow="Step 03"
-                            title="Review your details."
-                            description="Make sure everything is accurate before validating this registration preview."
+                            title="Review your customer information."
+                            description="Confirm your details and acknowledge our policies before your account is created."
                             id="customer-review-title"
                         />
-                        <div className="mt-7 space-y-4">
+                        <div className="mt-7 grid gap-6">
                             <ReviewSection
                                 title="Personal information"
                                 items={[
                                     {
-                                        label: "Full name",
+                                        label: "Full Name",
                                         value: values.fullName ?? "",
                                     },
                                     {
@@ -403,7 +415,9 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                     },
                                     {
                                         label: "Email",
-                                        value: values.email ?? "",
+                                        value: values.email
+                                            ? `${values.email} (Verified)`
+                                            : "",
                                     },
                                     {
                                         label: "Photograph",
@@ -449,16 +463,15 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                             input={register("privacyAcknowledged")}
                         />
                         <div
-                            className="mt-5 flex items-start gap-3 rounded-xl border border-[#D58C27]/25 bg-[#D58C27]/8 p-4 text-sm leading-6 text-[#66522E]"
+                            className="mt-5 flex items-start gap-3 rounded-xl border border-[#16866A]/25 bg-[#16866A]/8 p-4 text-sm leading-6 text-[#16866A]"
                             role="note"
                         >
-                            <CircleAlert
-                                className="mt-0.5 shrink-0 text-[#D58C27]"
+                            <CheckCircle2
+                                className="mt-0.5 shrink-0 text-[#16866A]"
                                 aria-hidden="true"
                                 size={19}
                             />
-                            This action validates the preview only. It does not
-                            create an account or verify your phone number.
+                            Your email is verified. Submitting will save your customer account securely in MongoDB.
                         </div>
                     </section>
                 ) : null}
@@ -467,10 +480,10 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
             <StepActions
                 currentStep={currentStep}
                 finalStep={steps.length - 1}
-                isSubmitting={isSubmitting}
+                isSubmitting={isRegistering}
                 onBack={() => setCurrentStep((step) => Math.max(0, step - 1))}
                 onNext={goForward}
-                finalLabel="Verify email & create account"
+                finalLabel="Create Account"
             />
         </form>
     );
@@ -596,7 +609,7 @@ export function StepActions({
                     ) : (
                         <Check aria-hidden="true" size={18} />
                     )}
-                    {isSubmitting ? "Validating…" : finalLabel}
+                    {isSubmitting ? "Creating Account…" : finalLabel}
                 </button>
             )}
         </div>

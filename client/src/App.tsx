@@ -103,39 +103,98 @@ export function App() {
                         <Route path="/" element={<LandingPage />} />
 
                         {/* Incoming Authentication & Dashboard Routes */}
-                        <Route path="/register" element={<RegistrationPage />} />
+                        <Route
+                            path="/register"
+                            element={<RegistrationPage />}
+                        />
+                        <Route
+                            path="/register/customer"
+                            element={<RegistrationPage initialRole="customer" />}
+                        />
+                        <Route
+                            path="/register/provider"
+                            element={<RegistrationPage initialRole="provider" />}
+                        />
                         <Route path="/login" element={<LoginPage />} />
 
                         {/* Customer Portal Workspace */}
                         <Route path="/customer" element={<CustomerLayout />}>
                             <Route
                                 index
-                                element={<Navigate to="/customer/overview" replace />}
+                                element={
+                                    <Navigate to="/customer/overview" replace />
+                                }
                             />
-                            <Route path="overview" element={<CustomerOverviewPage />} />
-                            <Route path="services" element={<ExploreServicesPage />} />
-                            <Route path="professionals" element={<FindProfessionalsPage />} />
-                            <Route path="requests" element={<ServiceRequestsPage />} />
-                            <Route path="bookings" element={<CustomerBookingsPage />} />
-                            <Route path="manpower" element={<ManpowerRequirementsPage />} />
-                            <Route path="messages" element={<CustomerMessagesPage />} />
-                            <Route path="notifications" element={<CustomerNotificationsPage />} />
-                            <Route path="payments" element={<CustomerPaymentsPage />} />
-                            <Route path="reviews" element={<CustomerReviewsPage />} />
-                            <Route path="profile" element={<CustomerProfilePage />} />
-                            <Route path="addresses" element={<SavedAddressesPage />} />
-                            <Route path="support" element={<CustomerSupportPage />} />
-                            <Route path="settings" element={<CustomerSettingsPage />} />
+                            <Route
+                                path="overview"
+                                element={<CustomerOverviewPage />}
+                            />
+                            <Route
+                                path="services"
+                                element={<ExploreServicesPage />}
+                            />
+                            <Route
+                                path="professionals"
+                                element={<FindProfessionalsPage />}
+                            />
+                            <Route
+                                path="requests"
+                                element={<ServiceRequestsPage />}
+                            />
+                            <Route
+                                path="bookings"
+                                element={<CustomerBookingsPage />}
+                            />
+                            <Route
+                                path="manpower"
+                                element={<ManpowerRequirementsPage />}
+                            />
+                            <Route
+                                path="messages"
+                                element={<CustomerMessagesPage />}
+                            />
+                            <Route
+                                path="notifications"
+                                element={<CustomerNotificationsPage />}
+                            />
+                            <Route
+                                path="payments"
+                                element={<CustomerPaymentsPage />}
+                            />
+                            <Route
+                                path="reviews"
+                                element={<CustomerReviewsPage />}
+                            />
+                            <Route
+                                path="profile"
+                                element={<CustomerProfilePage />}
+                            />
+                            <Route
+                                path="addresses"
+                                element={<SavedAddressesPage />}
+                            />
+                            <Route
+                                path="support"
+                                element={<CustomerSupportPage />}
+                            />
+                            <Route
+                                path="settings"
+                                element={<CustomerSettingsPage />}
+                            />
                             <Route
                                 path="*"
-                                element={<Navigate to="/customer/overview" replace />}
+                                element={
+                                    <Navigate to="/customer/overview" replace />
+                                }
                             />
                         </Route>
 
                         {/* Redirect legacy /customer/dashboard */}
                         <Route
                             path="/customer/dashboard"
-                            element={<Navigate to="/customer/overview" replace />}
+                            element={
+                                <Navigate to="/customer/overview" replace />
+                            }
                         />
                         <Route
                             path="/account"
@@ -146,32 +205,74 @@ export function App() {
                         <Route path="/provider" element={<ProviderLayout />}>
                             <Route
                                 index
-                                element={<Navigate to="/provider/overview" replace />}
+                                element={
+                                    <Navigate to="/provider/overview" replace />
+                                }
                             />
-                            <Route path="overview" element={<ProviderOverviewPage />} />
-                            <Route path="requests" element={<IncomingRequestsPage />} />
-                            <Route path="bookings" element={<MyBookingsPage />} />
-                            <Route path="availability" element={<AvailabilityPage />} />
-                            <Route path="schedule" element={<MySchedulePage />} />
+                            <Route
+                                path="overview"
+                                element={<ProviderOverviewPage />}
+                            />
+                            <Route
+                                path="requests"
+                                element={<IncomingRequestsPage />}
+                            />
+                            <Route
+                                path="bookings"
+                                element={<MyBookingsPage />}
+                            />
+                            <Route
+                                path="availability"
+                                element={<AvailabilityPage />}
+                            />
+                            <Route
+                                path="schedule"
+                                element={<MySchedulePage />}
+                            />
                             <Route path="profile" element={<MyProfilePage />} />
-                            <Route path="services" element={<ServicesSkillsPage />} />
-                            <Route path="service-area" element={<ServiceAreaPage />} />
-                            <Route path="kyc" element={<KycVerificationPage />} />
+                            <Route
+                                path="services"
+                                element={<ServicesSkillsPage />}
+                            />
+                            <Route
+                                path="service-area"
+                                element={<ServiceAreaPage />}
+                            />
+                            <Route
+                                path="kyc"
+                                element={<KycVerificationPage />}
+                            />
                             <Route path="earnings" element={<EarningsPage />} />
-                            <Route path="settlements" element={<ProviderSettlementsPage />} />
-                            <Route path="reviews" element={<ReviewsRatingsPage />} />
-                            <Route path="notifications" element={<ProviderNotificationsPage />} />
-                            <Route path="support" element={<HelpSupportPage />} />
+                            <Route
+                                path="settlements"
+                                element={<ProviderSettlementsPage />}
+                            />
+                            <Route
+                                path="reviews"
+                                element={<ReviewsRatingsPage />}
+                            />
+                            <Route
+                                path="notifications"
+                                element={<ProviderNotificationsPage />}
+                            />
+                            <Route
+                                path="support"
+                                element={<HelpSupportPage />}
+                            />
                             <Route
                                 path="*"
-                                element={<Navigate to="/provider/overview" replace />}
+                                element={
+                                    <Navigate to="/provider/overview" replace />
+                                }
                             />
                         </Route>
 
                         {/* Redirect legacy /provider/dashboard and /provider/pending */}
                         <Route
                             path="/provider/dashboard"
-                            element={<Navigate to="/provider/overview" replace />}
+                            element={
+                                <Navigate to="/provider/overview" replace />
+                            }
                         />
                         <Route
                             path="/provider/pending"
@@ -182,13 +283,24 @@ export function App() {
                         <Route path="/admin" element={<AdminLayout />}>
                             <Route
                                 index
-                                element={<Navigate to="/admin/overview" replace />}
+                                element={
+                                    <Navigate to="/admin/overview" replace />
+                                }
                             />
                             <Route path="overview" element={<OverviewPage />} />
-                            <Route path="customers" element={<CustomersPage />} />
-                            <Route path="providers" element={<ProvidersPage />} />
+                            <Route
+                                path="customers"
+                                element={<CustomersPage />}
+                            />
+                            <Route
+                                path="providers"
+                                element={<ProvidersPage />}
+                            />
                             <Route path="kyc" element={<KYCPage />} />
-                            <Route path="categories" element={<CategoriesPage />} />
+                            <Route
+                                path="categories"
+                                element={<CategoriesPage />}
+                            />
                             <Route path="requests" element={<RequestsPage />} />
                             <Route path="matching" element={<MatchingPage />} />
                             <Route path="bookings" element={<BookingsPage />} />
@@ -199,27 +311,32 @@ export function App() {
                                 element={<SettlementsPage />}
                             />
                             <Route path="reviews" element={<ReviewsPage />} />
-                            <Route path="complaints" element={<ComplaintsPage />} />
+                            <Route
+                                path="complaints"
+                                element={<ComplaintsPage />}
+                            />
                             <Route
                                 path="notifications"
                                 element={<NotificationsPage />}
                             />
-                            <Route path="locations" element={<LocationsPage />} />
+                            <Route
+                                path="locations"
+                                element={<LocationsPage />}
+                            />
                             <Route path="reports" element={<ReportsPage />} />
                             <Route path="settings" element={<SettingsPage />} />
                             <Route path="admins" element={<AdminsPage />} />
                             <Route path="audit" element={<AuditPage />} />
                             <Route
                                 path="*"
-                                element={<Navigate to="/admin/overview" replace />}
+                                element={
+                                    <Navigate to="/admin/overview" replace />
+                                }
                             />
                         </Route>
 
                         {/* Global Fallback */}
-                        <Route
-                            path="*"
-                            element={<Navigate to="/" replace />}
-                        />
+                        <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                 </Suspense>
             </BrowserRouter>

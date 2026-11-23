@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
     BriefcaseBusiness,
     Check,
-    CircleAlert,
     Clock3,
     IndianRupee,
     Plus,
@@ -11,8 +10,9 @@ import {
     X,
 } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
-import { AuthApiError, registerProvider, sendEmailOtp } from "../auth/authApi";
-import { RegistrationEmailVerification } from "../auth/RegistrationEmailVerification";
+import { Link } from "react-router-dom";
+import { AuthApiError, registerProvider } from "../auth/authApi";
+import { RegistrationEmailVerifier } from "./RegistrationEmailVerifier";
 import { useForm, useWatch, type FieldPath } from "react-hook-form";
 import { ConsentField, StepActions, StepHeading } from "./CustomerRegistration";
 import {
@@ -78,18 +78,19 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
     const [currentStep, setCurrentStep] = useState(0);
     const [skillDraft, setSkillDraft] = useState("");
     const [isPreviewComplete, setIsPreviewComplete] = useState(false);
-    const [pendingRegistration, setPendingRegistration] = useState<{
-        values: ProviderRegistrationValues;
-        challengeId: string;
-        cooldown: number;
-    } | null>(null);
+    const [verifiedChallengeId, setVerifiedChallengeId] = useState<string | null>(null);
+    const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+    const [isEmailVerified, setIsEmailVerified] = useState(false);
+    const [emailVerificationError, setEmailVerificationError] = useState<string | null>(null);
+    const [isRegistering, setIsRegistering] = useState(false);
+
     const {
         register,
         control,
         setValue,
         trigger,
         handleSubmit,
-        formState: { errors, isSubmitting },
+        formState: { errors },
     } = useForm<ProviderRegistrationValues>({
         resolver: zodResolver(providerRegistrationSchema),
         mode: "onTouched",
@@ -136,6 +137,19 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
             onStatus("Please review the highlighted fields before continuing.");
             return;
         }
+
+        // Email verification is strictly mandatory before leaving Step 0 (Personal Details)
+        if (currentStep === 0) {
+            const currentEmail = values.email?.toLowerCase().trim();
+            if (!isEmailVerified || !verifiedChallengeId || verifiedEmail !== currentEmail) {
+                setEmailVerificationError(
+                    "Please click 'Verify Email' and complete verification before continuing."
+                );
+                onStatus("Email verification is mandatory before proceeding to professional details.");
+                return;
+            }
+        }
+
         setCurrentStep((step) => Math.min(step + 1, steps.length - 1));
         onStatus(`${steps[currentStep]} details saved for this session.`);
     };
@@ -162,27 +176,38 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
         }
     };
 
-    const beginRegistration = async (
+    const finalizeRegistration = async (
         registrationValues: ProviderRegistrationValues
     ) => {
-        onStatus("Sending a secure verification code to your email…");
-        try {
-            const challenge = await sendEmailOtp(
-                registrationValues.email,
-                "registration"
+        const currentEmail = registrationValues.email.toLowerCase().trim();
+        if (!isEmailVerified || !verifiedChallengeId || verifiedEmail !== currentEmail) {
+            setCurrentStep(0);
+            setEmailVerificationError(
+                "Please verify your email address before submitting registration."
             );
-            setPendingRegistration({
-                values: registrationValues,
-                challengeId: challenge.challengeId,
-                cooldown: challenge.resendAvailableInSeconds,
-            });
-            onStatus("Verification code sent. It expires in five minutes.");
+            onStatus("Email verification is mandatory before submitting registration.");
+            return;
+        }
+
+        setIsRegistering(true);
+        onStatus("Submitting your service provider registration…");
+        try {
+            await registerProvider(
+                registrationValues as unknown as Record<string, unknown>,
+                verifiedChallengeId
+            );
+            setIsPreviewComplete(true);
+            onStatus(
+                "Your NEXORA service provider registration has been submitted successfully. Your account is pending verification and approval."
+            );
         } catch (error) {
             onStatus(
                 error instanceof AuthApiError
                     ? error.message
-                    : "The verification email could not be sent."
+                    : "Registration could not be completed."
             );
+        } finally {
+            setIsRegistering(false);
         }
     };
 
@@ -194,36 +219,11 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
         );
     }
 
-    if (pendingRegistration) {
-        return (
-            <RegistrationEmailVerification
-                email={pendingRegistration.values.email}
-                initialChallengeId={pendingRegistration.challengeId}
-                initialCooldown={pendingRegistration.cooldown}
-                onCancel={() => setPendingRegistration(null)}
-                onVerified={async (challengeId) => {
-                    await registerProvider(
-                        pendingRegistration.values as unknown as Record<
-                            string,
-                            unknown
-                        >,
-                        challengeId
-                    );
-                    setPendingRegistration(null);
-                    setIsPreviewComplete(true);
-                    onStatus(
-                        "Provider registration submitted for administrative review."
-                    );
-                }}
-            />
-        );
-    }
-
     return (
         <form
             className="mt-7"
             noValidate
-            onSubmit={handleSubmit(beginRegistration, () =>
+            onSubmit={handleSubmit(finalizeRegistration, () =>
                 onStatus(
                     "Please review the highlighted fields before continuing."
                 )
@@ -294,18 +294,39 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                             <FieldShell
                                 id="provider-email"
                                 label="Email Address"
-                                error={errors.email?.message}
+                                required
+                                error={emailVerificationError || errors.email?.message}
+                                hint={
+                                    isEmailVerified
+                                        ? "Verified via secure Email OTP."
+                                        : "Mandatory verification code will be sent to this email."
+                                }
                             >
-                                <input
-                                    {...register("email")}
-                                    className={inputClass}
-                                    id="provider-email"
-                                    type="email"
-                                    inputMode="email"
-                                    autoComplete="email"
-                                    placeholder="you@example.com"
-                                    aria-invalid={Boolean(errors.email)}
-                                    aria-describedby="provider-email-description"
+                                <RegistrationEmailVerifier
+                                    email={values.email || ""}
+                                    onChange={(newVal) => {
+                                        setValue("email", newVal, {
+                                            shouldValidate: true,
+                                            shouldDirty: true,
+                                        });
+                                        if (emailVerificationError) setEmailVerificationError(null);
+                                    }}
+                                    isVerified={isEmailVerified}
+                                    verifiedChallengeId={verifiedChallengeId}
+                                    verifiedEmail={verifiedEmail}
+                                    onVerified={(challengeId, verifiedEmailAddr) => {
+                                        setVerifiedChallengeId(challengeId);
+                                        setVerifiedEmail(verifiedEmailAddr);
+                                        setIsEmailVerified(true);
+                                        setEmailVerificationError(null);
+                                    }}
+                                    onInvalidate={() => {
+                                        setVerifiedChallengeId(null);
+                                        setVerifiedEmail(null);
+                                        setIsEmailVerified(false);
+                                    }}
+                                    error={emailVerificationError || errors.email?.message}
+                                    onStatus={onStatus}
                                 />
                             </FieldShell>
                             <div className="sm:col-span-2">
@@ -1097,17 +1118,15 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                             input={register("kycConsent")}
                         />
                         <div
-                            className="mt-5 flex items-start gap-3 rounded-xl border border-[#D58C27]/25 bg-[#D58C27]/8 p-4 text-sm leading-6 text-[#66522E]"
+                            className="mt-5 flex items-start gap-3 rounded-xl border border-[#16866A]/25 bg-[#16866A]/8 p-4 text-sm leading-6 text-[#16866A]"
                             role="note"
                         >
-                            <CircleAlert
-                                className="mt-0.5 shrink-0 text-[#D58C27]"
+                            <ShieldCheck
+                                className="mt-0.5 shrink-0 text-[#16866A]"
                                 aria-hidden="true"
                                 size={19}
                             />
-                            Submit Registration validates this preview only. It
-                            does not upload documents, create an account, or
-                            change provider status.
+                            Your email is verified. Submitting registration will securely upload your credentials and submit your provider profile for administrator review.
                         </div>
                     </section>
                 ) : null}
@@ -1116,16 +1135,16 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
             <StepActions
                 currentStep={currentStep}
                 finalStep={steps.length - 1}
-                isSubmitting={isSubmitting}
+                isSubmitting={isRegistering}
                 onBack={() => setCurrentStep((step) => Math.max(0, step - 1))}
                 onNext={goForward}
-                finalLabel="Verify email & submit registration"
+                finalLabel="Submit Registration"
             />
         </form>
     );
 }
 
-function ProviderPreviewComplete({ onReview }: { onReview: () => void }) {
+function ProviderPreviewComplete({ onReview: _onReview }: { onReview: () => void }) {
     const workflow = ["Pending", "Under Review", "Verified", "Active"];
     return (
         <section
@@ -1145,9 +1164,7 @@ function ProviderPreviewComplete({ onReview }: { onReview: () => void }) {
                 Your profile is under review.
             </h2>
             <p className="mt-4 text-base leading-7 text-[#576561]">
-                Your email was verified and the registration was submitted. Your
-                account remains pending until an administrator completes the
-                required KYC and provider review.
+                Your NEXORA service provider registration has been submitted successfully. Your account is pending verification and approval.
             </p>
             <div className="mt-7 rounded-[1.25rem] bg-[#F2EFE9] p-5">
                 <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#697B76]">
@@ -1177,17 +1194,17 @@ function ProviderPreviewComplete({ onReview }: { onReview: () => void }) {
                     ))}
                 </ol>
                 <p className="mt-4 text-xs leading-5 text-[#697B76]">
-                    Only an Admin can move a legitimately submitted provider
-                    through review to Verified and Active status.
+                    Your account is currently in <strong>Pending</strong> status. An administrator will review your credentials before advancing your account to Verified and Active status.
                 </p>
             </div>
-            <button
-                className="mt-7 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#101F30] px-6 text-sm font-extrabold text-white transition hover:bg-[#182C43] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
-                type="button"
-                onClick={onReview}
-            >
-                Review my information
-            </button>
+            <div className="mt-7">
+                <Link
+                    to="/login"
+                    className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#101F30] px-6 text-sm font-extrabold text-white transition hover:bg-[#182C43] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] shadow-md"
+                >
+                    Sign in to your account
+                </Link>
+            </div>
         </section>
     );
 }
