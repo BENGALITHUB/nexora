@@ -39,6 +39,7 @@ Detailed configuration documentation, environment variable reference tables, sec
    cd client
    npm run dev
    ```
+
 ## Email OTP authentication
 
 The backend exposes the following endpoints under the configured `API_PREFIX`

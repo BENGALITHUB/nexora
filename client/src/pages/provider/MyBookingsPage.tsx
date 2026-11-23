@@ -1,0 +1,445 @@
+import React, { useState, useEffect } from "react";
+import { useSearchParams, useOutletContext } from "react-router-dom";
+import {
+    CalendarCheck,
+    MapPin,
+    Clock,
+    Phone,
+    CheckCircle2,
+    Truck,
+    MapPinCheck,
+    ShieldCheck,
+    KeyRound,
+} from "lucide-react";
+import {
+    getProviderBookings,
+    updateBookingStatus,
+    type ProviderBookingItem,
+    type ProviderProfileData,
+} from "../../features/provider/providerApi";
+
+interface OutletContextType {
+    profile: ProviderProfileData;
+    showToast: (msg: string) => void;
+    refreshData: () => Promise<void>;
+}
+
+const TABS = [
+    { key: "ALL", label: "All Bookings" },
+    { key: "UPCOMING", label: "Upcoming" },
+    { key: "IN_PROGRESS", label: "In Progress" },
+    { key: "COMPLETED", label: "Completed" },
+    { key: "CANCELLED", label: "Cancelled" },
+];
+
+export const MyBookingsPage: React.FC = () => {
+    const { showToast, refreshData } = useOutletContext<OutletContextType>();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const activeTab = searchParams.get("tab") || "ALL";
+
+    const [bookings, setBookings] = useState<ProviderBookingItem[]>([]);
+    const [otpModalBooking, setOtpModalBooking] = useState<ProviderBookingItem | null>(null);
+    const [enteredOtp, setEnteredOtp] = useState("");
+    const [selectedBookingDetails, setSelectedBookingDetails] = useState<ProviderBookingItem | null>(null);
+
+    const loadBookings = async (filter: string) => {
+        try {
+            const data = await getProviderBookings(filter);
+            setBookings(data);
+        } finally {
+        }
+    };
+
+    useEffect(() => {
+        loadBookings(activeTab);
+    }, [activeTab]);
+
+    const handleTabChange = (tab: string) => {
+        setSearchParams({ tab });
+    };
+
+    // Progression Handlers
+    const handleProgress = async (
+        booking: ProviderBookingItem,
+        nextStatus: ProviderBookingItem["status"]
+    ) => {
+        if (nextStatus === "SERVICE_STARTED") {
+            setOtpModalBooking(booking);
+            setEnteredOtp("");
+            return;
+        }
+
+        const res = await updateBookingStatus(booking.bookingId, nextStatus);
+        if (res.success) {
+            showToast(res.message);
+            await refreshData();
+            await loadBookings(activeTab);
+        } else {
+            showToast(res.message);
+        }
+    };
+
+    const handleVerifyOtpAndStart = async () => {
+        if (!otpModalBooking) return;
+        if (enteredOtp.length !== 4) {
+            showToast("Please enter the complete 4-digit OTP provided by customer.");
+            return;
+        }
+
+        const res = await updateBookingStatus(
+            otpModalBooking.bookingId,
+            "SERVICE_STARTED",
+            enteredOtp,
+            "Customer OTP verified on-site. Job in progress."
+        );
+
+        if (res.success) {
+            showToast(res.message);
+            setOtpModalBooking(null);
+            await refreshData();
+            await loadBookings(activeTab);
+        } else {
+            showToast(res.message);
+        }
+    };
+
+    return (
+        <div className="space-y-6">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">
+                        My Bookings & Field Operations
+                    </h2>
+                    <p className="text-xs text-[#83918D]">
+                        Manage full 10-stage lifecycle, verify start OTPs, and record job completions
+                    </p>
+                </div>
+
+                <div className="text-xs font-semibold text-[#83918D]">
+                    Total Bookings: <strong className="text-[#C6A56B]">{bookings.length}</strong>
+                </div>
+            </div>
+
+            {/* Filter Tabs */}
+            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] overflow-x-auto">
+                {TABS.map((tab) => (
+                    <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => handleTabChange(tab.key)}
+                        className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                            activeTab === tab.key
+                                ? "bg-[#C6A56B] text-[#0A1420] shadow-sm"
+                                : "text-[#576561] dark:text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                        }`}
+                    >
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
+
+            {/* Bookings List */}
+            {bookings.length === 0 ? (
+                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F]">
+                    <CalendarCheck className="w-10 h-10 mx-auto mb-3 text-[#C6A56B]" />
+                    <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                        No bookings found under "{activeTab.replace(/_/g, " ")}"
+                    </h3>
+                    <p className="text-xs text-[#83918D] mt-1">
+                        Accept incoming customer requests to schedule and dispatch active bookings.
+                    </p>
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {bookings.map((booking) => {
+                        const isCompleted = [
+                            "SERVICE_COMPLETED",
+                            "CUSTOMER_CONFIRMED",
+                            "PAYMENT_COMPLETED",
+                            "RATING_COMPLETED",
+                        ].includes(booking.status);
+
+                        return (
+                            <div
+                                key={booking.id}
+                                className="rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-5 shadow-sm space-y-4 hover:border-[#C6A56B]/60 transition-all"
+                            >
+                                {/* Top Bar: Booking ID, Category, Date, Status */}
+                                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E9E5DD] dark:border-[#1E344F]">
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-mono text-xs font-black px-2.5 py-1 rounded-md bg-[#0A1420] text-[#C6A56B]">
+                                            {booking.bookingId}
+                                        </span>
+                                        <span className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                            {booking.serviceName}
+                                        </span>
+                                    </div>
+
+                                    <div className="flex items-center gap-2">
+                                        <span
+                                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                                                isCompleted
+                                                    ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                                                    : booking.status === "SERVICE_STARTED"
+                                                    ? "bg-amber-500 text-black font-black animate-pulse"
+                                                    : "bg-blue-600 text-white"
+                                            }`}
+                                        >
+                                            {booking.status.replace(/_/g, " ")}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Body Information */}
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                                    {/* Customer & Location */}
+                                    <div className="space-y-1.5">
+                                        <p className="text-[#83918D] uppercase font-bold text-[10px]">Customer Details</p>
+                                        <p className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                            {booking.customerName}
+                                        </p>
+                                        <div className="flex items-center gap-1.5 text-[#576561] dark:text-[#83918D]">
+                                            <Phone className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                            <span>{booking.customerPhone}</span>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 text-[#576561] dark:text-[#83918D]">
+                                            <MapPin className="w-3.5 h-3.5 text-[#C6A56B] shrink-0" />
+                                            <span className="truncate">{booking.address}</span>
+                                        </div>
+                                    </div>
+
+                                    {/* Schedule & Notes */}
+                                    <div className="space-y-1.5">
+                                        <p className="text-[#83918D] uppercase font-bold text-[10px]">Schedule Window</p>
+                                        <div className="flex items-center gap-1.5 text-[#101F30] dark:text-[#F8F6F1] font-semibold">
+                                            <Clock className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                            <span>
+                                                {booking.scheduledDate} at {booking.scheduledTime}
+                                            </span>
+                                        </div>
+                                        {booking.notes && (
+                                            <p className="text-[11px] text-[#83918D] italic line-clamp-2">
+                                                Note: {booking.notes}
+                                            </p>
+                                        )}
+                                        <div className="text-[11px] text-[#83918D]">
+                                            Start OTP Required:{" "}
+                                            <span className="font-mono font-bold text-[#C6A56B]">
+                                                {booking.serviceOtp}
+                                            </span>{" "}
+                                            (Ask Customer)
+                                        </div>
+                                    </div>
+
+                                    {/* Financial Breakdown */}
+                                    <div className="p-3 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] space-y-1">
+                                        <div className="flex justify-between">
+                                            <span className="text-[#83918D]">Service Total:</span>
+                                            <span className="font-bold">₹{booking.amount}</span>
+                                        </div>
+                                        <div className="flex justify-between text-rose-500">
+                                            <span>NEXORA Fee (10%):</span>
+                                            <span>- ₹{booking.commission}</span>
+                                        </div>
+                                        <div className="flex justify-between pt-1 border-t border-[#E9E5DD] dark:border-[#1E344F] font-black text-emerald-600 dark:text-emerald-400">
+                                            <span>Your Payout:</span>
+                                            <span>₹{booking.providerNet}</span>
+                                        </div>
+                                        <div className="text-[10px] text-[#83918D] pt-0.5">
+                                            Payment: <strong>{booking.paymentMethod}</strong> (
+                                            {booking.paymentStatus})
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Interactive Lifecycle Action Controls */}
+                                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E9E5DD] dark:border-[#1E344F]">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {booking.status === "PROVIDER_ACCEPTED" && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleProgress(booking, "PROVIDER_EN_ROUTE")}
+                                                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#101F30] hover:bg-[#182C43] dark:bg-[#182C43] dark:hover:bg-[#1E344F] text-[#F8F6F1] text-xs font-bold transition-all shadow-sm"
+                                            >
+                                                <Truck className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                                <span>I am En Route</span>
+                                            </button>
+                                        )}
+
+                                        {booking.status === "PROVIDER_EN_ROUTE" && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleProgress(booking, "PROVIDER_ARRIVED")}
+                                                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-sm"
+                                            >
+                                                <MapPinCheck className="w-3.5 h-3.5" />
+                                                <span>Arrived at Customer Site</span>
+                                            </button>
+                                        )}
+
+                                        {booking.status === "PROVIDER_ARRIVED" && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleProgress(booking, "SERVICE_STARTED")}
+                                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] text-[#0A1420] text-xs font-black transition-all shadow-md animate-pulse"
+                                            >
+                                                <KeyRound className="w-3.5 h-3.5" />
+                                                <span>Enter 4-Digit OTP to Start Job</span>
+                                            </button>
+                                        )}
+
+                                        {booking.status === "SERVICE_STARTED" && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleProgress(booking, "SERVICE_COMPLETED")}
+                                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all shadow-md"
+                                            >
+                                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                                <span>Finish Job & Collect ₹{booking.amount}</span>
+                                            </button>
+                                        )}
+
+                                        {isCompleted && (
+                                            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                                <ShieldCheck className="w-4 h-4" />
+                                                <span>Service successfully executed and logged.</span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Timeline Inspection Drawer Trigger */}
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedBookingDetails(booking)}
+                                        className="text-xs font-bold text-[#C6A56B] hover:underline"
+                                    >
+                                        View Timeline History ({booking.timeline.length} logs) →
+                                    </button>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            {/* OTP Verification Modal */}
+            {otpModalBooking && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/75 backdrop-blur-sm">
+                    <div className="w-full max-w-sm p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <KeyRound className="w-5 h-5 text-[#C6A56B]" />
+                                <h3 className="text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                    Verify Start-Job OTP
+                                </h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setOtpModalBooking(null)}
+                                className="text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <p className="text-xs text-[#576561] dark:text-[#83918D]">
+                            Ask customer <strong>{otpModalBooking.customerName}</strong> for the 4-digit code sent to
+                            their SMS / NEXORA app:
+                        </p>
+
+                        <div className="space-y-1">
+                            <label className="text-[10px] uppercase font-bold text-[#83918D]">
+                                Customer 4-Digit Security Code
+                            </label>
+                            <input
+                                type="text"
+                                maxLength={4}
+                                autoFocus
+                                value={enteredOtp}
+                                onChange={(e) => setEnteredOtp(e.target.value.replace(/[^0-9]/g, ""))}
+                                placeholder="e.g. 4921"
+                                className="w-full px-4 py-3 text-center font-mono text-2xl font-black tracking-widest rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                            />
+                            <p className="text-[10px] text-[#83918D] text-center">
+                                (Demo OTP for testing: <span className="font-bold text-[#C6A56B]">{otpModalBooking.serviceOtp}</span>)
+                            </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={handleVerifyOtpAndStart}
+                                className="flex-1 py-2.5 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] text-[#0A1420] font-black text-xs transition-all shadow-md"
+                            >
+                                Verify & Begin Work
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setOtpModalBooking(null)}
+                                className="py-2.5 px-4 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Timeline History Modal */}
+            {selectedBookingDetails && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/75 backdrop-blur-sm">
+                    <div className="w-full max-w-lg p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
+                        <div className="flex items-center justify-between pb-3 border-b border-[#E9E5DD] dark:border-[#1E344F]">
+                            <div>
+                                <h3 className="text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                    Booking Timeline Audit
+                                </h3>
+                                <p className="text-xs text-[#C6A56B] font-mono">
+                                    {selectedBookingDetails.bookingId} • {selectedBookingDetails.serviceName}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedBookingDetails(null)}
+                                className="text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <div className="space-y-4 max-h-80 overflow-y-auto pr-2 custom-scrollbar">
+                            {selectedBookingDetails.timeline.map((item: any, idx: number) => (
+                                <div key={idx} className="flex gap-3 text-xs">
+                                    <div className="flex flex-col items-center">
+                                        <div className="w-2.5 h-2.5 rounded-full bg-[#C6A56B]" />
+                                        {idx !== selectedBookingDetails.timeline.length - 1 && (
+                                            <div className="w-0.5 flex-1 bg-[#E9E5DD] dark:bg-[#1E344F] my-1" />
+                                        )}
+                                    </div>
+                                    <div className="flex-1 pb-2">
+                                        <div className="flex items-center justify-between">
+                                            <span className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                                {item.status.replace(/_/g, " ")}
+                                            </span>
+                                            <span className="text-[10px] text-[#83918D]">{item.timestamp}</span>
+                                        </div>
+                                        <p className="text-[#576561] dark:text-[#83918D] mt-0.5">{item.note}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setSelectedBookingDetails(null)}
+                            className="w-full py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold"
+                        >
+                            Close Audit
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};

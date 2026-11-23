@@ -19,12 +19,12 @@ export function authorize(...roles: UserRole[]) {
             );
             return;
         }
-        if (auth.user.role === "provider" && auth.user.status !== "active") {
+        if (auth.user.role === "provider" && auth.user.status === "suspended") {
             next(
                 new ApiError(
                     403,
-                    "PROVIDER_PENDING",
-                    "Provider access is pending administrative approval."
+                    "PROVIDER_SUSPENDED",
+                    "Provider access has been suspended. Please contact operations support."
                 )
             );
             return;
