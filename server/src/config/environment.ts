@@ -113,7 +113,6 @@ const environmentSchema = z.object({
     CLOUDINARY_API_KEY: z.string().optional(),
     CLOUDINARY_API_SECRET: z.string().optional(),
     CLOUDINARY_FOLDER: z.string().default("nexora"),
-
     // Optional External Integrations
     CLOUD_STORAGE_BUCKET: z.string().optional(),
     CLOUD_STORAGE_REGION: z.string().optional(),
