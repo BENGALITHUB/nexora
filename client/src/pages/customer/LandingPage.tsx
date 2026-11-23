@@ -192,7 +192,7 @@ export function LandingPage() {
                 Skip to main content
             </a>
 
-            <LandingHeader onOpenPortal={openPortalNotice} />
+            <LandingHeader />
 
             <main id="main-content">
                 <section
@@ -940,18 +940,17 @@ export function LandingPage() {
                                     Ready to prepare your provider profile?
                                 </h3>
                                 <p className="mt-2 text-sm leading-6 text-[#B3C1BD]">
-                                    Registration will open when OTP
-                                    authentication and private document storage
-                                    are connected.
+                                    Prepare your profile now. Secure submission
+                                    will activate after OTP and private document
+                                    storage are connected.
                                 </p>
                             </div>
-                            <button
+                            <a
                                 className={`${primaryButton} shrink-0`}
-                                type="button"
-                                onClick={openPortalNotice}
+                                href="/register"
                             >
-                                Check registration status
-                            </button>
+                                Prepare provider profile
+                            </a>
                         </div>
                     </div>
                 </section>
@@ -1111,7 +1110,7 @@ export function LandingPage() {
                             </a>
                             <a
                                 className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 px-7 py-3 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:border-[#C6A56B] hover:text-[#E0C797] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#C6A56B]"
-                                href="#become-provider"
+                                href="/register"
                             >
                                 Become a provider
                             </a>

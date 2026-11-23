@@ -1,12 +1,13 @@
 type BrandLogoProps = {
     inverse?: boolean;
+    href?: string;
 };
 
-export function BrandLogo({ inverse = false }: BrandLogoProps) {
+export function BrandLogo({ inverse = false, href = "#hero" }: BrandLogoProps) {
     return (
         <a
             className="inline-flex items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C6A56B]"
-            href="#hero"
+            href={href}
             aria-label="NEXORA home"
         >
             <span className="grid size-11 place-items-center rounded-full border border-[#C6A56B] bg-[#C6A56B] font-['Cormorant_Garamond',Georgia,serif] text-2xl font-bold text-[#101F30] shadow-[0_10px_30px_rgba(198,165,107,0.28)]">
