@@ -49,6 +49,7 @@ apiRouter.get("/health", (_req: Request, res: Response) => {
 // Centralized Core Role & Entity Routers
 apiRouter.use("/auth", authRouter);
 apiRouter.use("/admin/auth", adminRouter);
+apiRouter.use("/admin", adminRouter);
 apiRouter.use("/providers", providerRouter);
 apiRouter.use("/customers", customerRouter);
 apiRouter.use("/media", mediaRouter);

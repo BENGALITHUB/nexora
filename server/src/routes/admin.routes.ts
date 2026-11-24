@@ -4,6 +4,7 @@ import { authenticate } from "../middleware/authenticate.js";
 import { authorize } from "../middleware/authorize.js";
 import { requireTrustedOrigin } from "../middleware/trustedOrigin.js";
 import { validateBody } from "../middleware/validate.js";
+import { memoryUpload } from "../middleware/upload.js";
 import {
     adminLogin,
     adminVerifyOtp,
@@ -16,11 +17,22 @@ import {
     adminVerifyOtpSchema,
     adminResendOtpSchema,
 } from "../modules/admin/adminAuth.validation.js";
+import {
+    getAdminProfile,
+    updateAdminProfile,
+    uploadAdminAvatar,
+    getAdminPlatformPreferences,
+    updateAdminPlatformPreferences,
+    getAdminAuditLogs,
+} from "../modules/admin/adminManagement.controller.js";
 
 export const adminRouter = express.Router();
 export const adminAuthRouter = adminRouter; // Alias for backward compatibility
 
-// Admin Authentication Endpoints
+/* -------------------------------------------------------------------------- */
+/*                       1. AUTHENTICATION ENDPOINTS                          */
+/* -------------------------------------------------------------------------- */
+
 adminRouter.post(
     "/login",
     requireTrustedOrigin,
@@ -55,6 +67,80 @@ adminRouter.post(
     authenticate,
     authorize("admin"),
     asyncHandler(adminLogout)
+);
+
+/* -------------------------------------------------------------------------- */
+/*                       2. PROFILE & IDENTITY ENDPOINTS                      */
+/* -------------------------------------------------------------------------- */
+
+adminRouter.get(
+    "/profile",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminProfile)
+);
+
+adminRouter.patch(
+    "/profile",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(updateAdminProfile)
+);
+
+adminRouter.put(
+    "/profile",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(updateAdminProfile)
+);
+
+adminRouter.post(
+    "/profile/avatar",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    memoryUpload.single("avatar"),
+    asyncHandler(uploadAdminAvatar)
+);
+
+/* -------------------------------------------------------------------------- */
+/*                       3. PLATFORM PREFERENCES ENDPOINTS                    */
+/* -------------------------------------------------------------------------- */
+
+adminRouter.get(
+    "/preferences",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminPlatformPreferences)
+);
+
+adminRouter.put(
+    "/preferences",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(updateAdminPlatformPreferences)
+);
+
+adminRouter.patch(
+    "/preferences",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(updateAdminPlatformPreferences)
+);
+
+/* -------------------------------------------------------------------------- */
+/*                       4. AUDIT TRAIL ENDPOINTS                             */
+/* -------------------------------------------------------------------------- */
+
+adminRouter.get(
+    "/audit-logs",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminAuditLogs)
 );
 
 export default adminRouter;

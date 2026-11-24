@@ -7,10 +7,12 @@ import { Toast, type ToastMessage } from "../components/admin/Toast";
 import { ConfirmationModal } from "../components/admin/ConfirmationModal";
 import { ADMIN_NAVIGATION } from "../data/mockAdminData";
 import { adminLogout } from "../features/admin/adminAuthApi";
+import { useAdmin } from "../context/AdminContext";
 
 export const AdminLayout: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
+    const { admin } = useAdmin();
 
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -74,6 +76,7 @@ export const AdminLayout: React.FC = () => {
                 onToggleCollapse={() => setIsCollapsed((prev) => !prev)}
                 onCloseMobile={() => setIsMobileOpen(false)}
                 onSignOut={handleSignOut}
+                admin={admin}
             />
 
             {/* Main Workspace Content Column */}

@@ -1,5 +1,5 @@
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
     LayoutDashboard,
     Users,
@@ -26,6 +26,8 @@ import {
     ChevronRight,
 } from "lucide-react";
 import { ADMIN_NAVIGATION } from "../../data/mockAdminData";
+import { useAdmin } from "../../context/AdminContext";
+import type { AdminProfileData } from "../../features/admin/adminManagementApi";
 
 const iconMap: Record<string, React.ElementType> = {
     LayoutDashboard,
@@ -55,6 +57,7 @@ interface AdminSidebarProps {
     onToggleCollapse: () => void;
     onCloseMobile: () => void;
     onSignOut: () => void;
+    admin?: AdminProfileData | null;
 }
 
 export const AdminSidebar: React.FC<AdminSidebarProps> = ({
@@ -63,7 +66,26 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     onToggleCollapse,
     onCloseMobile,
     onSignOut,
+    admin: propAdmin,
 }) => {
+    const { admin: contextAdmin } = useAdmin();
+    const admin = propAdmin !== undefined ? propAdmin : contextAdmin;
+
+    const adminName = admin?.fullName || "NEXORA Admin";
+    const avatarUrl = admin?.profilePhoto?.secureUrl;
+    const initials =
+        adminName
+            .trim()
+            .split(" ")
+            .map((n) => n[0])
+            .slice(0, 2)
+            .join("")
+            .toUpperCase() || "NA";
+
+    const roleTitle =
+        admin?.role === "admin"
+            ? "Super Admin (HQ)"
+            : (admin?.role || "Staff Admin");
     return (
         <>
             {/* Mobile Drawer Backdrop */}
@@ -200,26 +222,38 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
                 {/* User Profile Card / Footer */}
                 <div className="p-3 border-t border-[#1E344F]/60 bg-[#0A1420]/50 flex items-center justify-between">
-                    <div className="flex items-center gap-2.5 overflow-hidden">
-                        <span className="grid size-9 place-items-center rounded-full border border-[#C6A56B]/40 bg-[#C6A56B]/20 text-[#E0C797] font-bold text-xs shrink-0 shadow-xs">
-                            SS
+                    <Link
+                        to="/admin/profile"
+                        title={isCollapsed ? `${adminName} - Admin Profile` : "View Admin Profile"}
+                        className="flex items-center gap-2.5 overflow-hidden group hover:opacity-90 transition-opacity flex-1 min-w-0 mr-1"
+                    >
+                        <span className="grid size-9 place-items-center rounded-full border border-[#C6A56B]/40 bg-[#C6A56B]/20 text-[#E0C797] font-bold text-xs shrink-0 shadow-xs overflow-hidden">
+                            {avatarUrl ? (
+                                <img
+                                    src={avatarUrl}
+                                    alt={adminName}
+                                    className="w-full h-full object-cover rounded-full"
+                                />
+                            ) : (
+                                <span>{initials}</span>
+                            )}
                         </span>
                         {!isCollapsed && (
-                            <div className="overflow-hidden">
-                                <div className="text-xs font-semibold text-[#F8F6F1] truncate">
-                                    Sanjib Sen
+                            <div className="overflow-hidden text-left">
+                                <div className="text-xs font-semibold text-[#F8F6F1] group-hover:text-[#C6A56B] transition-colors truncate">
+                                    {adminName}
                                 </div>
                                 <div className="text-[11px] text-[#B3C1BD] truncate">
-                                    Super Admin (HQ)
+                                    {roleTitle}
                                 </div>
                             </div>
                         )}
-                    </div>
+                    </Link>
 
                     <button
                         onClick={onSignOut}
                         title="Sign Out"
-                        className="text-[#B3C1BD] hover:text-[#C6A56B] hover:bg-[#182C43] p-1.5 rounded-lg transition-colors"
+                        className="text-[#B3C1BD] hover:text-[#C6A56B] hover:bg-[#182C43] p-1.5 rounded-lg transition-colors shrink-0"
                     >
                         <LogOut className="w-4 h-4" />
                     </button>

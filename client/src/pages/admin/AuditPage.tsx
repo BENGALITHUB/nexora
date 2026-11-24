@@ -1,18 +1,38 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import { mockAuditLogs } from "../../data/mockAdminData";
 import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
+import { getAdminAuditLogs } from "../../features/admin/adminManagementApi";
 
 export const AuditPage: React.FC = () => {
     const { showToast } = useOutletContext<{
         showToast: (msg: string, type?: "success" | "error" | "info") => void;
     }>();
 
-    const [logs] = useState(mockAuditLogs);
+    const [logs, setLogs] = useState(mockAuditLogs);
     const [selectedLog, setSelectedLog] = useState<Record<string, any> | null>(
         null
     );
+
+    useEffect(() => {
+        let isMounted = true;
+        async function fetchRealAuditLogs() {
+            try {
+                const dbLogs = await getAdminAuditLogs(50);
+                if (isMounted && dbLogs && dbLogs.length > 0) {
+                    // Merge real DB logs at the top with historical mock audit logs
+                    setLogs([...dbLogs, ...mockAuditLogs]);
+                }
+            } catch {
+                // Keep default logs if offline or mock environment
+            }
+        }
+        fetchRealAuditLogs();
+        return () => {
+            isMounted = false;
+        };
+    }, []);
 
     const columns = [
         { key: "id", label: "Log ID", isMono: true },

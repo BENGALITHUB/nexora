@@ -23,6 +23,9 @@ import { RequestsPage } from "../pages/admin/RequestsPage";
 import { ReviewsPage } from "../pages/admin/ReviewsPage";
 import { SettingsPage } from "../pages/admin/SettingsPage";
 import { SettlementsPage } from "../pages/admin/SettlementsPage";
+import { AdminProfilePage } from "../pages/admin/AdminProfilePage";
+import { PlatformPreferencesPage } from "../pages/admin/PlatformPreferencesPage";
+import { HelpManualPage } from "../pages/admin/HelpManualPage";
 
 // Lazy-loaded Admin Login Page
 const AdminLoginPage = lazy(() =>
@@ -72,6 +75,10 @@ export const adminRoutes = (
             <Route path="locations" element={<LocationsPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="profile" element={<AdminProfilePage />} />
+            <Route path="preferences" element={<PlatformPreferencesPage />} />
+            <Route path="manual" element={<HelpManualPage />} />
+            <Route path="help" element={<HelpManualPage />} />
             <Route path="admins" element={<AdminsPage />} />
             <Route path="audit" element={<AuditPage />} />
             <Route

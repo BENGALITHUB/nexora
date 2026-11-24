@@ -1,0 +1,1016 @@
+import React, { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
+import {
+    Save,
+    Radar,
+    BadgeIndianRupee,
+    Ban,
+    MapPin,
+    BellRing,
+    CheckCircle2,
+    AlertCircle,
+    Loader2,
+    RefreshCw,
+    ShieldAlert,
+    Plus,
+    Trash2,
+    ToggleLeft,
+    ToggleRight,
+} from "lucide-react";
+import {
+    getPlatformPreferences,
+    updatePlatformPreferences,
+    type PlatformPreferencesData,
+    type DistrictLocationConfig,
+} from "../../features/admin/adminManagementApi";
+
+export const PlatformPreferencesPage: React.FC = () => {
+    const { showToast } = useOutletContext<{
+        showToast: (msg: string, type?: "success" | "error" | "info") => void;
+    }>();
+
+    const [activeTab, setActiveTab] = useState<
+        "matching" | "commission" | "cancellation" | "locations" | "notifications"
+    >("matching");
+
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+    // Matching State
+    const [primaryRadiusKm, setPrimaryRadiusKm] = useState(5);
+    const [secondaryRadiusKm, setSecondaryRadiusKm] = useState(10);
+    const [providerTimeoutSeconds, setProviderTimeoutSeconds] = useState(60);
+    const [maxDispatchCandidates, setMaxDispatchCandidates] = useState(5);
+    const [autoRetryDispatch, setAutoRetryDispatch] = useState(true);
+    const [surgeMultiplier, setSurgeMultiplier] = useState(1.2);
+
+    // Commission State
+    const [standardCommissionPercent, setStandardCommissionPercent] = useState(10);
+    const [emergencySurchargePercent, setEmergencySurchargePercent] = useState(15);
+    const [minimumPlatformFee, setMinimumPlatformFee] = useState(50);
+    const [settlementCycle, setSettlementCycle] = useState<"daily" | "weekly" | "biweekly" | "monthly">("weekly");
+    const [instantPayoutFeePercent, setInstantPayoutFeePercent] = useState(1.5);
+
+    // Cancellation State
+    const [freeCancellationWindowMinutes, setFreeCancellationWindowMinutes] = useState(15);
+    const [customerLateCancellationFee, setCustomerLateCancellationFee] = useState(100);
+    const [providerNoShowPenaltyFee, setProviderNoShowPenaltyFee] = useState(200);
+    const [autoCancelUnassignedMinutes, setAutoCancelUnassignedMinutes] = useState(30);
+
+    // Locations State
+    const [districts, setDistricts] = useState<DistrictLocationConfig[]>([]);
+    const [newDistrictName, setNewDistrictName] = useState("");
+    const [newDistrictRadius, setNewDistrictRadius] = useState(10);
+    const [newDistrictPincodes, setNewDistrictPincodes] = useState("");
+
+    // Notifications State
+    const [otpExpiryMinutes, setOtpExpiryMinutes] = useState(5);
+    const [maxOtpAttempts, setMaxOtpAttempts] = useState(5);
+    const [resendCooldownSeconds, setResendCooldownSeconds] = useState(60);
+    const [smsSenderId, setSmsSenderId] = useState("NXORWB");
+    const [emailAlertsEnabled, setEmailAlertsEnabled] = useState(true);
+    const [smsAlertsEnabled, setSmsAlertsEnabled] = useState(true);
+    const [operationalAlertsEnabled, setOperationalAlertsEnabled] = useState(true);
+
+    const loadPreferences = async () => {
+        setIsLoading(true);
+        setErrorMessage(null);
+        try {
+            const data = await getPlatformPreferences();
+            if (data) {
+                // Matching
+                setPrimaryRadiusKm(data.matching.primaryRadiusKm);
+                setSecondaryRadiusKm(data.matching.secondaryRadiusKm);
+                setProviderTimeoutSeconds(data.matching.providerTimeoutSeconds);
+                setMaxDispatchCandidates(data.matching.maxDispatchCandidates);
+                setAutoRetryDispatch(data.matching.autoRetryDispatch);
+                setSurgeMultiplier(data.matching.surgeMultiplier);
+
+                // Commission
+                setStandardCommissionPercent(data.commission.standardCommissionPercent);
+                setEmergencySurchargePercent(data.commission.emergencySurchargePercent);
+                setMinimumPlatformFee(data.commission.minimumPlatformFee);
+                setSettlementCycle(data.commission.settlementCycle);
+                setInstantPayoutFeePercent(data.commission.instantPayoutFeePercent);
+
+                // Cancellation
+                setFreeCancellationWindowMinutes(data.cancellation.freeCancellationWindowMinutes);
+                setCustomerLateCancellationFee(data.cancellation.customerLateCancellationFee);
+                setProviderNoShowPenaltyFee(data.cancellation.providerNoShowPenaltyFee);
+                setAutoCancelUnassignedMinutes(data.cancellation.autoCancelUnassignedMinutes);
+
+                // Locations
+                setDistricts(data.locations.supportedDistricts || []);
+
+                // Notifications
+                setOtpExpiryMinutes(data.notifications.otpExpiryMinutes);
+                setMaxOtpAttempts(data.notifications.maxOtpAttempts);
+                setResendCooldownSeconds(data.notifications.resendCooldownSeconds);
+                setSmsSenderId(data.notifications.smsSenderId);
+                setEmailAlertsEnabled(data.notifications.emailAlertsEnabled);
+                setSmsAlertsEnabled(data.notifications.smsAlertsEnabled);
+                setOperationalAlertsEnabled(data.notifications.operationalAlertsEnabled);
+            }
+        } catch (err: any) {
+            setErrorMessage(err.message || "Failed to load platform preferences.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        loadPreferences();
+    }, []);
+
+    const handleSavePreferences = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSaving(true);
+        setErrorMessage(null);
+        setSuccessMessage(null);
+
+        try {
+            const payload: Partial<PlatformPreferencesData> = {
+                matching: {
+                    primaryRadiusKm,
+                    secondaryRadiusKm,
+                    providerTimeoutSeconds,
+                    maxDispatchCandidates,
+                    autoRetryDispatch,
+                    surgeMultiplier,
+                },
+                commission: {
+                    standardCommissionPercent,
+                    emergencySurchargePercent,
+                    minimumPlatformFee,
+                    settlementCycle,
+                    instantPayoutFeePercent,
+                },
+                cancellation: {
+                    freeCancellationWindowMinutes,
+                    customerLateCancellationFee,
+                    providerNoShowPenaltyFee,
+                    autoCancelUnassignedMinutes,
+                },
+                locations: {
+                    supportedDistricts: districts,
+                },
+                notifications: {
+                    otpExpiryMinutes,
+                    maxOtpAttempts,
+                    resendCooldownSeconds,
+                    smsSenderId,
+                    emailAlertsEnabled,
+                    smsAlertsEnabled,
+                    operationalAlertsEnabled,
+                },
+            };
+
+            await updatePlatformPreferences(payload);
+            setSuccessMessage("Platform preferences updated successfully and logged in Admin Audit Ledger.");
+            showToast("Platform preferences updated and active.", "success");
+        } catch (err: any) {
+            setErrorMessage(err.message || "Failed to save platform preferences.");
+            showToast(err.message || "Failed to save platform preferences.", "error");
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const toggleDistrictActive = (id: string) => {
+        setDistricts((prev) =>
+            prev.map((d) => (d.id === id ? { ...d, active: !d.active } : d))
+        );
+    };
+
+    const handleAddDistrict = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newDistrictName.trim()) return;
+
+        const pincodesArray = newDistrictPincodes
+            .split(",")
+            .map((p) => p.trim())
+            .filter((p) => /^\d{6}$/.test(p));
+
+        const newDist: DistrictLocationConfig = {
+            id: `loc-${Date.now().toString(36)}`,
+            name: newDistrictName.trim(),
+            state: "West Bengal",
+            active: true,
+            pincodes: pincodesArray.length > 0 ? pincodesArray : ["736101"],
+            serviceRadiusKm: Number(newDistrictRadius) || 10,
+        };
+
+        setDistricts((prev) => [...prev, newDist]);
+        setNewDistrictName("");
+        setNewDistrictPincodes("");
+        setNewDistrictRadius(10);
+        showToast(`Added ${newDist.name} to operational locations. Remember to save changes.`, "info");
+    };
+
+    const handleDeleteDistrict = (id: string) => {
+        setDistricts((prev) => prev.filter((d) => d.id !== id));
+    };
+
+    if (isLoading) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
+                <Loader2 className="w-8 h-8 text-[#C6A56B] animate-spin" />
+                <span className="text-xs font-semibold text-[#576561] dark:text-[#B3C1BD]">
+                    Loading platform preferences from database…
+                </span>
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-6">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
+                        Platform Preferences &amp; Economics
+                    </h1>
+                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                        Central operational policies, matching algorithms, commission model, and regional boundaries
+                    </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                    <button
+                        onClick={loadPreferences}
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-xs font-semibold text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43] transition-colors"
+                        title="Reload from database"
+                    >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Reload</span>
+                    </button>
+
+                    <button
+                        onClick={handleSavePreferences}
+                        disabled={isSaving}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs md:text-sm font-semibold shadow-xs transition-colors disabled:opacity-60"
+                    >
+                        {isSaving ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                            <Save className="w-4 h-4" />
+                        )}
+                        <span>{isSaving ? "Saving..." : "Save Preferences"}</span>
+                    </button>
+                </div>
+            </div>
+
+            {/* Banners */}
+            {errorMessage && (
+                <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{errorMessage}</span>
+                </div>
+            )}
+
+            {successMessage && (
+                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>{successMessage}</span>
+                </div>
+            )}
+
+            {/* Navigation Tabs */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-[#E9E5DD] dark:border-[#1E344F]">
+                <button
+                    onClick={() => setActiveTab("matching")}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                        activeTab === "matching"
+                            ? "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] shadow-xs"
+                            : "text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43]"
+                    }`}
+                >
+                    <Radar className="w-4 h-4" />
+                    <span>Provider Matching</span>
+                </button>
+
+                <button
+                    onClick={() => setActiveTab("commission")}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                        activeTab === "commission"
+                            ? "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] shadow-xs"
+                            : "text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43]"
+                    }`}
+                >
+                    <BadgeIndianRupee className="w-4 h-4" />
+                    <span>Commission &amp; Economics</span>
+                </button>
+
+                <button
+                    onClick={() => setActiveTab("cancellation")}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                        activeTab === "cancellation"
+                            ? "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] shadow-xs"
+                            : "text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43]"
+                    }`}
+                >
+                    <Ban className="w-4 h-4" />
+                    <span>Cancellation Rules</span>
+                </button>
+
+                <button
+                    onClick={() => setActiveTab("locations")}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                        activeTab === "locations"
+                            ? "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] shadow-xs"
+                            : "text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43]"
+                    }`}
+                >
+                    <MapPin className="w-4 h-4" />
+                    <span>Supported Locations ({districts.filter((d) => d.active).length})</span>
+                </button>
+
+                <button
+                    onClick={() => setActiveTab("notifications")}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                        activeTab === "notifications"
+                            ? "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] shadow-xs"
+                            : "text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43]"
+                    }`}
+                >
+                    <BellRing className="w-4 h-4" />
+                    <span>OTP &amp; Notifications</span>
+                </button>
+            </div>
+
+            {/* Tab Contents */}
+            <form onSubmit={handleSavePreferences} className="space-y-6">
+                {/* 1. Provider Matching */}
+                {activeTab === "matching" && (
+                    <div className="p-6 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-6 animate-in fade-in duration-150">
+                        <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-4">
+                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                                Algorithmic Dispatch &amp; Matching Radar
+                            </h2>
+                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                Radius thresholds and timeout timers for dispatching service requests to registered local providers
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-xs">
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Primary Search Radius (km)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        max={50}
+                                        value={primaryRadiusKm}
+                                        onChange={(e) => setPrimaryRadiusKm(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        KM
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Immediate vicinity dispatched during Phase 1 matching
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Secondary Expansion Radius (km)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={2}
+                                        max={100}
+                                        value={secondaryRadiusKm}
+                                        onChange={(e) => setSecondaryRadiusKm(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        KM
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Secondary boundary if no provider accepts in primary radius
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Provider Acceptance Timeout (seconds)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={15}
+                                        max={300}
+                                        value={providerTimeoutSeconds}
+                                        onChange={(e) => setProviderTimeoutSeconds(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        SEC
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Timer before booking offer cascades to the next nearby provider
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Max Concurrent Dispatch Candidates
+                                </label>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={20}
+                                    value={maxDispatchCandidates}
+                                    onChange={(e) => setMaxDispatchCandidates(Number(e.target.value))}
+                                    className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                />
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Number of eligible providers queued simultaneously
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Surge Pricing Multiplier
+                                </label>
+                                <input
+                                    type="number"
+                                    step="0.05"
+                                    min={1.0}
+                                    max={3.0}
+                                    value={surgeMultiplier}
+                                    onChange={(e) => setSurgeMultiplier(Number(e.target.value))}
+                                    className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                />
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Applied during peak emergency hours or adverse weather
+                                </span>
+                            </div>
+
+                            <div className="flex flex-col justify-center">
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-2">
+                                    Auto-Retry Cascading Dispatch
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setAutoRetryDispatch((p) => !p)}
+                                    className="flex items-center gap-2 text-left"
+                                >
+                                    {autoRetryDispatch ? (
+                                        <ToggleRight className="w-8 h-8 text-[#C6A56B]" />
+                                    ) : (
+                                        <ToggleLeft className="w-8 h-8 text-[#83918D]" />
+                                    )}
+                                    <span className="font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1]">
+                                        {autoRetryDispatch ? "Enabled (Auto-reroute)" : "Disabled (Manual match)"}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 2. Commission & Economics */}
+                {activeTab === "commission" && (
+                    <div className="p-6 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-6 animate-in fade-in duration-150">
+                        <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-4">
+                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                                Marketplace Economics &amp; Commission Model
+                            </h2>
+                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                Standard fees retained by NEXORA from gross booking amounts and disbursement intervals
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-xs">
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Standard Platform Commission (%)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={40}
+                                        value={standardCommissionPercent}
+                                        onChange={(e) => setStandardCommissionPercent(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        %
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Directly affects provider earnings calculation across all bookings
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Emergency Service Surcharge (%)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={50}
+                                        value={emergencySurchargePercent}
+                                        onChange={(e) => setEmergencySurchargePercent(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        %
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Added for under-30-minute urgent emergency manpower requests
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Minimum Platform Retainer Fee (₹)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={500}
+                                        value={minimumPlatformFee}
+                                        onChange={(e) => setMinimumPlatformFee(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        ₹
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Floor fee retained on micro-jobs and minor diagnostics
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Automated Settlement Interval
+                                </label>
+                                <select
+                                    value={settlementCycle}
+                                    onChange={(e) => setSettlementCycle(e.target.value as any)}
+                                    className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-medium"
+                                >
+                                    <option value="daily">Daily Bank IMPS Batch</option>
+                                    <option value="weekly">Weekly (Every Tuesday &amp; Friday)</option>
+                                    <option value="biweekly">Bi-weekly (1st &amp; 16th)</option>
+                                    <option value="monthly">Monthly Consolidate</option>
+                                </select>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Schedule for automated payouts to verified provider accounts
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Instant Payout Fee (%)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        step="0.1"
+                                        min={0}
+                                        max={10}
+                                        value={instantPayoutFeePercent}
+                                        onChange={(e) => setInstantPayoutFeePercent(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        %
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Deducted when a service provider requests on-demand immediate payout
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 3. Cancellation Rules */}
+                {activeTab === "cancellation" && (
+                    <div className="p-6 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-6 animate-in fade-in duration-150">
+                        <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-4">
+                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                                Cancellation Windows &amp; Penalties
+                            </h2>
+                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                Transparent rules governing booking cancellations, grace windows, and compensation deductions
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Customer Free Cancellation Window (minutes)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={120}
+                                        value={freeCancellationWindowMinutes}
+                                        onChange={(e) => setFreeCancellationWindowMinutes(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        MIN
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Grace period after booking confirmation where 100% refund is issued
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Customer Late Cancellation Fee (₹)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={1000}
+                                        value={customerLateCancellationFee}
+                                        onChange={(e) => setCustomerLateCancellationFee(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        ₹
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Compensated to assigned professional if customer cancels while provider is en route
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Provider No-Show Penalty Fee (₹)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={2000}
+                                        value={providerNoShowPenaltyFee}
+                                        onChange={(e) => setProviderNoShowPenaltyFee(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        ₹
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Deducted from provider's next settlement if they accept but fail to arrive
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Auto-Cancel If Unassigned (minutes)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={5}
+                                        max={180}
+                                        value={autoCancelUnassignedMinutes}
+                                        onChange={(e) => setAutoCancelUnassignedMinutes(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        MIN
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Triggers automatic full customer refund if no nearby professional accepts
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 4. Supported Locations */}
+                {activeTab === "locations" && (
+                    <div className="p-6 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-6 animate-in fade-in duration-150">
+                        <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div>
+                                <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                                    Operational Territories &amp; Postal Codes
+                                </h2>
+                                <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                    Active regional districts, PIN code coverages, and dispatch boundaries
+                                </p>
+                            </div>
+                            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#C6A56B]/15 text-[#9E7F46] dark:text-[#E0C797]">
+                                {districts.filter((d) => d.active).length} Active Jurisdictions
+                            </span>
+                        </div>
+
+                        {/* Districts List */}
+                        <div className="space-y-3">
+                            {districts.map((d) => (
+                                <div
+                                    key={d.id}
+                                    className={`p-4 rounded-xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs ${
+                                        d.active
+                                            ? "border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#182C43]"
+                                            : "border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/30 opacity-60"
+                                    }`}
+                                >
+                                    <div className="space-y-1">
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-headline font-bold text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                                                {d.name}
+                                            </span>
+                                            <span className="text-[10px] text-[#83918D] uppercase tracking-wide">
+                                                {d.state}
+                                            </span>
+                                            {d.active ? (
+                                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+                                                    LIVE
+                                                </span>
+                                            ) : (
+                                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-500/15 text-gray-600 dark:text-gray-400">
+                                                    OFFLINE
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                                            <span className="font-semibold">Serviced PINs:</span>
+                                            {d.pincodes.map((pin) => (
+                                                <span
+                                                    key={pin}
+                                                    className="px-1.5 py-0.5 rounded bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] font-mono text-[10px]"
+                                                >
+                                                    {pin}
+                                                </span>
+                                            ))}
+                                            <span className="ml-2 font-mono text-[#83918D]">
+                                                (Max Range: {d.serviceRadiusKm} km)
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-3 self-end md:self-center">
+                                        <button
+                                            type="button"
+                                            onClick={() => toggleDistrictActive(d.id)}
+                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#F2EFE9] dark:hover:bg-[#152335] transition-colors"
+                                        >
+                                            {d.active ? (
+                                                <>
+                                                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                                    <span>Active</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <span className="w-2 h-2 rounded-full bg-gray-400"></span>
+                                                    <span>Paused</span>
+                                                </>
+                                            )}
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDeleteDistrict(d.id)}
+                                            className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                                            title="Remove territory"
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Add Location Sub-Form */}
+                        <div className="pt-4 border-t border-[#E9E5DD] dark:border-[#1E344F]">
+                            <h3 className="font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1] mb-3">
+                                Expand to New Sub-District / Operational Zone
+                            </h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                <input
+                                    type="text"
+                                    value={newDistrictName}
+                                    onChange={(e) => setNewDistrictName(e.target.value)}
+                                    placeholder="Zone / Sub-district Name (e.g. Sitalkuchi)"
+                                    className="px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden"
+                                />
+                                <input
+                                    type="text"
+                                    value={newDistrictPincodes}
+                                    onChange={(e) => setNewDistrictPincodes(e.target.value)}
+                                    placeholder="Comma PIN codes (e.g. 736158, 736159)"
+                                    className="px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono"
+                                />
+                                <div className="flex gap-2">
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        max={50}
+                                        value={newDistrictRadius}
+                                        onChange={(e) => setNewDistrictRadius(Number(e.target.value))}
+                                        placeholder="Radius (KM)"
+                                        className="w-24 px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={handleAddDistrict}
+                                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#C6A56B] hover:bg-[#E0C797] text-[#101F30] font-bold text-xs transition-colors"
+                                    >
+                                        <Plus className="w-3.5 h-3.5" />
+                                        <span>Add Territory</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 5. OTP & Notifications */}
+                {activeTab === "notifications" && (
+                    <div className="p-6 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-6 animate-in fade-in duration-150">
+                        <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-4">
+                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                                Security Verification &amp; Broadcast Gateways
+                            </h2>
+                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                One-Time Password lifecycle controls, rate limiting locks, and operational SMS/Email dispatching
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-xs">
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    OTP Validity Lifetime (minutes)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={1}
+                                        max={30}
+                                        value={otpExpiryMinutes}
+                                        onChange={(e) => setOtpExpiryMinutes(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        MIN
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Time before customer or admin MFA OTP code expires
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Max Verification Attempts
+                                </label>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={10}
+                                    value={maxOtpAttempts}
+                                    onChange={(e) => setMaxOtpAttempts(Number(e.target.value))}
+                                    className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                />
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Failed entries before the challenge is permanently invalidated
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Resend Cooldown (seconds)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={15}
+                                        max={300}
+                                        value={resendCooldownSeconds}
+                                        onChange={(e) => setResendCooldownSeconds(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        SEC
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Throttle period before user can click "Resend Code"
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    SMS DLT Header / Sender ID
+                                </label>
+                                <input
+                                    type="text"
+                                    maxLength={10}
+                                    value={smsSenderId}
+                                    onChange={(e) => setSmsSenderId(e.target.value.toUpperCase())}
+                                    className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                />
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Registered Telecom DLT Entity Header (e.g. NXORWB)
+                                </span>
+                            </div>
+
+                            <div className="flex flex-col justify-center">
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Email Verification Dispatch
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setEmailAlertsEnabled((p) => !p)}
+                                    className="flex items-center gap-2 text-left mt-1"
+                                >
+                                    {emailAlertsEnabled ? (
+                                        <ToggleRight className="w-8 h-8 text-[#C6A56B]" />
+                                    ) : (
+                                        <ToggleLeft className="w-8 h-8 text-[#83918D]" />
+                                    )}
+                                    <span className="font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1]">
+                                        {emailAlertsEnabled ? "Enabled (SMTP Active)" : "Disabled"}
+                                    </span>
+                                </button>
+                            </div>
+
+                            <div className="flex flex-col justify-center">
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Operational Admin Alerts
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setOperationalAlertsEnabled((p) => !p)}
+                                    className="flex items-center gap-2 text-left mt-1"
+                                >
+                                    {operationalAlertsEnabled ? (
+                                        <ToggleRight className="w-8 h-8 text-[#C6A56B]" />
+                                    ) : (
+                                        <ToggleLeft className="w-8 h-8 text-[#83918D]" />
+                                    )}
+                                    <span className="font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1]">
+                                        {operationalAlertsEnabled ? "Active (High priority alerts)" : "Muted"}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Audit Safety Warning Notice */}
+                <div className="p-4 rounded-xl border border-[#C6A56B]/30 bg-[#C6A56B]/5 text-xs text-[#101F30] dark:text-[#F8F6F1] flex items-start gap-3">
+                    <ShieldAlert className="w-5 h-5 text-[#C6A56B] shrink-0 mt-0.5" />
+                    <div>
+                        <div className="font-bold text-[#9E7F46] dark:text-[#E0C797]">
+                            Audit Trail Compliance Notice
+                        </div>
+                        <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-0.5 leading-relaxed">
+                            Every modification saved here is cryptographically timestamped and committed to the
+                            tamper-evident <strong>Admin Audit Log</strong> with your administrator credentials,
+                            IP address, and exact delta parameters.
+                        </p>
+                    </div>
+                </div>
+
+                {/* Bottom Action Footer */}
+                <div className="flex items-center justify-end gap-3 pt-2">
+                    <button
+                        type="submit"
+                        disabled={isSaving}
+                        className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs md:text-sm font-semibold shadow-sm transition-colors disabled:opacity-60"
+                    >
+                        {isSaving ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                            <Save className="w-4 h-4" />
+                        )}
+                        <span>{isSaving ? "Saving System Policies..." : "Save Platform Preferences"}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    );
+};
+
+export default PlatformPreferencesPage;
