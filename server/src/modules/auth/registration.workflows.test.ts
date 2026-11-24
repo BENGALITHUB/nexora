@@ -93,7 +93,9 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
                 fullName: "Aarav Sharma",
                 mobile: "9876543210",
                 role: "customer",
-                status: "active",
+                status: "pending",
+                accountStatus: "pending",
+                approvalStatus: "pending",
                 emailVerified: true,
                 emailVerifiedAt: new Date(),
                 phoneVerified: false,
@@ -119,12 +121,12 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
             expect(res.json).toHaveBeenCalledWith(
                 expect.objectContaining({
                     success: true,
-                    message: "Your NEXORA account has been created successfully. You can now sign in.",
+                    message: "Registration submitted successfully. Your account is awaiting administrator approval.",
                     data: {
                         user: expect.objectContaining({
                             email: "aarav.sharma@example.com",
                             role: "customer",
-                            status: "active",
+                            status: "pending",
                             emailVerified: true,
                         }),
                     },

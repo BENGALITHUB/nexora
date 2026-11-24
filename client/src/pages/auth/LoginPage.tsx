@@ -42,6 +42,9 @@ function failureCode(error: AuthApiError): AuthFailureCode {
     if (error.code === "OTP_ATTEMPTS_EXCEEDED") return "too-many-attempts";
     if (error.code === "OTP_RESEND_LIMIT") return "resend-limit";
     if (error.code === "ACCOUNT_SUSPENDED") return "account-suspended";
+    if (error.code === "ACCOUNT_PENDING_APPROVAL") return "account-pending-approval";
+    if (error.code === "ACCOUNT_UNDER_REVIEW") return "account-under-review";
+    if (error.code === "ACCOUNT_REJECTED") return "account-rejected";
     if (error.code === "AUTHENTICATION_FAILED") return "account-unavailable";
     if (error.code === "SESSION_EXPIRED") return "session-expired";
     if (error.status === 503) return "service-unavailable";

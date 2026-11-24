@@ -19,6 +19,21 @@ export function authorize(...roles: UserRole[]) {
             );
             return;
         }
+        if (auth.user.role !== "admin") {
+            const approval =
+                (auth.user as any).approvalStatus ||
+                (auth.user.status === "active" ? "approved" : "pending");
+            if (approval !== "approved" || auth.user.status !== "active") {
+                next(
+                    new ApiError(
+                        403,
+                        "ACCOUNT_NOT_ELIGIBLE",
+                        "Your account is not approved to access this resource."
+                    )
+                );
+                return;
+            }
+        }
         if (auth.user.role === "provider" && auth.user.status === "suspended") {
             next(
                 new ApiError(

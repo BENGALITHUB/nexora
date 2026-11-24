@@ -8,6 +8,8 @@ interface ConfirmationModalProps {
     confirmText?: string;
     cancelText?: string;
     confirmType?: "danger" | "primary";
+    confirmDisabled?: boolean;
+    children?: React.ReactNode;
     onConfirm: () => void;
     onClose: () => void;
 }
@@ -19,6 +21,8 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
     confirmText = "Confirm Action",
     cancelText = "Cancel",
     confirmType = "danger",
+    confirmDisabled = false,
+    children,
     onConfirm,
     onClose,
 }) => {
@@ -38,13 +42,14 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                         >
                             <AlertTriangle className="w-6 h-6" />
                         </div>
-                        <div>
+                        <div className="flex-1 min-w-0">
                             <h3 className="font-headline text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
                                 {title}
                             </h3>
                             <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-2 leading-relaxed">
                                 {message}
                             </p>
+                            {children ? <div className="mt-4">{children}</div> : null}
                         </div>
                     </div>
                 </div>
@@ -58,7 +63,8 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                     </button>
                     <button
                         onClick={onConfirm}
-                        className={`px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors ${
+                        disabled={confirmDisabled}
+                        className={`px-4 py-2 rounded-lg text-xs font-semibold shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                             confirmType === "danger"
                                 ? "bg-[#DC2626] hover:bg-[#B91C1C] text-white"
                                 : "bg-[#101F30] dark:bg-[#C6A56B] hover:bg-[#182C43] dark:hover:bg-[#E0C797] text-white dark:text-[#101F30]"

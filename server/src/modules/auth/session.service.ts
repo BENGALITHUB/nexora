@@ -172,6 +172,18 @@ export async function authenticateAccess(req: Request): Promise<{
             "This account is not permitted to sign in."
         );
     }
+    if (user.role !== "admin") {
+        const approval =
+            user.approvalStatus ||
+            (user.status === "active" ? "approved" : "pending");
+        if (approval !== "approved" || user.status !== "active") {
+            throw new ApiError(
+                403,
+                "ACCOUNT_NOT_APPROVED",
+                "This account is not permitted to access this resource."
+            );
+        }
+    }
     return { user, session };
 }
 

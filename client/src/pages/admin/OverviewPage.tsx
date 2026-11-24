@@ -1,8 +1,8 @@
-import React from "react";
-import { useOutletContext } from "react-router-dom";
-import { MapPin } from "lucide-react";
+import React, { useEffect, useState, useCallback } from "react";
+import { useOutletContext, Link } from "react-router-dom";
+import { MapPin, Users, HardHat, ShieldAlert, ArrowRight } from "lucide-react";
 import {
-    overviewStats,
+    overviewStats as defaultOverviewStats,
     bookingTrendsData,
     categoryDistributionData,
     locationAvailabilityData,
@@ -10,11 +10,63 @@ import {
 } from "../../data/mockAdminData";
 import { StatCard } from "../../components/admin/StatCard";
 import { StatusBadge } from "../../components/admin/StatusBadge";
+import {
+    fetchRegistrationStats,
+    type RegistrationStatsResponse,
+} from "../../features/admin/adminRegistrationApi";
 
 export const OverviewPage: React.FC = () => {
     const { showToast } = useOutletContext<{
         showToast: (msg: string, type?: "success" | "error" | "info") => void;
     }>();
+
+    const [regStats, setRegStats] = useState<RegistrationStatsResponse | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+
+    const loadLiveStats = useCallback(async () => {
+        setIsLoading(true);
+        try {
+            const data = await fetchRegistrationStats();
+            setRegStats(data);
+        } catch {
+            // Silently fall back to static/mock telemetry if API error occurs
+        } finally {
+            setIsLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadLiveStats();
+    }, [loadLiveStats]);
+
+    // Merge live MongoDB statistics into primary stat cards
+    const primaryStats = defaultOverviewStats.slice(0, 5).map((stat) => {
+        if (stat.id === "cust" && regStats) {
+            return {
+                ...stat,
+                value: String(regStats.customer.total),
+                change: `${regStats.customer.pending} pending approval`,
+                isPositive: regStats.customer.pending === 0,
+                subtext: `${regStats.customer.approved} approved accounts`,
+            };
+        }
+        if (stat.id === "prv" && regStats) {
+            return {
+                ...stat,
+                value: String(regStats.provider.total),
+                change: `${regStats.provider.pending} pending approval`,
+                isPositive: regStats.provider.pending === 0,
+                subtext: `${regStats.provider.approved} approved (${regStats.provider.kycVerified} KYC verified)`,
+            };
+        }
+        return stat;
+    });
+
+    const pendingTotal = regStats
+        ? regStats.customer.pending +
+          regStats.provider.pending +
+          regStats.provider.kycPending
+        : 0;
 
     return (
         <div className="space-y-6">
@@ -36,18 +88,67 @@ export const OverviewPage: React.FC = () => {
                         <span>Dispatch System Live</span>
                     </span>
                     <button
-                        onClick={() =>
-                            showToast(
-                                "Refreshed live telemetry metrics.",
-                                "info"
-                            )
-                        }
+                        onClick={async () => {
+                            await loadLiveStats();
+                            showToast("Refreshed live telemetry metrics.", "info");
+                        }}
+                        disabled={isLoading}
                         className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43] shadow-2xs transition-colors"
                     >
-                        Refresh Data
+                        {isLoading ? "Refreshing..." : "Refresh Data"}
                     </button>
                 </div>
             </div>
+
+            {/* Pending Approvals Action Banner (Only visible if approvals/KYC pending) */}
+            {pendingTotal > 0 && (
+                <div className="rounded-xl border border-[#C6A56B]/40 bg-[#FAF8F5] dark:bg-[#182C43]/40 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex items-start gap-3">
+                        <div className="p-2 rounded-lg bg-[#C6A56B]/20 text-[#9E7F46] dark:text-[#E0C797] shrink-0 mt-0.5">
+                            <ShieldAlert className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <h3 className="font-headline font-bold text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                                Action Required: {pendingTotal} Registrations Awaiting Administrative Review
+                            </h3>
+                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                                New accounts and provider credentials must be verified and approved before users can log in or dispatch.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {regStats && regStats.customer.pending > 0 && (
+                            <Link
+                                to="/admin/customers"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#101F30] text-white hover:bg-[#182C43] dark:bg-[#C6A56B] dark:text-[#101F30] dark:hover:bg-[#D4B77F] transition-colors"
+                            >
+                                <Users className="w-3.5 h-3.5" />
+                                <span>{regStats.customer.pending} Customers</span>
+                                <ArrowRight className="w-3 h-3" />
+                            </Link>
+                        )}
+                        {regStats && regStats.provider.pending > 0 && (
+                            <Link
+                                to="/admin/providers"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#101F30] text-white hover:bg-[#182C43] dark:bg-[#C6A56B] dark:text-[#101F30] dark:hover:bg-[#D4B77F] transition-colors"
+                            >
+                                <HardHat className="w-3.5 h-3.5" />
+                                <span>{regStats.provider.pending} Providers</span>
+                                <ArrowRight className="w-3 h-3" />
+                            </Link>
+                        )}
+                        {regStats && regStats.provider.kycPending > 0 && (
+                            <Link
+                                to="/admin/kyc"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#C6A56B] text-[#9E7F46] dark:text-[#E0C797] hover:bg-[#C6A56B]/10 transition-colors"
+                            >
+                                <span>{regStats.provider.kycPending} KYC Applications</span>
+                                <ArrowRight className="w-3 h-3" />
+                            </Link>
+                        )}
+                    </div>
+                </div>
+            )}
 
             {/* Primary KPI Metrics Grid */}
             <section className="space-y-3">
@@ -55,7 +156,7 @@ export const OverviewPage: React.FC = () => {
                     Core Marketplace Volume &amp; Capacity
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-                    {overviewStats.slice(0, 5).map((stat) => (
+                    {primaryStats.map((stat) => (
                         <StatCard key={stat.id} {...stat} />
                     ))}
                 </div>
@@ -67,7 +168,7 @@ export const OverviewPage: React.FC = () => {
                     Fulfillment, Revenue &amp; Support Telemetry
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-                    {overviewStats.slice(5).map((stat) => (
+                    {defaultOverviewStats.slice(5).map((stat) => (
                         <StatCard key={stat.id} {...stat} />
                     ))}
                 </div>
@@ -83,8 +184,7 @@ export const OverviewPage: React.FC = () => {
                                 Weekly Demand &amp; Gross Booking Trends
                             </h3>
                             <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
-                                7-day rolling volume across local service
-                                categories
+                                7-day rolling volume across local service categories
                             </p>
                         </div>
                         <span className="text-xs font-bold font-mono text-[#9E7F46] dark:text-[#E0C797] bg-[#C6A56B]/15 dark:bg-[#C6A56B]/20 px-2 py-0.5 rounded border border-[#C6A56B]/30">

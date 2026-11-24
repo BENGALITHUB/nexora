@@ -154,7 +154,9 @@ export async function registerCustomer(
             fullName: data.fullName,
             mobile: normalizedMobile,
             role: "customer",
-            status: "active",
+            status: "pending",
+            accountStatus: "pending",
+            approvalStatus: "pending",
             emailVerified: true,
             emailVerifiedAt: new Date(),
             phoneVerified: false,
@@ -192,7 +194,8 @@ export async function registerCustomer(
 
         res.status(201).json({
             success: true,
-            message: "Your NEXORA account has been created successfully. You can now sign in.",
+            message:
+                "Registration submitted successfully. Your account is awaiting administrator approval.",
             data: { user: toSafeUser(user) },
         });
     } catch (error) {
@@ -260,6 +263,8 @@ export async function registerProvider(
             mobile: normalizedMobile,
             role: "provider",
             status: "pending",
+            accountStatus: "pending",
+            approvalStatus: "pending",
             emailVerified: true,
             emailVerifiedAt: new Date(),
             phoneVerified: false,

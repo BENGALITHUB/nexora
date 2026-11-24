@@ -4,6 +4,13 @@ export const publicUserRoles = ["customer", "provider"] as const;
 export type PublicUserRole = (typeof publicUserRoles)[number];
 export type UserRole = PublicUserRole | "admin";
 export type AccountStatus = "active" | "pending" | "suspended" | "rejected";
+export type ApprovalStatus = "pending" | "under_review" | "approved" | "rejected";
+export type KycStatus =
+    | "not_submitted"
+    | "pending"
+    | "under_review"
+    | "verified"
+    | "rejected";
 
 const assetSchema = new Schema(
     {
@@ -41,7 +48,27 @@ const userSchema = new Schema(
             type: String,
             enum: ["active", "pending", "suspended", "rejected"],
             required: true,
+            default: "pending",
         },
+        accountStatus: {
+            type: String,
+            enum: ["active", "pending", "suspended", "rejected"],
+            default: "pending",
+        },
+        approvalStatus: {
+            type: String,
+            enum: ["pending", "under_review", "approved", "rejected"],
+            default: "pending",
+            index: true,
+        },
+        approvalRemarks: { type: String, trim: true, maxlength: 1000 },
+        rejectionReason: { type: String, trim: true, maxlength: 1000 },
+        approvedBy: { type: Schema.Types.ObjectId, ref: "User" },
+        approvedAt: { type: Date },
+        rejectedBy: { type: Schema.Types.ObjectId, ref: "User" },
+        rejectedAt: { type: Date },
+        underReviewAt: { type: Date },
+        reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
         passwordHash: { type: String, select: false },
         emailVerified: { type: Boolean, default: false, required: true },
         phoneVerified: { type: Boolean, default: false, required: true },
@@ -73,12 +100,23 @@ const userSchema = new Schema(
             bankIfsc: String,
             kycStatus: {
                 type: String,
-                enum: ["not_submitted", "pending", "verified", "rejected"],
+                enum: [
+                    "not_submitted",
+                    "pending",
+                    "under_review",
+                    "verified",
+                    "rejected",
+                ],
                 default: "not_submitted",
             },
             kycRemarks: String,
             kycSubmittedAt: Date,
             kycReviewedAt: Date,
+            kycApprovedBy: { type: Schema.Types.ObjectId, ref: "User" },
+            kycApprovedAt: Date,
+            kycRejectedBy: { type: Schema.Types.ObjectId, ref: "User" },
+            kycRejectedAt: Date,
+            kycRejectionReason: String,
             todayBookingsCount: { type: Number, default: 0 },
             completedJobsCount: { type: Number, default: 0 },
             averageRating: { type: Number, default: 5.0 },
@@ -97,6 +135,8 @@ const userSchema = new Schema(
 );
 
 userSchema.index({ role: 1, status: 1 });
+userSchema.index({ role: 1, approvalStatus: 1 });
+userSchema.index({ "providerProfile.kycStatus": 1 });
 
 userSchema.pre("save", function () {
     if (this.email && (!this.normalizedEmail || this.isModified("email"))) {
@@ -104,6 +144,13 @@ userSchema.pre("save", function () {
     }
     if (this.emailVerified && !this.emailVerifiedAt) {
         this.emailVerifiedAt = new Date();
+    }
+    if (this.role === "admin") {
+        if (!this.approvalStatus) this.approvalStatus = "approved";
+        if (!this.status || this.status === "pending") this.status = "active";
+    }
+    if (!this.accountStatus && this.status) {
+        this.accountStatus = this.status as any;
     }
 });
 
@@ -119,9 +166,14 @@ export function toSafeUser(user: UserDocument) {
         fullName: user.fullName as string,
         role: user.role as UserRole,
         status: user.status as AccountStatus,
-        accountStatus: user.status as AccountStatus,
+        accountStatus: (user.accountStatus || user.status) as AccountStatus,
+        approvalStatus: (user.approvalStatus || (user.role === "admin" ? "approved" : "pending")) as ApprovalStatus,
+        rejectionReason: user.rejectionReason,
+        approvedAt: user.approvedAt,
+        rejectedAt: user.rejectedAt,
         emailVerified: Boolean(user.emailVerified),
         emailVerifiedAt: user.emailVerifiedAt,
         phoneVerified: Boolean(user.phoneVerified),
+        kycStatus: user.providerProfile?.kycStatus as KycStatus | undefined,
     };
 }

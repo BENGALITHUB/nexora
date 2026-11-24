@@ -77,11 +77,51 @@ export async function verifyOtp(req: Request, res: Response): Promise<void> {
             "Sign-in could not be completed with these details."
         );
     }
-    if (user.status === "suspended" || user.status === "rejected") {
+
+    if (user.status === "suspended") {
         throw new ApiError(
             403,
             "ACCOUNT_SUSPENDED",
             "This account is not permitted to sign in."
+        );
+    }
+
+    const approvalStatus =
+        user.approvalStatus ||
+        (user.status === "active" ? "approved" : "pending");
+
+    if (approvalStatus === "pending") {
+        throw new ApiError(
+            403,
+            "ACCOUNT_PENDING_APPROVAL",
+            "Your registration is awaiting administrator approval."
+        );
+    }
+
+    if (approvalStatus === "under_review") {
+        throw new ApiError(
+            403,
+            "ACCOUNT_UNDER_REVIEW",
+            "Your application is currently under review."
+        );
+    }
+
+    if (approvalStatus === "rejected" || user.status === "rejected") {
+        const reason = user.rejectionReason
+            ? ` Reason: ${user.rejectionReason}`
+            : "";
+        throw new ApiError(
+            403,
+            "ACCOUNT_REJECTED",
+            `Your registration was not approved.${reason} Please contact NEXORA support.`
+        );
+    }
+
+    if (approvalStatus !== "approved" || user.status !== "active") {
+        throw new ApiError(
+            403,
+            "ACCOUNT_NOT_ELIGIBLE",
+            "Your account is not eligible to sign in at this time."
         );
     }
 

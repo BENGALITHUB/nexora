@@ -1,6 +1,7 @@
 import express, { type Request, type Response } from "express";
 import { authRouter } from "./auth.routes.js";
 import { adminRouter } from "./admin.routes.js";
+import { adminRegistrationRouter } from "./adminRegistration.routes.js";
 import { providerRouter } from "./provider.routes.js";
 import { customerRouter } from "./customer.routes.js";
 import { mediaRouter } from "./media.routes.js";
@@ -19,6 +20,7 @@ import { env } from "../config/environment.js";
 export {
     authRouter,
     adminRouter,
+    adminRegistrationRouter,
     providerRouter,
     customerRouter,
     mediaRouter,
@@ -49,6 +51,7 @@ apiRouter.get("/health", (_req: Request, res: Response) => {
 // Centralized Core Role & Entity Routers
 apiRouter.use("/auth", authRouter);
 apiRouter.use("/admin/auth", adminRouter);
+apiRouter.use("/admin/registrations", adminRegistrationRouter);
 apiRouter.use("/providers", providerRouter);
 apiRouter.use("/customers", customerRouter);
 apiRouter.use("/media", mediaRouter);

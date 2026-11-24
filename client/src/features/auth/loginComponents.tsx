@@ -118,6 +118,21 @@ const statusContent: Record<
         description:
             "Please contact NEXORA support when an approved support channel is available.",
     },
+    "account-pending-approval": {
+        title: "Registration Pending Administrator Approval",
+        description:
+            "Your registration is awaiting administrator approval. You will receive an email notification once your account is reviewed.",
+    },
+    "account-under-review": {
+        title: "Application Under Review",
+        description:
+            "Your application is currently under administrative review. Access will be enabled upon approval.",
+    },
+    "account-rejected": {
+        title: "Registration Review Update",
+        description:
+            "Your registration was not approved. Please refer to your review notification email or contact NEXORA support.",
+    },
     "invalid-otp": {
         title: "The verification code is not valid",
         description:
