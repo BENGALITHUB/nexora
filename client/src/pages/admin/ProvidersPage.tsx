@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
     fetchRegistrations,
@@ -43,7 +43,11 @@ export const ProvidersPage: React.FC = () => {
     const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
     const [rejectionReason, setRejectionReason] = useState("");
 
+    const isFetchingRef = useRef(false);
+
     const loadData = useCallback(async () => {
+        if (isFetchingRef.current) return;
+        isFetchingRef.current = true;
         setIsLoading(true);
         try {
             const statusParam =
@@ -55,7 +59,7 @@ export const ProvidersPage: React.FC = () => {
                           | "approved"
                           | "rejected");
 
-            const [regResponse, statsResponse] = await Promise.all([
+            const [regResult, statsResult] = await Promise.allSettled([
                 fetchRegistrations({
                     role: "provider",
                     status: statusParam,
@@ -64,19 +68,25 @@ export const ProvidersPage: React.FC = () => {
                 fetchRegistrationStats(),
             ]);
 
-            setProviders(regResponse.items);
-            if (statsResponse?.provider) {
-                setStats(statsResponse.provider);
+            if (regResult.status === "fulfilled") {
+                setProviders(regResult.value.items);
+            } else {
+                showToast(
+                    regResult.reason instanceof Error
+                        ? regResult.reason.message
+                        : "Failed to load providers from server.",
+                    "error"
+                );
             }
-        } catch (error) {
-            showToast(
-                error instanceof Error ? error.message : "Failed to load providers from server.",
-                "error"
-            );
+
+            if (statsResult.status === "fulfilled" && statsResult.value?.provider) {
+                setStats(statsResult.value.provider);
+            }
         } finally {
             setIsLoading(false);
+            isFetchingRef.current = false;
         }
-    }, [activeTab, showToast]);
+    }, [activeTab]);
 
     useEffect(() => {
         loadData();

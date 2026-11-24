@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import {
     Menu,
     ChevronRight,
@@ -14,6 +15,7 @@ import {
     Moon,
 } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
+import { useAdmin } from "../../context/AdminContext";
 
 interface AdminHeaderProps {
     currentModuleTitle: string;
@@ -33,9 +35,22 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     onSignOut,
 }) => {
     const { theme, toggleTheme } = useTheme();
+    const { admin } = useAdmin();
     const [searchInput, setSearchInput] = useState("");
     const [isNotifOpen, setIsNotifOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
+
+    const adminName = admin?.fullName || "NEXORA Admin";
+    const adminEmail = admin?.email || "admin@nexora.in";
+    const avatarUrl = admin?.profilePhoto?.secureUrl;
+    const initials =
+        adminName
+            .trim()
+            .split(" ")
+            .map((n) => n[0])
+            .slice(0, 2)
+            .join("")
+            .toUpperCase() || "AD";
 
     const [notifications, setNotifications] = useState([
         {
@@ -238,15 +253,23 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                         }}
                         className="flex items-center gap-2 p-1 rounded-lg hover:bg-[#F2EFE9] dark:hover:bg-[#182C43] transition-colors"
                     >
-                        <div className="w-8 h-8 rounded-full bg-[#C6A56B] text-[#101F30] flex items-center justify-center font-bold text-xs shadow-xs">
-                            SS
+                        <div className="w-8 h-8 rounded-full overflow-hidden bg-[#C6A56B] text-[#101F30] flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
+                            {avatarUrl ? (
+                                <img
+                                    src={avatarUrl}
+                                    alt={adminName}
+                                    className="w-full h-full object-cover"
+                                />
+                            ) : (
+                                <span>{initials}</span>
+                            )}
                         </div>
                         <div className="hidden xl:block text-left text-xs">
-                            <div className="font-semibold text-[#101F30] dark:text-[#F8F6F1] leading-tight">
-                                Sanjib Sen
+                            <div className="font-semibold text-[#101F30] dark:text-[#F8F6F1] leading-tight max-w-[120px] truncate">
+                                {adminName}
                             </div>
                             <div className="text-[10px] text-[#83918D]">
-                                Super Admin
+                                {admin?.role === "admin" ? "Master Admin" : "Administrative Staff"}
                             </div>
                         </div>
                     </button>
@@ -254,32 +277,35 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                     {isProfileOpen && (
                         <div className="absolute right-0 mt-2 w-56 rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-lg z-50 py-1.5 animate-in fade-in duration-150 text-xs text-[#101F30] dark:text-[#F8F6F1]">
                             <div className="px-4 py-2 border-b border-[#E9E5DD] dark:border-[#1E344F]">
-                                <div className="font-bold">Sanjib Sen</div>
-                                <div className="text-[#83918D] text-[11px]">
-                                    sanjib.admin@nexora.in
+                                <div className="font-bold truncate">{adminName}</div>
+                                <div className="text-[#83918D] text-[11px] truncate">
+                                    {adminEmail}
                                 </div>
                             </div>
-                            <button
+                            <Link
+                                to="/admin/profile"
                                 onClick={() => setIsProfileOpen(false)}
-                                className="w-full px-4 py-2 text-left hover:bg-[#FAF8F5] dark:hover:bg-[#182C43] flex items-center gap-2"
+                                className="w-full px-4 py-2 text-left hover:bg-[#FAF8F5] dark:hover:bg-[#182C43] flex items-center gap-2 transition-colors"
                             >
                                 <User className="w-3.5 h-3.5 text-[#576561] dark:text-[#B3C1BD]" />
                                 <span>Admin Profile</span>
-                            </button>
-                            <button
+                            </Link>
+                            <Link
+                                to="/admin/preferences"
                                 onClick={() => setIsProfileOpen(false)}
-                                className="w-full px-4 py-2 text-left hover:bg-[#FAF8F5] dark:hover:bg-[#182C43] flex items-center gap-2"
+                                className="w-full px-4 py-2 text-left hover:bg-[#FAF8F5] dark:hover:bg-[#182C43] flex items-center gap-2 transition-colors"
                             >
                                 <Settings className="w-3.5 h-3.5 text-[#576561] dark:text-[#B3C1BD]" />
                                 <span>Platform Preferences</span>
-                            </button>
-                            <button
+                            </Link>
+                            <Link
+                                to="/admin/manual"
                                 onClick={() => setIsProfileOpen(false)}
-                                className="w-full px-4 py-2 text-left hover:bg-[#FAF8F5] dark:hover:bg-[#182C43] flex items-center gap-2"
+                                className="w-full px-4 py-2 text-left hover:bg-[#FAF8F5] dark:hover:bg-[#182C43] flex items-center gap-2 transition-colors"
                             >
                                 <HelpCircle className="w-3.5 h-3.5 text-[#576561] dark:text-[#B3C1BD]" />
                                 <span>Help &amp; Operations Manual</span>
-                            </button>
+                            </Link>
                             <div className="border-t border-[#E9E5DD] dark:border-[#1E344F] my-1"></div>
                             <button
                                 onClick={() => {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
 import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
@@ -39,7 +39,11 @@ export const KYCPage: React.FC = () => {
     const [rejectionReason, setRejectionReason] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    const isFetchingRef = useRef(false);
+
     const loadData = useCallback(async () => {
+        if (isFetchingRef.current) return;
+        isFetchingRef.current = true;
         setIsLoading(true);
         try {
             const kycStatusParam =
@@ -51,7 +55,7 @@ export const KYCPage: React.FC = () => {
                           | "verified"
                           | "rejected");
 
-            const [regResponse, statsResponse] = await Promise.all([
+            const [regResult, statsResult] = await Promise.allSettled([
                 fetchRegistrations({
                     role: "provider",
                     kycStatus: kycStatusParam,
@@ -60,19 +64,25 @@ export const KYCPage: React.FC = () => {
                 fetchRegistrationStats(),
             ]);
 
-            setApplications(regResponse.items);
-            if (statsResponse?.provider) {
-                setStats(statsResponse.provider);
+            if (regResult.status === "fulfilled") {
+                setApplications(regResult.value.items);
+            } else {
+                showToast(
+                    regResult.reason instanceof Error
+                        ? regResult.reason.message
+                        : "Failed to load KYC applications from server.",
+                    "error"
+                );
             }
-        } catch (error) {
-            showToast(
-                error instanceof Error ? error.message : "Failed to load KYC applications from server.",
-                "error"
-            );
+
+            if (statsResult.status === "fulfilled" && statsResult.value?.provider) {
+                setStats(statsResult.value.provider);
+            }
         } finally {
             setIsLoading(false);
+            isFetchingRef.current = false;
         }
-    }, [activeTab, showToast]);
+    }, [activeTab]);
 
     useEffect(() => {
         loadData();

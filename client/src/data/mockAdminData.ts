@@ -158,6 +158,24 @@ export const ADMIN_NAVIGATION: NavSection[] = [
                 icon: "UserCheck",
             },
             {
+                id: "preferences",
+                name: "Platform Preferences",
+                path: "/admin/preferences",
+                icon: "Sliders",
+            },
+            {
+                id: "profile",
+                name: "Admin Profile",
+                path: "/admin/profile",
+                icon: "User",
+            },
+            {
+                id: "manual",
+                name: "Operations Manual",
+                path: "/admin/manual",
+                icon: "HelpCircle",
+            },
+            {
                 id: "audit",
                 name: "Audit Logs",
                 path: "/admin/audit",

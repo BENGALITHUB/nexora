@@ -10,6 +10,7 @@ import {
     PLATFORM_COMMISSION_PERCENT,
     type BookingStatus,
 } from "./provider.constants.js";
+import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
 import {
     sendKycStatusEmail,
     type KycStatusType,
@@ -311,7 +312,9 @@ export class ProviderService {
         await offer.save();
 
         const amount = offer.budget;
-        const commission = Math.round((amount * PLATFORM_COMMISSION_PERCENT) / 100);
+        const prefs = await getPlatformPreferences().catch(() => null);
+        const commissionRate = prefs?.commission?.standardCommissionPercent ?? PLATFORM_COMMISSION_PERCENT;
+        const commission = Math.round((amount * commissionRate) / 100);
         const providerNet = amount - commission;
 
         const booking = await BookingModel.create({
@@ -421,13 +424,15 @@ export class ProviderService {
 
         const providerProfile = (user?.providerProfile || {}) as any;
         const totalGross = bookings.reduce((sum, b) => sum + (b.amount || 0), 0) || (providerProfile.totalEarnings ?? 48250);
-        const commissionTotal = Math.round((totalGross * PLATFORM_COMMISSION_PERCENT) / 100);
+        const prefs = await getPlatformPreferences().catch(() => null);
+        const commissionRate = prefs?.commission?.standardCommissionPercent ?? PLATFORM_COMMISSION_PERCENT;
+        const commissionTotal = Math.round((totalGross * commissionRate) / 100);
         const netEarnings = totalGross - commissionTotal;
 
         return {
             totalEarnings: `₹${netEarnings.toLocaleString("en-IN")}`,
             grossVolume: `₹${totalGross.toLocaleString("en-IN")}`,
-            platformCommission: `₹${commissionTotal.toLocaleString("en-IN")} (10%)`,
+            platformCommission: `₹${commissionTotal.toLocaleString("en-IN")} (${commissionRate}%)`,
             monthEarnings: "₹18,450",
             weekEarnings: "₹5,200",
             pendingSettlements: "₹3,420",

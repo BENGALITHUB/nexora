@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AdminSidebar } from "../components/admin/AdminSidebar";
 import { AdminHeader } from "../components/admin/AdminHeader";
@@ -7,10 +7,12 @@ import { Toast, type ToastMessage } from "../components/admin/Toast";
 import { ConfirmationModal } from "../components/admin/ConfirmationModal";
 import { ADMIN_NAVIGATION } from "../data/mockAdminData";
 import { adminLogout } from "../features/admin/adminAuthApi";
+import { useAdmin } from "../context/AdminContext";
 
 export const AdminLayout: React.FC = () => {
     const location = useLocation();
     const navigate = useNavigate();
+    const { admin } = useAdmin();
 
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -32,16 +34,23 @@ export const AdminLayout: React.FC = () => {
         }
     }
 
-    const showToast = (
-        message: string,
-        type: "success" | "error" | "info" = "success"
-    ) => {
-        const id = Date.now().toString();
-        setToasts((prev) => [...prev, { id, message, type }]);
-        setTimeout(() => {
-            setToasts((prev) => prev.filter((t) => t.id !== id));
-        }, 4000);
-    };
+    const showToast = useCallback(
+        (message: string, type: "success" | "error" | "info" = "success") => {
+            const id = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+            setToasts((prev) => {
+                if (prev.some((t) => t.message === message)) {
+                    return prev;
+                }
+                return [...prev, { id, message, type }];
+            });
+            setTimeout(() => {
+                setToasts((prev) => prev.filter((t) => t.id !== id));
+            }, 4000);
+        },
+        []
+    );
+
+    const outletContext = useMemo(() => ({ showToast }), [showToast]);
 
     const handleSignOut = async () => {
         try {
@@ -74,6 +83,7 @@ export const AdminLayout: React.FC = () => {
                 onToggleCollapse={() => setIsCollapsed((prev) => !prev)}
                 onCloseMobile={() => setIsMobileOpen(false)}
                 onSignOut={handleSignOut}
+                admin={admin}
             />
 
             {/* Main Workspace Content Column */}
@@ -90,7 +100,7 @@ export const AdminLayout: React.FC = () => {
 
                 {/* Dynamic Outlet Body */}
                 <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
-                    <Outlet context={{ showToast }} />
+                    <Outlet context={outletContext} />
                 </main>
 
                 {/* Footer */}

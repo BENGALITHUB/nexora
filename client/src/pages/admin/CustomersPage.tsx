@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
     fetchRegistrations,
@@ -39,7 +39,11 @@ export const CustomersPage: React.FC = () => {
     const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
     const [rejectionReason, setRejectionReason] = useState("");
 
+    const isFetchingRef = useRef(false);
+
     const loadData = useCallback(async () => {
+        if (isFetchingRef.current) return;
+        isFetchingRef.current = true;
         setIsLoading(true);
         try {
             const statusParam =
@@ -51,7 +55,7 @@ export const CustomersPage: React.FC = () => {
                           | "approved"
                           | "rejected");
 
-            const [regResponse, statsResponse] = await Promise.all([
+            const [regResult, statsResult] = await Promise.allSettled([
                 fetchRegistrations({
                     role: "customer",
                     status: statusParam,
@@ -60,19 +64,25 @@ export const CustomersPage: React.FC = () => {
                 fetchRegistrationStats(),
             ]);
 
-            setCustomers(regResponse.items);
-            if (statsResponse?.customer) {
-                setStats(statsResponse.customer);
+            if (regResult.status === "fulfilled") {
+                setCustomers(regResult.value.items);
+            } else {
+                showToast(
+                    regResult.reason instanceof Error
+                        ? regResult.reason.message
+                        : "Failed to load customers from server.",
+                    "error"
+                );
             }
-        } catch (error) {
-            showToast(
-                error instanceof Error ? error.message : "Failed to load customers from server.",
-                "error"
-            );
+
+            if (statsResult.status === "fulfilled" && statsResult.value?.customer) {
+                setStats(statsResult.value.customer);
+            }
         } finally {
             setIsLoading(false);
+            isFetchingRef.current = false;
         }
-    }, [activeTab, showToast]);
+    }, [activeTab]);
 
     useEffect(() => {
         loadData();

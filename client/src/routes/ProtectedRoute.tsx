@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { LoaderCircle } from "lucide-react";
 import { getAdminMe, type AdminUser } from "../features/admin/adminAuthApi";
+import { AdminProvider } from "../context/AdminContext";
 
 export interface AdminProtectedRouteProps {
     children?: ReactNode;
@@ -82,7 +83,11 @@ export function AdminProtectedRoute({ children }: AdminProtectedRouteProps) {
         return <Navigate to="/admin/login" state={{ from: location }} replace />;
     }
 
-    return children ? <>{children}</> : <Outlet context={{ admin: state.admin }} />;
+    return (
+        <AdminProvider initialAdmin={state.admin as any}>
+            {children ? <>{children}</> : <Outlet context={{ admin: state.admin }} />}
+        </AdminProvider>
+    );
 }
 
 export default AdminProtectedRoute;

@@ -28,6 +28,7 @@ adminRegistrationRouter.use(authorize("admin"));
 // 1. Static routes (MUST be defined before dynamic :id routes)
 adminRegistrationRouter.get("/stats", asyncHandler(getRegistrationStats));
 adminRegistrationRouter.get("/", asyncHandler(listRegistrations));
+adminRegistrationRouter.get("", asyncHandler(listRegistrations));
 
 // 2. KYC Decision route
 adminRegistrationRouter.patch(
