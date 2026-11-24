@@ -197,19 +197,19 @@ export function LoginPage() {
                 <div className="hidden lg:block">
                     <BrandLogo href="/" />
                 </div>
-                <header className="mt-2 lg:mt-9">
-                    <p className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.2em] text-[#9E7F46] before:h-px before:w-7 before:bg-[#C6A56B]">
-                        Welcome Back
+                <header className="mt-2 lg:mt-6">
+                    <p className="flex items-center gap-2.5 text-[0.6875rem] font-bold uppercase tracking-[0.22em] text-[#9E7F46] before:h-px before:w-6 before:bg-[#C6A56B]">
+                        Authentication Portal
                     </p>
-                    <h1 className="mt-4 font-['Cormorant_Garamond',Georgia,serif] text-[clamp(2.8rem,7vw,4.25rem)] font-semibold leading-[0.96] tracking-[-0.035em] text-[#101F30]">
+                    <h1 className="mt-3 font-['Cormorant_Garamond',Georgia,serif] text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold leading-[1.1] tracking-[-0.025em] text-[#101F30]">
                         Welcome back to NEXORA.
                     </h1>
-                    <p className="mt-4 text-base leading-7 text-[#697B76]">
-                        Secure access, delivered to your verified email.
+                    <p className="mt-2 text-sm sm:text-base leading-relaxed text-[#576561]">
+                        Access your account with secure, passwordless Email OTP verification.
                     </p>
                 </header>
 
-                <div className="mt-7">
+                <div className="mt-6">
                     <AccountTypeSelector
                         value={role}
                         onChange={(nextRole) => {
@@ -221,43 +221,43 @@ export function LoginPage() {
                     />
                 </div>
                 <div
-                    className="mt-4 flex items-start gap-3 rounded-xl border border-[#C6A56B]/25 bg-[#C6A56B]/8 px-4 py-3 text-sm leading-6 text-[#66522E]"
+                    className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[#C6A56B]/25 bg-white/70 p-3 sm:p-3.5 text-xs sm:text-sm leading-relaxed text-[#66522E] shadow-2xs backdrop-blur-xs"
                     role="status"
                     aria-live="polite"
                 >
                     <CircleAlert
                         className="mt-0.5 shrink-0 text-[#9E7F46]"
                         aria-hidden="true"
-                        size={18}
+                        size={17}
                     />
                     <span>{notice}</span>
                 </div>
 
                 {stage === "email" ? (
                     <form
-                        className="registration-step-enter mt-7"
+                        className="registration-step-enter mt-6"
                         noValidate
                         onSubmit={emailForm.handleSubmit(requestVerification)}
                     >
                         <label
-                            className="mb-2 block text-sm font-extrabold text-[#101F30]"
+                            className="mb-2 block text-xs font-bold uppercase tracking-[0.14em] text-[#576561]"
                             htmlFor="login-email"
                         >
-                            Email address
+                            Registered Email Address
                         </label>
                         <div className="relative">
                             <Mail
-                                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#697B76]"
+                                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#83918D]"
                                 size={18}
                                 aria-hidden="true"
                             />
                             <input
                                 {...emailForm.register("email")}
-                                className="min-h-[3.25rem] w-full rounded-xl border border-[#101F30]/15 bg-white pl-12 pr-4 text-base text-[#101F30] outline-none transition focus:border-[#C6A56B] focus:ring-4 focus:ring-[#C6A56B]/12 aria-[invalid=true]:border-[#C94A4A]"
+                                className="min-h-[3.25rem] w-full rounded-xl border border-[#101F30]/15 bg-white pl-11 pr-4 text-sm sm:text-base text-[#101F30] placeholder:text-[#83918D]/70 outline-none transition-all duration-200 hover:border-[#101F30]/30 focus:border-[#C6A56B] focus:ring-4 focus:ring-[#C6A56B]/12 aria-[invalid=true]:border-[#C94A4A]"
                                 id="login-email"
                                 type="email"
                                 autoComplete="email"
-                                placeholder="you@example.com"
+                                placeholder="name@domain.com"
                                 aria-invalid={Boolean(
                                     emailForm.formState.errors.email
                                 )}
@@ -265,7 +265,7 @@ export function LoginPage() {
                         </div>
                         {emailForm.formState.errors.email?.message ? (
                             <p
-                                className="mt-2 text-sm font-semibold text-[#A93636]"
+                                className="mt-2 text-xs sm:text-sm font-semibold text-[#A93636]"
                                 role="alert"
                             >
                                 {emailForm.formState.errors.email.message}
@@ -281,35 +281,42 @@ export function LoginPage() {
                                 Send Verification Code
                             </AuthLoadingButton>
                         </div>
-                        <p className="mt-4 flex items-start justify-center gap-2 text-center text-xs leading-5 text-[#83918D]">
-                            <LockKeyhole className="mt-0.5" size={14} />
-                            No access token is stored in browser storage.
+                        <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs leading-5 text-[#83918D]">
+                            <LockKeyhole size={13} className="text-[#9E7F46]" />
+                            Protected by bank-grade encrypted session tokens.
                         </p>
                     </form>
                 ) : (
                     <form
-                        className="registration-step-enter mt-7"
+                        className="registration-step-enter mt-6"
                         noValidate
                         onSubmit={otpForm.handleSubmit(verify)}
                     >
-                        <div className="flex items-start justify-between gap-4">
+                        <div className="flex items-start justify-between gap-4 border-b border-[#101F30]/8 pb-4">
                             <div>
-                                <h2 className="font-['Cormorant_Garamond',Georgia,serif] text-3xl font-semibold text-[#101F30]">
+                                <h2 className="font-['Cormorant_Garamond',Georgia,serif] text-2xl sm:text-3xl font-semibold text-[#101F30]">
                                     Verify your email
                                 </h2>
-                                <p className="mt-2 text-sm text-[#697B76]">
-                                    Code sent to {maskEmail(pendingEmail)}
+                                <p className="mt-1 text-xs sm:text-sm text-[#697B76]">
+                                    Security code sent to{" "}
+                                    <strong className="text-[#101F30]">
+                                        {maskEmail(pendingEmail)}
+                                    </strong>
                                 </p>
                             </div>
                             <button
-                                className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-xs font-extrabold text-[#9E7F46]"
+                                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#101F30]/15 bg-white px-3 py-1 text-xs font-bold text-[#576561] shadow-2xs transition hover:border-[#C6A56B] hover:text-[#101F30]"
                                 type="button"
                                 onClick={changeEmail}
                             >
-                                <Pencil size={14} /> Change email
+                                <Pencil size={12} />
+                                <span>Change email</span>
                             </button>
                         </div>
                         <div className="mt-6">
+                            <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#576561] mb-2 text-center">
+                                Enter Six-Digit Code
+                            </label>
                             <Controller
                                 name="otp"
                                 control={otpForm.control}
@@ -330,7 +337,7 @@ export function LoginPage() {
                             onResend={resend}
                             isResending={isResending}
                         />
-                        <p className="mt-3 text-xs text-[#697B76]">
+                        <p className="mt-3 text-center text-xs text-[#83918D]">
                             Code expires in {Math.floor(expiresIn / 60)}:
                             {String(expiresIn % 60).padStart(2, "0")}.
                         </p>
@@ -338,7 +345,7 @@ export function LoginPage() {
                         <div className="mt-6">
                             <AuthLoadingButton
                                 isLoading={otpForm.formState.isSubmitting}
-                                loadingLabel="Verifying…"
+                                loadingLabel="Verifying code…"
                                 icon={<LockKeyhole size={17} />}
                             >
                                 Verify &amp; Sign In

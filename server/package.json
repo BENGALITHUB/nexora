@@ -10,7 +10,9 @@
         "test": "vitest run",
         "admin:bootstrap": "tsx src/scripts/adminBootstrap.ts",
         "smtp:smoke": "tsx src/scripts/smtpSmokeTest.ts",
-        "db:create-indexes": "tsx src/scripts/createIndexes.ts"
+        "db:create-indexes": "tsx src/scripts/createIndexes.ts",
+        "media:migrate": "tsx src/scripts/migrateImages.ts",
+        "media:migrate:dry-run": "tsx src/scripts/migrateImages.ts --dry-run"
     },
     "keywords": [],
     "author": "",

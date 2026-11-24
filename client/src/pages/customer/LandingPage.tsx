@@ -32,6 +32,7 @@ import {
     findServiceCategory,
     serviceCategories,
 } from "../../features/landing/landingContent";
+import { useMediaManifest } from "../../services/mediaService";
 
 const primaryButton =
     "inline-flex min-h-12 items-center justify-center rounded-full bg-[#C6A56B] px-7 py-3 text-sm font-bold text-[#101F30] shadow-[0_12px_35px_rgba(198,165,107,0.26)] transition hover:-translate-y-0.5 hover:bg-[#E0C797] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#101F30]";
@@ -124,6 +125,7 @@ const providerSteps = [
 ];
 
 export function LandingPage() {
+    const { getMediaUrl } = useMediaManifest();
     const [dialogContent, setDialogContent] = useState<DialogContent | null>(
         null
     );
@@ -348,7 +350,7 @@ export function LandingPage() {
                             <div className="overflow-hidden rounded-[2.25rem] rounded-br-[7rem] bg-[#101F30] shadow-[0_30px_70px_rgba(10,20,32,0.3)]">
                                 <img
                                     className="aspect-[0.93] w-full object-cover object-center opacity-90"
-                                    src={heroImage}
+                                    src={getMediaUrl("landing_hero", heroImage)}
                                     alt="Skilled electrician working carefully with professional tools"
                                     width="600"
                                     height="645"
@@ -424,16 +426,16 @@ export function LandingPage() {
                         </div>
 
                         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                            {serviceCategories.map((service, index) => (
+                            {serviceCategories.map((service) => (
                                 <article
-                                    className={`group overflow-hidden rounded-[1.4rem] border border-[#101F30]/8 bg-[#FAF8F5] shadow-[0_10px_30px_rgba(16,31,48,0.06)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_rgba(16,31,48,0.12)] ${index === 0 ? "lg:col-span-2 lg:grid lg:grid-cols-2" : ""}`}
+                                    className="group flex flex-col overflow-hidden rounded-[1.4rem] border border-[#101F30]/8 bg-[#FAF8F5] shadow-[0_10px_30px_rgba(16,31,48,0.06)] transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_45px_rgba(16,31,48,0.12)]"
                                     id={`service-${service.id}`}
                                     key={service.id}
                                 >
-                                    <div className="relative min-h-56 overflow-hidden bg-[#E9E5DD]">
+                                    <div className="relative h-56 w-full overflow-hidden bg-[#E9E5DD]">
                                         <img
-                                            className="h-full min-h-56 w-full object-cover transition duration-700 group-hover:scale-105"
-                                            src={service.image}
+                                            className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                                            src={getMediaUrl(service.id, service.image)}
                                             alt={service.imageAlt}
                                             loading="lazy"
                                             referrerPolicy="no-referrer"
@@ -442,7 +444,7 @@ export function LandingPage() {
                                             {service.badge}
                                         </span>
                                     </div>
-                                    <div className="flex min-h-56 flex-col p-6 sm:p-7">
+                                    <div className="flex flex-1 flex-col p-6 sm:p-7">
                                         <h3 className="font-['Cormorant_Garamond',Georgia,serif] text-3xl font-semibold text-[#101F30]">
                                             {service.name}
                                         </h3>

@@ -51,11 +51,17 @@ const BASE_FOLDER = env.CLOUDINARY_FOLDER || "nexora";
 
 export const CLOUDINARY_FOLDERS = {
     AVATARS: `${BASE_FOLDER}/avatars`,
+    PROFILES: `${BASE_FOLDER}/profiles`,
+    CUSTOMERS: `${BASE_FOLDER}/customers`,
+    PROVIDERS: `${BASE_FOLDER}/providers`,
     KYC_DOCUMENTS: `${BASE_FOLDER}/kyc`,
     SERVICES: `${BASE_FOLDER}/services`,
     CATEGORIES: `${BASE_FOLDER}/categories`,
+    BRANDING: `${BASE_FOLDER}/branding`,
+    LANDING: `${BASE_FOLDER}/landing`,
     CHAT: `${BASE_FOLDER}/chat`,
     REVIEWS: `${BASE_FOLDER}/reviews`,
+    REQUESTS: `${BASE_FOLDER}/requests`,
     GENERAL: `${BASE_FOLDER}/general`,
 } as const;
 
@@ -78,6 +84,7 @@ export interface CloudinaryUploadOptions {
 }
 
 export interface CloudinaryFileResult {
+    assetId: string;
     publicId: string;
     url: string;
     secureUrl: string;
@@ -98,6 +105,7 @@ export interface CloudinaryFileResult {
  */
 function formatUploadResponse(result: UploadApiResponse): CloudinaryFileResult {
     return {
+        assetId: result.asset_id || result.public_id,
         publicId: result.public_id,
         url: result.url,
         secureUrl: result.secure_url,

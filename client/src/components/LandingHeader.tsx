@@ -38,12 +38,12 @@ export function LandingHeader() {
                     <BrandLogo />
 
                     <nav
-                        className="hidden items-center gap-7 xl:flex"
+                        className="hidden items-center gap-5 xl:gap-7 lg:flex"
                         aria-label="Primary navigation"
                     >
                         {navigationItems.map((item) => (
                             <a
-                                className="relative py-2 text-sm font-semibold text-[#576561] transition after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-center after:scale-x-0 after:bg-[#C6A56B] after:transition-transform hover:text-[#101F30] hover:after:scale-x-100 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C6A56B]"
+                                className="relative py-2 text-sm font-semibold text-[#576561] transition after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-center after:scale-x-0 after:bg-[#C6A56B] after:transition-transform hover:text-[#101F30] hover:after:scale-x-100 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C6A56B]"
                                 href={item.href}
                                 key={item.href}
                             >
@@ -52,44 +52,45 @@ export function LandingHeader() {
                         ))}
                     </nav>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5 sm:gap-3">
                         <Link
-                            className="hidden min-h-11 items-center gap-2 rounded-full border border-[#101F30]/15 bg-white/60 px-3.5 py-2 text-xs font-bold text-[#101F30] transition hover:border-[#C6A56B] hover:bg-white hover:text-[#9E7F46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] lg:inline-flex"
+                            className="hidden min-h-10 items-center gap-1.5 rounded-full border border-[#101F30]/15 bg-white/70 px-3.5 py-2 text-xs font-bold text-[#101F30] shadow-xs transition hover:border-[#C6A56B] hover:bg-white hover:text-[#9E7F46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] sm:inline-flex"
                             to="/admin/login"
                             title="Access NEXORA Administrative Terminal"
                         >
-                            <Shield aria-hidden="true" size={15} className="text-[#C6A56B]" />
+                            <Shield aria-hidden="true" size={14} className="text-[#C6A56B]" />
                             <span>Admin</span>
                         </Link>
+                        <span className="hidden h-5 w-px bg-[#101F30]/15 sm:inline-block" aria-hidden="true" />
                         <Link
-                            className="hidden min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-[#101F30] transition hover:text-[#9E7F46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] md:inline-flex"
+                            className="hidden min-h-10 items-center gap-2 rounded-full border border-[#101F30]/15 bg-transparent px-4 py-2 text-xs font-bold text-[#101F30] transition hover:border-[#101F30] hover:bg-[#101F30] hover:text-[#F8F6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] md:inline-flex"
                             to="/login"
                         >
-                            <UserRound aria-hidden="true" size={17} />
-                            Login / Register
+                            <UserRound aria-hidden="true" size={15} />
+                            <span>Login / Register</span>
                         </Link>
                         <a
-                            className="hidden min-h-11 items-center justify-center rounded-full bg-[#C6A56B] px-5 py-2.5 text-sm font-bold text-[#101F30] shadow-[0_10px_25px_rgba(198,165,107,0.22)] transition hover:-translate-y-0.5 hover:bg-[#E0C797] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101F30] sm:inline-flex"
+                            className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#C6A56B] px-4 sm:px-5 py-2 text-xs sm:text-sm font-bold text-[#101F30] shadow-[0_8px_20px_rgba(198,165,107,0.22)] transition hover:-translate-y-0.5 hover:bg-[#E0C797] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101F30]"
                             href="#become-provider"
                         >
                             Become a Provider
                         </a>
                         <button
-                            className="grid size-11 place-items-center rounded-full border border-[#101F30]/15 text-[#101F30] transition hover:border-[#C6A56B] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] xl:hidden"
+                            className="grid size-10 place-items-center rounded-full border border-[#101F30]/15 text-[#101F30] transition hover:border-[#C6A56B] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] lg:hidden"
                             type="button"
                             onClick={() => setIsMenuOpen(true)}
                             aria-expanded={isMenuOpen}
                             aria-controls="mobile-navigation"
                             aria-label="Open navigation menu"
                         >
-                            <Menu aria-hidden="true" size={23} />
+                            <Menu aria-hidden="true" size={20} />
                         </button>
                     </div>
                 </div>
             </header>
 
             {isMenuOpen ? (
-                <div className="fixed inset-0 z-[60] xl:hidden">
+                <div className="fixed inset-0 z-[60] lg:hidden">
                     <button
                         className="absolute inset-0 bg-[#0A1420]/65 backdrop-blur-sm"
                         type="button"
@@ -97,59 +98,66 @@ export function LandingHeader() {
                         aria-label="Close navigation menu"
                     />
                     <aside
-                        className="absolute right-0 top-0 flex h-full w-[min(88vw,24rem)] flex-col bg-[#101F30] px-7 py-7 text-[#F8F6F1] shadow-2xl"
+                        className="absolute right-0 top-0 flex h-full w-[min(88vw,24rem)] flex-col bg-[#101F30] px-6 py-6 text-[#F8F6F1] shadow-2xl overflow-y-auto"
                         id="mobile-navigation"
                         aria-label="Mobile navigation"
                     >
-                        <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center justify-between gap-4 border-b border-white/10 pb-5">
                             <BrandLogo inverse />
                             <button
-                                className="grid size-10 place-items-center rounded-full border border-white/15 text-white transition hover:border-[#C6A56B] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
+                                className="grid size-9 place-items-center rounded-full border border-white/15 text-white transition hover:border-[#C6A56B] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
                                 type="button"
                                 onClick={closeMenu}
                                 aria-label="Close navigation menu"
                             >
-                                <X aria-hidden="true" size={20} />
+                                <X aria-hidden="true" size={18} />
                             </button>
                         </div>
 
-                        <nav
-                            className="mt-12 flex flex-col"
-                            aria-label="Mobile primary navigation"
-                        >
-                            {navigationItems.map((item) => (
-                                <a
-                                    className="border-b border-white/10 py-4 text-lg font-semibold text-[#F8F6F1] transition hover:pl-2 hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
-                                    href={item.href}
-                                    key={item.href}
-                                    onClick={closeMenu}
-                                >
-                                    {item.label}
-                                </a>
-                            ))}
-                        </nav>
+                        <div className="mt-6">
+                            <span className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-[#C6A56B]/80 block mb-2">
+                                Navigation
+                            </span>
+                            <nav
+                                className="flex flex-col"
+                                aria-label="Mobile primary navigation"
+                            >
+                                {navigationItems.map((item) => (
+                                    <a
+                                        className="flex items-center justify-between border-b border-white/5 py-3 text-base font-semibold text-[#F8F6F1] transition hover:pl-2 hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
+                                        href={item.href}
+                                        key={item.href}
+                                        onClick={closeMenu}
+                                    >
+                                        <span>{item.label}</span>
+                                        <span className="text-[#C6A56B]/40 text-xs">→</span>
+                                    </a>
+                                ))}
+                            </nav>
+                        </div>
 
-                        <div className="mt-auto grid gap-3 pt-8">
+                        <div className="mt-auto grid gap-3 pt-6 border-t border-white/10">
                             <a
-                                className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#C6A56B] px-6 py-3 text-sm font-bold text-[#101F30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#C6A56B] px-5 py-2.5 text-sm font-bold text-[#101F30] shadow-md transition hover:bg-[#E0C797] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                                 href="#become-provider"
                                 onClick={closeMenu}
                             >
-                                Join as a professional
+                                Become a Provider
                             </a>
                             <Link
-                                className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 px-6 py-3 text-sm font-bold text-white transition hover:border-[#C6A56B] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-bold text-white transition hover:border-[#C6A56B] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
                                 to="/login"
                                 onClick={closeMenu}
                             >
-                                Login / Register
+                                <UserRound size={16} />
+                                <span>Login / Register</span>
                             </Link>
                             <Link
-                                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-bold text-[#F8F6F1] transition hover:border-[#C6A56B] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
+                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#C6A56B]/30 bg-[#C6A56B]/10 px-5 py-2.5 text-xs font-bold text-[#C6A56B] transition hover:bg-[#C6A56B]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
                                 to="/admin/login"
                                 onClick={closeMenu}
                             >
-                                <Shield aria-hidden="true" size={16} className="text-[#C6A56B]" />
+                                <Shield aria-hidden="true" size={14} />
                                 <span>Admin Console</span>
                             </Link>
                         </div>

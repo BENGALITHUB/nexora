@@ -70,20 +70,19 @@ export function RegistrationPage({
 
     return (
         <RegistrationLayout>
-            <header>
-                <p className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.2em] text-[#9E7F46] before:h-px before:w-7 before:bg-[#C6A56B]">
-                    Join NEXORA
+            <header className="mt-2 lg:mt-6">
+                <p className="flex items-center gap-2.5 text-[0.6875rem] font-bold uppercase tracking-[0.22em] text-[#9E7F46] before:h-px before:w-6 before:bg-[#C6A56B]">
+                    New Account Registration
                 </p>
-                <h1 className="mt-4 font-['Cormorant_Garamond',Georgia,serif] text-[clamp(2.8rem,7vw,4.6rem)] font-semibold leading-[0.96] tracking-[-0.035em] text-[#101F30]">
+                <h1 className="mt-3 font-['Cormorant_Garamond',Georgia,serif] text-3xl sm:text-4xl lg:text-[2.65rem] font-semibold leading-[1.1] tracking-[-0.025em] text-[#101F30]">
                     Let&apos;s get you started.
                 </h1>
-                <p className="mt-4 max-w-xl text-base leading-7 text-[#697B76]">
-                    Choose how you&apos;ll use NEXORA, then prepare your details
-                    through a clear, secure onboarding experience.
+                <p className="mt-2 max-w-xl text-sm sm:text-base leading-relaxed text-[#576561]">
+                    Choose your account tier, then complete your verified profile through our guided onboarding experience.
                 </p>
             </header>
 
-            <div className="mt-7">
+            <div className="mt-6">
                 <RoleSelector
                     value={role}
                     onChange={(nextRole) => {
@@ -98,14 +97,14 @@ export function RegistrationPage({
             </div>
 
             <div
-                className="mt-4 flex items-start gap-3 rounded-xl border border-[#D58C27]/20 bg-[#D58C27]/7 px-4 py-3 text-sm leading-6 text-[#66522E]"
+                className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[#C6A56B]/25 bg-white/70 p-3 sm:p-3.5 text-xs sm:text-sm leading-relaxed text-[#66522E] shadow-2xs backdrop-blur-xs"
                 role="status"
                 aria-live="polite"
             >
                 <CircleAlert
-                    className="mt-0.5 shrink-0 text-[#D58C27]"
+                    className="mt-0.5 shrink-0 text-[#9E7F46]"
                     aria-hidden="true"
-                    size={18}
+                    size={17}
                 />
                 <span>{statusMessage}</span>
             </div>

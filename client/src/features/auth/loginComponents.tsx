@@ -40,19 +40,19 @@ export function AccountTypeSelector({
 }: AccountTypeSelectorProps) {
     return (
         <fieldset>
-            <legend className="mb-2.5 text-sm font-extrabold text-[#101F30]">
-                Sign in as
+            <legend className="mb-2.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[#83918D]">
+                Account Portal Type
             </legend>
-            <div className="grid grid-cols-2 rounded-[1.15rem] border border-[#101F30]/12 bg-white p-1.5 shadow-[0_10px_30px_rgba(16,31,48,0.05)]">
+            <div className="grid grid-cols-2 rounded-2xl border border-[#101F30]/10 bg-[#E9E5DD]/35 p-1.5 shadow-2xs backdrop-blur-xs">
                 {accountTypes.map((account) => {
                     const Icon = account.icon;
                     const selected = account.value === value;
                     return (
                         <label
-                            className={`relative flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-[0.85rem] px-3 text-sm font-extrabold transition duration-300 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#C6A56B] ${
+                            className={`relative flex min-h-[3.25rem] cursor-pointer items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold transition-all duration-300 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#C6A56B] ${
                                 selected
-                                    ? "bg-[#101F30] text-white shadow-[0_8px_22px_rgba(16,31,48,0.18)]"
-                                    : "text-[#697B76] hover:bg-[#F2EFE9] hover:text-[#101F30]"
+                                    ? "bg-[#101F30] text-white shadow-[0_8px_20px_rgba(16,31,48,0.22)]"
+                                    : "text-[#576561] hover:bg-white/60 hover:text-[#101F30]"
                             }`}
                             key={account.value}
                         >
@@ -68,15 +68,15 @@ export function AccountTypeSelector({
                                 className={
                                     selected
                                         ? "text-[#C6A56B]"
-                                        : "text-[#83918D]"
+                                        : "text-[#83918D] transition-colors"
                                 }
                                 aria-hidden="true"
-                                size={18}
+                                size={17}
                             />
-                            {account.label}
+                            <span>{account.label}</span>
                             {selected ? (
                                 <Check
-                                    className="absolute right-2.5 text-[#C6A56B]"
+                                    className="absolute right-3 text-[#C6A56B]"
                                     aria-hidden="true"
                                     size={14}
                                     strokeWidth={3}
@@ -148,21 +148,21 @@ export function AuthStatusPanel({ status }: AuthStatusPanelProps) {
     const content = statusContent[status];
     return (
         <div
-            className="mt-5 rounded-[1.15rem] border border-[#D58C27]/25 bg-[#D58C27]/8 p-4"
+            className="mt-5 rounded-2xl border border-amber-500/25 bg-amber-500/8 p-4 shadow-2xs"
             role="alert"
             aria-live="assertive"
         >
             <div className="flex items-start gap-3">
                 <CircleAlert
-                    className="mt-0.5 shrink-0 text-[#D58C27]"
+                    className="mt-0.5 shrink-0 text-amber-600"
                     aria-hidden="true"
-                    size={20}
+                    size={19}
                 />
                 <div>
-                    <p className="text-sm font-extrabold text-[#101F30]">
+                    <p className="text-sm font-bold text-[#101F30]">
                         {content.title}
                     </p>
-                    <p className="mt-1 text-sm leading-6 text-[#66522E]">
+                    <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[#576561]">
                         {content.description}
                     </p>
                 </div>
@@ -224,7 +224,7 @@ export function OtpInput({
     return (
         <div>
             <div
-                className="grid grid-cols-6 gap-2"
+                className="grid grid-cols-6 gap-2 sm:gap-2.5"
                 role="group"
                 aria-label="Six-digit verification code"
             >
@@ -233,7 +233,7 @@ export function OtpInput({
                         ref={(node) => {
                             refs.current[index] = node;
                         }}
-                        className="aspect-square min-w-0 rounded-xl border border-[#101F30]/15 bg-white text-center text-xl font-extrabold text-[#101F30] outline-none transition hover:border-[#101F30]/30 focus:border-[#C6A56B] focus:ring-4 focus:ring-[#C6A56B]/12 disabled:cursor-not-allowed disabled:bg-[#F2EFE9] disabled:text-[#83918D] aria-[invalid=true]:border-[#C94A4A]"
+                        className="aspect-square min-w-0 rounded-xl border border-[#101F30]/15 bg-white text-center font-mono text-xl sm:text-2xl font-bold text-[#101F30] outline-none shadow-2xs transition-all duration-200 hover:border-[#101F30]/30 focus:border-[#C6A56B] focus:ring-4 focus:ring-[#C6A56B]/15 disabled:cursor-not-allowed disabled:bg-[#F2EFE9] disabled:text-[#83918D] aria-[invalid=true]:border-[#C94A4A] aria-[invalid=true]:focus:ring-[#C94A4A]/10"
                         key={index}
                         type="text"
                         inputMode="numeric"
@@ -253,7 +253,7 @@ export function OtpInput({
             </div>
             {error ? (
                 <p
-                    className="mt-2 text-sm font-semibold text-[#A93636]"
+                    className="mt-2 text-xs sm:text-sm font-semibold text-[#A93636]"
                     role="alert"
                 >
                     {error}
@@ -282,20 +282,20 @@ export function AuthLoadingButton({
 }: AuthLoadingButtonProps) {
     return (
         <button
-            className="inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-full bg-[#101F30] px-6 text-sm font-extrabold text-white shadow-[0_14px_32px_rgba(16,31,48,0.18)] transition hover:-translate-y-0.5 hover:bg-[#182C43] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#C6A56B] disabled:cursor-not-allowed disabled:bg-[#697B76] disabled:opacity-65 disabled:shadow-none"
+            className="inline-flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-full bg-[#101F30] px-6 text-sm font-bold text-white shadow-[0_10px_28px_rgba(16,31,48,0.18)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#182C43] hover:shadow-[0_14px_35px_rgba(16,31,48,0.25)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#C6A56B] disabled:cursor-not-allowed disabled:bg-[#697B76] disabled:opacity-60 disabled:shadow-none"
             type={type}
             disabled={disabled || isLoading}
         >
             {isLoading ? (
                 <LoaderCircle
-                    className="animate-spin"
+                    className="animate-spin text-[#C6A56B]"
                     aria-hidden="true"
                     size={18}
                 />
             ) : (
                 icon
             )}
-            {isLoading ? loadingLabel : children}
+            <span>{isLoading ? loadingLabel : children}</span>
         </button>
     );
 }
@@ -316,22 +316,22 @@ export function OtpAvailabilityPanel({
         .padStart(2, "0");
     const seconds = (secondsRemaining % 60).toString().padStart(2, "0");
     return (
-        <div className="mt-5 rounded-[1.15rem] border border-[#101F30]/10 bg-white p-4">
+        <div className="mt-5 rounded-2xl border border-[#101F30]/10 bg-white/80 p-3.5 sm:p-4 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-sm font-bold text-[#697B76]">
-                    <Clock3 aria-hidden="true" size={17} />
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#576561]">
+                    <Clock3 aria-hidden="true" size={16} className="text-[#9E7F46]" />
                     <span>
                         {minutes}:{seconds} · Resend cooldown
                     </span>
                 </div>
                 <button
-                    className="inline-flex min-h-10 items-center gap-2 rounded-full px-3 text-sm font-extrabold text-[#9E7F46] transition hover:bg-[#C6A56B]/10 disabled:cursor-not-allowed disabled:text-[#83918D]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs sm:text-sm font-bold text-[#9E7F46] transition hover:bg-[#C6A56B]/10 hover:text-[#7A5F2C] disabled:cursor-not-allowed disabled:text-[#83918D] disabled:hover:bg-transparent"
                     type="button"
                     onClick={onResend}
                     disabled={secondsRemaining > 0 || isResending}
                 >
-                    <RotateCcw aria-hidden="true" size={15} />
-                    {isResending ? "Sending…" : "Resend code"}
+                    <RotateCcw aria-hidden="true" size={14} className={isResending ? "animate-spin" : ""} />
+                    <span>{isResending ? "Sending…" : "Resend code"}</span>
                 </button>
             </div>
         </div>

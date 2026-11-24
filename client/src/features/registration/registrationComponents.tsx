@@ -40,10 +40,10 @@ const roles = [
 export function RoleSelector({ value, onChange }: RoleSelectorProps) {
     return (
         <fieldset>
-            <legend className="text-sm font-extrabold text-[#101F30]">
-                Choose your account type
+            <legend className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#83918D]">
+                Select Account Tier
             </legend>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
                 {roles.map((role) => {
                     const Icon = role.icon;
                     const isSelected = value === role.value;
@@ -51,10 +51,10 @@ export function RoleSelector({ value, onChange }: RoleSelectorProps) {
                     return (
                         <label
                             key={role.value}
-                            className={`group relative cursor-pointer rounded-[1.4rem] border p-4 transition duration-300 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#C6A56B] sm:p-5 ${
+                            className={`group relative cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all duration-300 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#C6A56B] ${
                                 isSelected
-                                    ? "border-[#C6A56B] bg-[#C6A56B]/10 shadow-[0_14px_35px_rgba(16,31,48,0.08)]"
-                                    : "border-[#101F30]/10 bg-white hover:-translate-y-0.5 hover:border-[#C6A56B]/70"
+                                    ? "border-[#C6A56B] bg-gradient-to-br from-[#C6A56B]/12 via-[#C6A56B]/4 to-transparent shadow-[0_12px_30px_rgba(198,165,107,0.14)] -translate-y-0.5"
+                                    : "border-[#101F30]/10 bg-white hover:-translate-y-0.5 hover:border-[#C6A56B]/70 hover:shadow-sm"
                             }`}
                         >
                             <input
@@ -67,28 +67,28 @@ export function RoleSelector({ value, onChange }: RoleSelectorProps) {
                             />
                             <span className="flex items-start gap-3.5">
                                 <span
-                                    className={`grid size-11 shrink-0 place-items-center rounded-full transition ${
+                                    className={`grid size-11 shrink-0 place-items-center rounded-xl transition-all duration-300 ${
                                         isSelected
-                                            ? "bg-[#101F30] text-[#C6A56B]"
-                                            : "bg-[#F2EFE9] text-[#697B76] group-hover:text-[#9E7F46]"
+                                            ? "bg-[#101F30] text-[#C6A56B] shadow-xs"
+                                            : "bg-[#E9E5DD]/60 text-[#697B76] group-hover:bg-[#C6A56B]/15 group-hover:text-[#9E7F46]"
                                     }`}
                                 >
                                     <Icon aria-hidden="true" size={20} />
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="block text-[0.7rem] font-extrabold uppercase tracking-[0.16em] text-[#9E7F46]">
+                                    <span className="block text-[0.6875rem] font-bold uppercase tracking-[0.18em] text-[#9E7F46]">
                                         {role.eyebrow}
                                     </span>
-                                    <span className="mt-1 block text-base font-extrabold text-[#101F30]">
+                                    <span className="mt-1 block text-base font-bold text-[#101F30]">
                                         {role.title}
                                     </span>
-                                    <span className="mt-1.5 block text-sm leading-5 text-[#697B76]">
+                                    <span className="mt-1 block text-xs sm:text-sm leading-relaxed text-[#576561]">
                                         {role.description}
                                     </span>
                                 </span>
                             </span>
                             {isSelected ? (
-                                <span className="absolute right-3 top-3 grid size-6 place-items-center rounded-full bg-[#C6A56B] text-[#101F30]">
+                                <span className="absolute right-3.5 top-3.5 grid size-6 place-items-center rounded-full bg-[#C6A56B] text-[#101F30] shadow-xs">
                                     <Check
                                         aria-hidden="true"
                                         size={14}
@@ -116,8 +116,8 @@ export function RegistrationStepper({
     onStepSelect,
 }: RegistrationStepperProps) {
     return (
-        <nav className="mt-7" aria-label="Registration progress">
-            <ol className="grid grid-cols-4 gap-1 sm:gap-2">
+        <nav className="mt-6" aria-label="Registration progress">
+            <ol className="grid grid-cols-4 gap-1.5 sm:gap-3">
                 {steps.map((step, index) => {
                     const isComplete = index < currentStep;
                     const isCurrent = index === currentStep;
@@ -127,16 +127,16 @@ export function RegistrationStepper({
                         <li className="relative min-w-0" key={step}>
                             {index > 0 ? (
                                 <span
-                                    className={`absolute left-[-50%] right-1/2 top-4 h-px ${
+                                    className={`absolute left-[-50%] right-1/2 top-4 h-0.5 transition-colors duration-300 ${
                                         index <= currentStep
                                             ? "bg-[#C6A56B]"
-                                            : "bg-[#D8D3C9]"
+                                            : "bg-[#E9E5DD]"
                                     }`}
                                     aria-hidden="true"
                                 />
                             ) : null}
                             <button
-                                className="relative z-10 flex w-full flex-col items-center text-center focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] disabled:cursor-default"
+                                className="group relative z-10 flex w-full flex-col items-center text-center focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] disabled:cursor-default"
                                 type="button"
                                 onClick={() => onStepSelect(index)}
                                 disabled={!canVisit}
@@ -144,12 +144,12 @@ export function RegistrationStepper({
                                 aria-label={`${step}${isComplete ? ", completed" : isCurrent ? ", current step" : ", upcoming"}`}
                             >
                                 <span
-                                    className={`grid size-8 place-items-center rounded-full border text-xs font-extrabold transition ${
+                                    className={`grid size-8 sm:size-9 place-items-center rounded-full border text-xs font-bold transition-all duration-300 ${
                                         isComplete
-                                            ? "border-[#C6A56B] bg-[#C6A56B] text-[#101F30]"
+                                            ? "border-[#C6A56B] bg-[#C6A56B] text-[#101F30] shadow-xs"
                                             : isCurrent
-                                              ? "border-[#101F30] bg-[#101F30] text-white shadow-[0_0_0_4px_rgba(198,165,107,0.18)]"
-                                              : "border-[#D8D3C9] bg-[#F8F6F1] text-[#83918D]"
+                                              ? "border-[#101F30] bg-[#101F30] text-white ring-4 ring-[#C6A56B]/20 shadow-xs"
+                                              : "border-[#D8D3C9] bg-white text-[#83918D]"
                                     }`}
                                 >
                                     {isComplete ? (
@@ -163,10 +163,12 @@ export function RegistrationStepper({
                                     )}
                                 </span>
                                 <span
-                                    className={`mt-2 hidden max-w-[7.5rem] text-[0.7rem] font-bold leading-4 sm:block ${
+                                    className={`mt-2 hidden max-w-[7.5rem] text-[0.6875rem] font-bold uppercase tracking-wider sm:block transition-colors ${
                                         isCurrent
                                             ? "text-[#101F30]"
-                                            : "text-[#697B76]"
+                                            : isComplete
+                                              ? "text-[#9E7F46]"
+                                              : "text-[#83918D]"
                                     }`}
                                 >
                                     {step}
@@ -204,33 +206,36 @@ export function FieldShell({
     return (
         <div>
             <label
-                className="mb-2 block text-sm font-extrabold text-[#101F30]"
+                className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-[0.14em] text-[#576561]"
                 htmlFor={id}
             >
-                {label}
-                {required ? (
-                    <span className="ml-1 text-[#C94A4A]" aria-hidden="true">
-                        *
-                    </span>
-                ) : (
-                    <span className="ml-1.5 text-xs font-semibold text-[#83918D]">
+                <span>
+                    {label}
+                    {required ? (
+                        <span className="ml-1 text-[#C94A4A]" aria-hidden="true">
+                            *
+                        </span>
+                    ) : null}
+                </span>
+                {!required ? (
+                    <span className="rounded-sm bg-[#E9E5DD]/70 px-1.5 py-0.5 text-[0.625rem] font-bold text-[#83918D]">
                         Optional
                     </span>
-                )}
+                ) : null}
             </label>
             {children}
             {error ? (
                 <p
-                    className="mt-2 flex items-start gap-2 text-sm font-semibold text-[#A93636]"
+                    className="mt-1.5 flex items-start gap-1.5 text-xs font-semibold text-[#A93636]"
                     id={descriptionId}
                     role="alert"
                 >
-                    <span className="mt-[0.45rem] size-1.5 shrink-0 rounded-full bg-[#C94A4A]" />
-                    {error}
+                    <span className="mt-[0.35rem] size-1.5 shrink-0 rounded-full bg-[#C94A4A]" />
+                    <span>{error}</span>
                 </p>
             ) : hint ? (
                 <p
-                    className="mt-2 text-xs leading-5 text-[#697B76]"
+                    className="mt-1.5 text-xs leading-5 text-[#83918D]"
                     id={descriptionId}
                 >
                     {hint}
@@ -241,7 +246,7 @@ export function FieldShell({
 }
 
 export const inputClass =
-    "min-h-12 w-full rounded-xl border border-[#101F30]/15 bg-white px-4 text-base text-[#101F30] outline-none transition placeholder:text-[#9AA5A1] hover:border-[#101F30]/30 focus:border-[#C6A56B] focus:ring-4 focus:ring-[#C6A56B]/12 aria-[invalid=true]:border-[#C94A4A] aria-[invalid=true]:focus:ring-[#C94A4A]/10";
+    "min-h-[3.25rem] w-full rounded-xl border border-[#101F30]/15 bg-white px-4 text-sm sm:text-base text-[#101F30] outline-none shadow-2xs transition-all duration-200 placeholder:text-[#83918D]/70 hover:border-[#101F30]/30 focus:border-[#C6A56B] focus:ring-4 focus:ring-[#C6A56B]/12 aria-[invalid=true]:border-[#C94A4A] aria-[invalid=true]:focus:ring-[#C94A4A]/10";
 
 export const selectClass = `${inputClass} appearance-none pr-11`;
 

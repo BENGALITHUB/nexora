@@ -1,8 +1,9 @@
-import { ArrowLeft, MapPin, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, MapPin, ShieldCheck, Sparkles, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import heroImage from "../assets/landing/nexora-hero.jpg";
 import { BrandLogo } from "../components/BrandLogo";
+import { useMediaManifest } from "../services/mediaService";
 
 type RegistrationLayoutProps = {
     children: ReactNode;
@@ -19,94 +20,141 @@ export function RegistrationLayout({
     brandAccent = "Better Connections.",
     brandDescription = "Join a smarter way to discover local expertise, build meaningful connections, and make everyday services effortless.",
 }: RegistrationLayoutProps) {
+    const { getMediaUrl } = useMediaManifest();
+    const resolvedHeroImage = getMediaUrl("landing_hero", heroImage);
+
     return (
-        <div className="min-h-screen bg-[#F8F6F1] font-['Manrope',system-ui,sans-serif] text-[#101F30] antialiased selection:bg-[#C6A56B] selection:text-[#101F30] lg:grid lg:grid-cols-[46%_54%]">
+        <div className="min-h-screen bg-[#F8F6F1] font-['Manrope',system-ui,sans-serif] text-[#101F30] antialiased selection:bg-[#C6A56B] selection:text-[#101F30] lg:grid lg:grid-cols-[44%_56%] xl:grid-cols-[42%_58%]">
             <a
-                className="fixed left-4 top-3 z-[80] -translate-y-24 rounded-full bg-[#101F30] px-5 py-3 text-sm font-bold text-white transition focus:translate-y-0 focus:outline-2 focus:outline-offset-2 focus:outline-[#C6A56B]"
+                className="fixed left-4 top-3 z-[80] -translate-y-24 rounded-full bg-[#101F30] px-5 py-3 text-sm font-bold text-white transition duration-300 focus:translate-y-0 focus:outline-2 focus:outline-offset-2 focus:outline-[#C6A56B]"
                 href="#auth-main"
             >
                 Skip to main content
             </a>
 
+            {/* Left Brand Panel (Desktop Sticky) */}
             <aside className="relative hidden min-h-screen overflow-hidden bg-[#101F30] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between">
                 <img
-                    className="absolute inset-0 h-full w-full object-cover object-[58%_center] opacity-65"
-                    src={heroImage}
-                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover object-[58%_center] opacity-85 transition duration-1000"
+                    src={resolvedHeroImage}
+                    alt="NEXORA professional service atmosphere"
                     width="1200"
                     height="1280"
                 />
-                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(9,19,31,0.48)_0%,rgba(9,19,31,0.72)_52%,rgba(9,19,31,0.97)_100%)]" />
-                <div className="absolute inset-0 opacity-25 [background-image:linear-gradient(rgba(255,255,255,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.08)_1px,transparent_1px)] [background-size:72px_72px] [mask-image:linear-gradient(to_bottom,black,transparent_78%)]" />
+                {/* Refined luxury vignette overlay - reduced opacity to let image details show through clearly */}
+                <div className="absolute inset-0 bg-gradient-to-b from-[#09131F]/45 via-[#09131F]/30 to-[#0A1420]/92" />
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(198,165,107,0.22),transparent_55%)]" />
+                <div className="absolute inset-0 opacity-10 [background-image:linear-gradient(rgba(255,255,255,.07)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.07)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]" />
 
-                <div className="relative z-10 flex items-start justify-between p-10 xl:p-14">
+                {/* Top Brand Bar */}
+                <div className="relative z-10 flex items-center justify-between p-8 xl:p-12">
                     <BrandLogo inverse href="/" />
-                    <span className="grid size-11 place-items-center rounded-full border border-white/15 bg-white/10 text-[#E0C797] backdrop-blur">
-                        <Sparkles aria-hidden="true" size={20} />
-                    </span>
+                    <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-[#E0C797] backdrop-blur-md">
+                        <Sparkles
+                            aria-hidden="true"
+                            size={14}
+                            className="text-[#C6A56B]"
+                        />
+                        <span>Verified Network</span>
+                    </div>
                 </div>
 
-                <div className="relative z-10 px-10 pb-12 xl:px-14 xl:pb-16">
-                    <p className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.2em] text-[#E0C797] before:h-px before:w-8 before:bg-[#C6A56B]">
+                {/* Center / Bottom Editorial Content */}
+                <div className="relative z-10 px-8 pb-10 xl:px-12 xl:pb-14">
+                    <div className="inline-flex items-center gap-2.5 rounded-full border border-[#C6A56B]/30 bg-[#C6A56B]/10 px-3.5 py-1 text-[0.6875rem] font-extrabold uppercase tracking-[0.2em] text-[#E0C797]">
+                        <span className="size-1.5 rounded-full bg-[#C6A56B]" />
                         {brandEyebrow}
-                    </p>
-                    <h1 className="mt-6 max-w-xl font-['Cormorant_Garamond',Georgia,serif] text-[clamp(3.4rem,5.2vw,5.7rem)] font-semibold leading-[0.94] tracking-[-0.035em] text-white">
-                        {brandHeading}
-                        <span className="mt-2 block italic text-[#E0C797]">
+                    </div>
+
+                    <h1 className="mt-5 font-['Cormorant_Garamond',Georgia,serif] text-4xl xl:text-5xl font-semibold leading-[1.08] tracking-[-0.025em] text-white">
+                        {brandHeading}{" "}
+                        <span className="block font-normal italic text-[#E0C797]">
                             {brandAccent}
                         </span>
                     </h1>
-                    <p className="mt-7 max-w-lg text-lg leading-8 text-[#D5DDDA]">
+
+                    <p className="mt-5 max-w-md text-sm xl:text-base leading-relaxed text-[#D5DDDA]/90">
                         {brandDescription}
                     </p>
 
-                    <div className="mt-10 grid max-w-xl gap-3 border-t border-white/15 pt-6 sm:grid-cols-2">
-                        <div className="flex items-start gap-3">
-                            <MapPin
-                                className="mt-0.5 shrink-0 text-[#C6A56B]"
-                                aria-hidden="true"
-                                size={18}
-                            />
-                            <p className="text-sm leading-6 text-[#D5DDDA]">
-                                Designed for local service connections across
-                                India.
-                            </p>
+                    {/* Trust Pillar Cards */}
+                    <div className="mt-8 grid gap-3 border-t border-white/12 pt-6 sm:grid-cols-2">
+                        <div className="flex items-start gap-3 rounded-xl border border-white/5 bg-white/5 p-3 backdrop-blur-xs">
+                            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#C6A56B]/20 text-[#C6A56B]">
+                                <MapPin aria-hidden="true" size={16} />
+                            </span>
+                            <div>
+                                <h4 className="text-xs font-bold uppercase tracking-wider text-white">
+                                    Local Expertise
+                                </h4>
+                                <p className="mt-0.5 text-xs leading-5 text-[#B3C1BD]">
+                                    Connecting vetted talent across India.
+                                </p>
+                            </div>
                         </div>
-                        <div className="flex items-start gap-3">
-                            <ShieldCheck
-                                className="mt-0.5 shrink-0 text-[#C6A56B]"
-                                aria-hidden="true"
-                                size={18}
-                            />
-                            <p className="text-sm leading-6 text-[#D5DDDA]">
-                                Provider access follows an Admin-led
-                                verification process.
-                            </p>
+
+                        <div className="flex items-start gap-3 rounded-xl border border-white/5 bg-white/5 p-3 backdrop-blur-xs">
+                            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#C6A56B]/20 text-[#C6A56B]">
+                                <ShieldCheck aria-hidden="true" size={16} />
+                            </span>
+                            <div>
+                                <h4 className="text-xs font-bold uppercase tracking-wider text-white">
+                                    Admin Verified
+                                </h4>
+                                <p className="mt-0.5 text-xs leading-5 text-[#B3C1BD]">
+                                    Stringent multi-tier credential checks.
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
             </aside>
 
-            <main className="min-w-0" id="auth-main">
-                <div className="border-b border-[#101F30]/8 px-5 py-4 sm:px-8 lg:border-0 lg:px-10 lg:pt-8 xl:px-16">
-                    <div className="mx-auto flex max-w-[39rem] items-center justify-between gap-4">
+            {/* Right Main Form Container */}
+            <main
+                className="min-w-0 flex flex-col justify-between"
+                id="auth-main"
+            >
+                {/* Sub-header navigation */}
+                <div className="border-b border-[#101F30]/6 px-4 py-3 sm:px-8 sm:py-4 lg:border-0 lg:px-10 lg:pt-8 xl:px-14">
+                    <div className="mx-auto flex max-w-[34rem] xl:max-w-[36rem] items-center justify-between gap-4">
                         <Link
-                            className="inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-sm font-bold text-[#576561] transition hover:text-[#101F30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
+                            className="group inline-flex min-h-10 items-center gap-2 rounded-full border border-[#101F30]/10 bg-white/80 px-3.5 py-1.5 text-xs font-bold text-[#576561] shadow-2xs transition hover:border-[#C6A56B] hover:bg-white hover:text-[#101F30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
                             to="/"
                         >
-                            <ArrowLeft aria-hidden="true" size={17} />
-                            Back to Home
+                            <ArrowLeft
+                                aria-hidden="true"
+                                size={14}
+                                className="transition-transform group-hover:-translate-x-0.5"
+                            />
+                            <span>Return to Home</span>
                         </Link>
                         <div className="lg:hidden">
                             <BrandLogo href="/" />
                         </div>
                     </div>
                 </div>
-                <div className="px-5 pb-12 pt-8 sm:px-8 sm:pb-16 lg:px-10 lg:pt-5 xl:px-16">
-                    <div className="mx-auto w-full max-w-[39rem]">
+
+                {/* Form Body */}
+                <div className="flex-1 px-4 pb-12 pt-6 sm:px-8 sm:pb-16 lg:px-10 lg:pt-4 xl:px-14">
+                    <div className="mx-auto w-full max-w-[34rem] xl:max-w-[36rem]">
                         {children}
                     </div>
                 </div>
+
+                {/* Subtle Legal & Security Footer */}
+                <footer className="border-t border-[#101F30]/6 px-4 py-4 text-center text-xs text-[#83918D]">
+                    <div className="mx-auto max-w-[34rem] xl:max-w-[36rem] flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                            © {new Date().getFullYear()} NEXORA Services &amp;
+                            Manpower.
+                        </span>
+                        <span className="flex items-center gap-1 text-[#697B76]">
+                            <Star size={12} className="text-[#C6A56B]" />{" "}
+                            Bank-Grade OTP Security
+                        </span>
+                    </div>
+                </footer>
             </main>
         </div>
     );
