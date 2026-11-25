@@ -13,6 +13,10 @@ import {
     renderAccountEmail,
 } from "./registrationEmailTemplate.js";
 import {
+    renderPasswordResetEmail,
+    type PasswordResetEmailParams,
+} from "./passwordResetEmailTemplate.js";
+import {
     EmailNotificationModel,
     type EmailNotificationDocument,
     type EmailNotificationFilter,
@@ -99,52 +103,6 @@ export async function sendKycStatusEmail(
     } catch (error) {
         console.error(
             `[EmailService] Failed to deliver KYC status (${params.status}) email to ${recipient}:`,
-            error
-        );
-        return false;
-    }
-}
-
-export async function sendCustomerRegistrationEmail(
-    recipient: string,
-    params: CustomerRegistrationEmailParams
-): Promise<boolean> {
-    const content = renderCustomerRegistrationEmail(params);
-    try {
-        await getTransporter().sendMail({
-            from: { name: "NEXORA Customer Care", address: env.SMTP_USER },
-            to: recipient,
-            subject: content.subject,
-            html: content.html,
-            text: content.text,
-        });
-        return true;
-    } catch (error) {
-        console.error(
-            `[EmailService] Failed to deliver customer registration email to ${recipient}:`,
-            error
-        );
-        return false;
-    }
-}
-
-export async function sendProviderRegistrationEmail(
-    recipient: string,
-    params: ProviderRegistrationEmailParams
-): Promise<boolean> {
-    const content = renderProviderRegistrationEmail(params);
-    try {
-        await getTransporter().sendMail({
-            from: { name: "NEXORA Onboarding Desk", address: env.SMTP_USER },
-            to: recipient,
-            subject: content.subject,
-            html: content.html,
-            text: content.text,
-        });
-        return true;
-    } catch (error) {
-        console.error(
-            `[EmailService] Failed to deliver provider application email to ${recipient}:`,
             error
         );
         return false;

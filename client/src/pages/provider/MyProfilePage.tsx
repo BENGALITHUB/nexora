@@ -5,15 +5,11 @@ import {
     Save,
     Camera,
     ShieldCheck,
-    KeyRound,
-    Eye,
-    EyeOff,
 } from "lucide-react";
 import {
     updateProviderProfile,
     type ProviderProfileData,
 } from "../../features/provider/providerApi";
-import { changePassword, AuthApiError } from "../../features/auth/authApi";
 
 interface OutletContextType {
     profile: ProviderProfileData;
@@ -33,65 +29,6 @@ export const MyProfilePage: React.FC = () => {
     const [yearsExperience, setYearsExperience] = useState(profile.providerProfile.yearsExperience);
     const [expectedCharges, setExpectedCharges] = useState(profile.providerProfile.expectedCharges);
     const [saving, setSaving] = useState(false);
-
-    // Password change states
-    const [currentPassword, setCurrentPassword] = useState("");
-    const [newPassword, setNewPassword] = useState("");
-    const [confirmPassword, setConfirmPassword] = useState("");
-    const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-    const [showNewPassword, setShowNewPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-    const [passwordUpdating, setPasswordUpdating] = useState(false);
-    const [passwordError, setPasswordError] = useState("");
-    const [passwordSuccess, setPasswordSuccess] = useState("");
-
-    const handlePasswordChange = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setPasswordError("");
-        setPasswordSuccess("");
-
-        if (!currentPassword) {
-            setPasswordError("Please enter your current password.");
-            return;
-        }
-        if (newPassword.length < 8) {
-            setPasswordError("New password must be at least 8 characters long.");
-            return;
-        }
-        if (
-            !/[A-Z]/.test(newPassword) ||
-            !/[a-z]/.test(newPassword) ||
-            !/\d/.test(newPassword) ||
-            !/[^A-Za-z0-9]/.test(newPassword)
-        ) {
-            setPasswordError(
-                "New password must include uppercase, lowercase, number, and special character."
-            );
-            return;
-        }
-        if (newPassword !== confirmPassword) {
-            setPasswordError("New password and confirmation do not match.");
-            return;
-        }
-
-        setPasswordUpdating(true);
-        try {
-            await changePassword({ currentPassword, newPassword });
-            setPasswordSuccess("Password updated successfully!");
-            setCurrentPassword("");
-            setNewPassword("");
-            setConfirmPassword("");
-            showToast("Password updated successfully!");
-        } catch (err) {
-            if (err instanceof AuthApiError) {
-                setPasswordError(err.message);
-            } else {
-                setPasswordError("Failed to update password. Please check your credentials.");
-            }
-        } finally {
-            setPasswordUpdating(false);
-        }
-    };
 
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();

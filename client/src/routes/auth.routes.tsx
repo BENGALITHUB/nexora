@@ -14,24 +14,6 @@ const LoginPage = lazy(() =>
     }))
 );
 
-const ForgotPasswordPage = lazy(() =>
-    import("../pages/auth/ForgotPasswordPage").then((module) => ({
-        default: module.ForgotPasswordPage,
-    }))
-);
-
-const ResetPasswordPage = lazy(() =>
-    import("../pages/auth/ResetPasswordPage").then((module) => ({
-        default: module.ResetPasswordPage,
-    }))
-);
-
-const ChangePasswordPage = lazy(() =>
-    import("../pages/auth/ChangePasswordPage").then((module) => ({
-        default: module.ChangePasswordPage,
-    }))
-);
-
 const AccountDestinationPage = lazy(() =>
     import("../pages/auth/AccountDestinationPage").then((module) => ({
         default: module.AccountDestinationPage,
@@ -43,11 +25,13 @@ const ForgotPasswordPage = lazy(() =>
         default: module.ForgotPasswordPage,
     }))
 );
+
 const PasswordLinkPage = lazy(() =>
     import("../pages/auth/PasswordRecoveryPage").then((module) => ({
         default: module.PasswordLinkPage,
     }))
 );
+
 const ChangePasswordPage = lazy(() =>
     import("../pages/auth/ChangePasswordPage").then((module) => ({
         default: module.ChangePasswordPage,

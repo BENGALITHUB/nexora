@@ -19,6 +19,7 @@ import { otpService } from "./otp.service.js";
 import { consumeSharedRateLimit } from "./rateLimit.service.js";
 import {
     clearAuthCookies,
+    createAuthSession,
     refreshAuthSession,
     revokeSession,
     verifyCsrf,
