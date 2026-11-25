@@ -118,20 +118,20 @@ const statusContent: Record<
         description:
             "Please contact NEXORA support when an approved support channel is available.",
     },
-    "invalid-credentials": {
-        title: "Invalid email or password",
+    "account-pending-approval": {
+        title: "Registration Pending Administrator Approval",
         description:
-            "Please verify your email address and password and try again, or use 'Forgot password?'.",
+            "Your registration is awaiting administrator approval. You will receive an email notification once your account is reviewed.",
     },
-    "provider-not-active": {
-        title: "Provider account under review",
+    "account-under-review": {
+        title: "Application Under Review",
         description:
-            "Your professional account is currently under administrative KYC review. You will receive an email once approved.",
+            "Your application is currently under administrative review. Access will be enabled upon approval.",
     },
-    "temporary-password-expired": {
-        title: "Temporary password expired",
+    "account-rejected": {
+        title: "Registration Review Update",
         description:
-            "Your temporary password has expired. Please use 'Forgot Password' below to generate a new password.",
+            "Your registration was not approved. Please refer to your review notification email or contact NEXORA support.",
     },
     "invalid-otp": {
         title: "The verification code is not valid",

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { StatCard } from "../../components/admin/StatCard";
+import { DataTable } from "../../components/admin/DataTable";
 import { ConfirmationModal } from "../../components/admin/ConfirmationModal";
 import { Send, CheckCircle2, Landmark } from "lucide-react";
 
@@ -177,7 +178,45 @@ export const SettlementsPage: React.FC = () => {
             </div>
 
             {/* Payout Queue Table */}
-            <div className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4 transition-colors">
+            <DataTable
+                title="Technician Payout Queue (Direct Bank IMPS)"
+                subtitle="Net earnings after deducting 10% platform commission on completed customer jobs"
+                columns={[
+                    { key: "id", label: "Queue ID", isMono: true },
+                    { key: "provider", label: "Technician" },
+                    { key: "phone", label: "Mobile" },
+                    { key: "bank", label: "Bank" },
+                    { key: "accountNo", label: "Account", isMono: true },
+                    { key: "ifsc", label: "IFSC", isMono: true },
+                    { key: "jobsCount", label: "Completed Jobs" },
+                    { key: "grossAmount", label: "Gross Volume" },
+                    { key: "commission", label: "Fee (10%)" },
+                    { key: "netPayout", label: "Net Payout" },
+                    { key: "status", label: "Status" },
+                ]}
+                rows={settlements}
+                onExport={() =>
+                    showToast("Exported the settlement queue.", "info")
+                }
+                renderActions={(row) => {
+                    const item = row as unknown as SettlementItem;
+                    return item.status === "READY" ? (
+                        <button
+                            type="button"
+                            onClick={() => handleDisburseSingle(item)}
+                            className="rounded bg-[#101F30] px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[#182C43] dark:bg-[#C6A56B] dark:text-[#101F30] dark:hover:bg-[#E0C797]"
+                        >
+                            Release IMPS
+                        </button>
+                    ) : (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#16A34A] dark:text-[#4ADE80]">
+                            <CheckCircle2 className="size-3.5" /> Settled
+                        </span>
+                    );
+                }}
+            />
+
+            <div className="hidden p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4 transition-colors">
                 <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
                     <div>
                         <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">

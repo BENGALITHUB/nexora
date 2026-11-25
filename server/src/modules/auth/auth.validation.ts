@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { otpPurposes } from "./otpChallenge.model.js";
 
-export const publicOtpPurposes = ["login", "registration"] as const;
+export const publicOtpPurposes = ["registration"] as const;
 
 const email = z
     .string()

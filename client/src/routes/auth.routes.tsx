@@ -38,6 +38,22 @@ const AccountDestinationPage = lazy(() =>
     }))
 );
 
+const ForgotPasswordPage = lazy(() =>
+    import("../pages/auth/PasswordRecoveryPage").then((module) => ({
+        default: module.ForgotPasswordPage,
+    }))
+);
+const PasswordLinkPage = lazy(() =>
+    import("../pages/auth/PasswordRecoveryPage").then((module) => ({
+        default: module.PasswordLinkPage,
+    }))
+);
+const ChangePasswordPage = lazy(() =>
+    import("../pages/auth/ChangePasswordPage").then((module) => ({
+        default: module.ChangePasswordPage,
+    }))
+);
+
 export const authRoutes = (
     <>
         <Route path="/register" element={<RegistrationPage />} />
@@ -51,7 +67,14 @@ export const authRoutes = (
         />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route
+            path="/set-password"
+            element={<PasswordLinkPage key="setup" mode="set" />}
+        />
+        <Route
+            path="/reset-password"
+            element={<PasswordLinkPage key="reset" mode="reset" />}
+        />
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route path="/account" element={<AccountDestinationPage />} />
     </>

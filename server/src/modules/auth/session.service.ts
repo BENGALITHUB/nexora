@@ -15,6 +15,7 @@ import {
 } from "../users/user.model.js";
 import { AuthSessionModel } from "./authSession.model.js";
 import { createPrivateKey } from "./otp.crypto.js";
+import { isEligiblePublicAccount } from "./passwordPolicy.js";
 
 export const ACCESS_COOKIE = "nexora_access";
 export const REFRESH_COOKIE = "nexora_refresh";
@@ -25,6 +26,7 @@ type TokenPayload = jwt.JwtPayload & {
     sid: string;
     role: UserRole;
     type: "access" | "refresh";
+    scope?: "full" | "password_change";
 };
 
 function hash(value: string): string {
@@ -69,13 +71,17 @@ export async function createAuthSession(
     const csrfToken = randomBytes(32).toString("base64url");
     const subject = user.id as string;
     const role = user.role as UserRole;
+    const scope: "full" | "password_change" =
+        role !== "admin" && user.mustChangePassword === true
+            ? "password_change"
+            : "full";
     const accessToken = signToken(
-        { sub: subject, sid: sessionId, role, type: "access" },
+        { sub: subject, sid: sessionId, role, type: "access", scope },
         env.JWT_ACCESS_SECRET,
         env.JWT_ACCESS_EXPIRES_IN
     );
     const refreshToken = signToken(
-        { sub: subject, sid: sessionId, role, type: "refresh" },
+        { sub: subject, sid: sessionId, role, type: "refresh", scope },
         env.JWT_REFRESH_SECRET,
         env.JWT_REFRESH_EXPIRES_IN
     );
@@ -87,6 +93,8 @@ export async function createAuthSession(
     await AuthSessionModel.create({
         sessionId,
         userId: user._id,
+        scope,
+        passwordVersion: role === "admin" ? undefined : user.passwordVersion,
         refreshTokenHash: hash(refreshToken),
         csrfTokenHash: hash(csrfToken),
         expiresAt: new Date(Date.now() + refreshLifetime),
@@ -161,7 +169,7 @@ export async function authenticateAccess(req: Request): Promise<{
             revokedAt: null,
             expiresAt: { $gt: new Date() },
         }).select("+csrfTokenHash +refreshTokenHash"),
-        UserModel.findById(payload.sub),
+        UserModel.findById(payload.sub).select("+passwordVersion"),
     ]);
     if (!session || !user)
         throw new ApiError(401, "SESSION_EXPIRED", "Your session has expired.");
@@ -172,7 +180,44 @@ export async function authenticateAccess(req: Request): Promise<{
             "This account is not permitted to sign in."
         );
     }
+    validatePublicSession(user, session, req);
     return { user, session };
+}
+
+function isPasswordChangeAllowedRoute(req: Request): boolean {
+    const base = req.baseUrl || "";
+    const path = req.path || "";
+    const full = `${base}${path}`;
+    return (
+        full.endsWith("/auth/me") ||
+        full.endsWith("/auth/change-password") ||
+        full.endsWith("/auth/logout") ||
+        full.endsWith("/auth/refresh")
+    );
+}
+
+function validatePublicSession(
+    user: UserDocument,
+    session: InstanceType<typeof AuthSessionModel>,
+    req: Request
+): void {
+    if (user.role === "admin") return;
+    if (!isEligiblePublicAccount(user)) {
+        throw new ApiError(403, "ACCOUNT_NOT_APPROVED", "This account is not permitted to access this resource.");
+    }
+    if ((session.passwordVersion ?? null) !== (user.passwordVersion ?? null)) {
+        throw new ApiError(401, "SESSION_EXPIRED", "Your session has expired.");
+    }
+    if (
+        (user.mustChangePassword === true || session.scope === "password_change") &&
+        !isPasswordChangeAllowedRoute(req)
+    ) {
+        throw new ApiError(
+            403,
+            "PASSWORD_CHANGE_REQUIRED",
+            "You must change your temporary password before accessing your account."
+        );
+    }
 }
 
 export function verifyCsrf(
@@ -235,7 +280,7 @@ export async function refreshAuthSession(
         throw new ApiError(401, "SESSION_EXPIRED", "Your session has expired.");
     }
     verifyCsrf(session, req);
-    const user = await UserModel.findById(payload.sub);
+    const user = await UserModel.findById(payload.sub).select("+passwordVersion");
     if (!user || user.status === "suspended" || user.status === "rejected") {
         await revokeSession(payload.sid);
         throw new ApiError(
@@ -244,6 +289,7 @@ export async function refreshAuthSession(
             "This account is not permitted to sign in."
         );
     }
+    validatePublicSession(user, session, req);
     await revokeSession(payload.sid);
     await createAuthSession(user, req, res);
     return user;

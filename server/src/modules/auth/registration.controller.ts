@@ -166,11 +166,11 @@ export async function registerCustomer(
             fullName: data.fullName,
             mobile: normalizedMobile,
             role: "customer",
-            status: "active",
-            passwordHash,
-            mustChangePassword: true,
-            temporaryPasswordExpiresAt: tempExpiresAt,
+            status: "pending",
+            accountStatus: "pending",
+            approvalStatus: "pending",
             emailVerified: true,
+            registrationReceiptPending: true,
             emailVerifiedAt: new Date(),
             phoneVerified: false,
             profilePhoto: photo ? toAsset(photo) : undefined,
@@ -213,9 +213,13 @@ export async function registerCustomer(
             // Optional address initialization
         }
 
+        await queueAccountEmail(user, "receipt").catch(() => {
+            console.error("[EmailService] Registration receipt will be retried.");
+        });
         res.status(201).json({
             success: true,
-            message: "Your NEXORA account has been created successfully. You can now sign in.",
+            message:
+                "Registration submitted successfully. Your account is awaiting administrator approval.",
             data: { user: toSafeUser(user) },
         });
     } catch (error) {
@@ -283,7 +287,10 @@ export async function registerProvider(
             mobile: normalizedMobile,
             role: "provider",
             status: "pending",
+            accountStatus: "pending",
+            approvalStatus: "pending",
             emailVerified: true,
+            registrationReceiptPending: true,
             emailVerifiedAt: new Date(),
             phoneVerified: false,
             profilePhoto: photo ? toAsset(photo) : undefined,
@@ -341,6 +348,9 @@ export async function registerProvider(
             // Optional notification initialization
         }
 
+        await queueAccountEmail(user, "receipt").catch(() => {
+            console.error("[EmailService] Registration receipt will be retried.");
+        });
         res.status(201).json({
             success: true,
             message:
@@ -352,3 +362,4 @@ export async function registerProvider(
         throw error;
     }
 }
+import { queueAccountEmail } from "../../services/email/email.service.js";

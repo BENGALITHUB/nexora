@@ -11,6 +11,7 @@ type RegistrationLayoutProps = {
     brandHeading?: string;
     brandAccent?: string;
     brandDescription?: string;
+    securityLabel?: string;
 };
 
 export function RegistrationLayout({
@@ -19,6 +20,7 @@ export function RegistrationLayout({
     brandHeading = "New Beginnings.",
     brandAccent = "Better Connections.",
     brandDescription = "Join a smarter way to discover local expertise, build meaningful connections, and make everyday services effortless.",
+    securityLabel = "Secure email verification",
 }: RegistrationLayoutProps) {
     const { getMediaUrl } = useMediaManifest();
     const resolvedHeroImage = getMediaUrl("landing_hero", heroImage);
@@ -151,7 +153,7 @@ export function RegistrationLayout({
                         </span>
                         <span className="flex items-center gap-1 text-[#697B76]">
                             <Star size={12} className="text-[#C6A56B]" />{" "}
-                            Bank-Grade OTP Security
+                            {securityLabel}
                         </span>
                     </div>
                 </footer>

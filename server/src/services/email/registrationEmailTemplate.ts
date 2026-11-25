@@ -1,135 +1,299 @@
-export interface CustomerRegistrationEmailParams {
+import { env } from "../../config/environment.js";
+
+export interface RegistrationReceivedEmailParams {
     fullName: string;
-    email: string;
-    temporaryPassword: string;
-    expiresDays?: number;
-    loginUrl?: string;
+    role: "customer" | "provider";
+    registrationRef: string;
 }
 
-export interface ProviderRegistrationEmailParams {
-    fullName: string;
-    email: string;
-}
-
-export interface EmailRenderResult {
+export function renderRegistrationReceivedEmail(
+    params: RegistrationReceivedEmailParams
+): {
     subject: string;
-    html: string;
     text: string;
-}
-
-/**
- * Renders Customer Registration Success & Login Credentials email.
- */
-export function renderCustomerRegistrationEmail(
-    params: CustomerRegistrationEmailParams
-): EmailRenderResult {
-    const {
-        fullName,
-        email,
-        temporaryPassword,
-        expiresDays = 7,
-        loginUrl = "http://localhost:5173/login",
-    } = params;
-
-    const subject = "Welcome to NEXORA — Registration Confirmation & Login Credentials";
+    html: string;
+} {
+    const subject = "NEXORA — Registration Successfully Received";
+    const accountType = params.role === "provider" ? "Service Provider" : "Customer";
 
     const text = [
-        "PROJECT NEXORA — Local Services & Manpower Marketplace",
-        "===========================================================",
-        `Hello ${fullName},`,
+        `Hello ${params.fullName},`,
         "",
-        "Welcome to NEXORA! Your customer account has been registered successfully.",
-        "You can now discover and book verified local service professionals across Cooch Behar and surrounding subdivisions.",
+        `We have successfully received your NEXORA ${accountType} registration.`,
         "",
-        "YOUR LOGIN CREDENTIALS",
-        "-----------------------------------------------------------",
-        `Login Email:        ${email}`,
-        `Temporary Password: ${temporaryPassword}`,
-        `Validity:           ${expiresDays} days`,
+        `Account Type: ${accountType}`,
+        `Registration Reference: ${params.registrationRef}`,
         "",
-        "SECURITY NOTICE:",
-        "For your account security, you are required to change this temporary password immediately upon your first login.",
+        "Your application is currently awaiting Administrator approval.",
+        "For your security, no login credentials are issued prior to administrative approval. You will receive an email with your login credentials once your account is approved.",
         "",
-        `Sign in to your account here: ${loginUrl}`,
-        "",
-        "If you did not create this account, please contact our support desk immediately at support@nexora.in.",
-        "",
-        "Bengal IT Hub · NEXORA Operations",
-        "Dinhata & Cooch Behar, West Bengal",
+        "— NEXORA Operations Team",
     ].join("\n");
 
-    const html = `<!doctype html>
+    const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${subject}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#F8F6F1;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#101F30;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F8F6F1;padding:40px 16px;">
+<body style="margin: 0; padding: 0; background-color: #F8F6F1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #101F30;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #F8F6F1; padding: 40px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" style="max-width:600px;background-color:#FFFFFF;border-radius:16px;border:1px solid #E9E5DD;overflow:hidden;box-shadow:0 12px 36px rgba(16,31,48,0.06);">
-          <!-- Header -->
+        <table role="presentation" width="100%" style="max-width: 580px; background-color: #FFFFFF; border-radius: 16px; overflow: hidden; border: 1px solid #E9E5DD; box-shadow: 0 4px 20px rgba(16, 31, 48, 0.05);">
           <tr>
-            <td style="background-color:#101F30;padding:28px 32px;text-align:left;">
-              <span style="font-family:Georgia,serif;font-size:24px;font-weight:bold;letter-spacing:0.12em;color:#F8F6F1;display:block;">NEXORA</span>
-              <span style="font-size:11px;font-weight:bold;letter-spacing:0.18em;color:#C6A56B;text-transform:uppercase;display:block;margin-top:4px;">Local Services &amp; Manpower</span>
+            <td style="background-color: #101F30; padding: 32px 40px; text-align: left; border-bottom: 2px solid #C6A56B;">
+              <table role="presentation" width="100%">
+                <tr>
+                  <td>
+                    <span style="font-size: 22px; font-weight: 800; letter-spacing: 0.15em; color: #FFFFFF; text-transform: uppercase;">NEXORA</span>
+                    <span style="display: block; font-size: 11px; letter-spacing: 0.2em; color: #C6A56B; text-transform: uppercase; margin-top: 4px;">Services &amp; Manpower</span>
+                  </td>
+                  <td align="right">
+                    <span style="display: inline-block; padding: 4px 12px; border-radius: 9999px; background-color: rgba(198, 165, 107, 0.15); border: 1px solid #C6A56B; color: #C6A56B; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;">
+                      Pending Approval
+                    </span>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
-          <!-- Body -->
           <tr>
-            <td style="padding:36px 32px;">
-              <span style="display:inline-block;padding:4px 14px;border-radius:999px;font-size:12px;font-weight:bold;letter-spacing:0.05em;background-color:#16A34A;color:#FFFFFF;margin-bottom:16px;">
-                Registration Confirmed
-              </span>
-              <h1 style="margin:0 0 16px 0;font-size:22px;font-weight:800;color:#101F30;line-height:1.3;">
-                Welcome to NEXORA, ${fullName}!
+            <td style="padding: 40px 40px 32px 40px;">
+              <h1 style="margin: 0 0 16px 0; font-size: 22px; font-weight: 700; color: #101F30; line-height: 1.3;">
+                Registration Successfully Received
               </h1>
-              <p style="margin:0 0 24px 0;font-size:14px;line-height:1.6;color:#576561;">
-                Your customer account has been registered and verified successfully. You now have full access to discover, book, and schedule certified electricians, plumbers, carpenters, and manpower across our regional network.
+              <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.6; color: #576561;">
+                Hello <strong>${escapeHtml(params.fullName)}</strong>,
               </p>
-              
-              <!-- Credentials Card -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FAF8F5;border:1px solid #E0C797;border-left:4px solid #C6A56B;border-radius:10px;margin:24px 0;">
+              <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.6; color: #101F30;">
+                Thank you for registering with NEXORA. Your email has been verified and your <strong>${escapeHtml(accountType)}</strong> application is now awaiting Administrator approval.
+              </p>
+              <div style="background-color: #F8F6F1; border: 1px solid #E9E5DD; border-left: 3px solid #C6A56B; padding: 16px 20px; border-radius: 8px; margin-bottom: 24px;">
+                <p style="margin: 0 0 8px 0; font-size: 13px; color: #576561;">
+                  <strong style="color: #101F30;">Account Type:</strong> ${escapeHtml(accountType)}
+                </p>
+                <p style="margin: 0; font-size: 13px; color: #576561;">
+                  <strong style="color: #101F30;">Registration Reference:</strong> <span style="font-family: monospace; color: #101F30;">${escapeHtml(params.registrationRef)}</span>
+                </p>
+              </div>
+              <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #576561;">
+                No login credentials are issued prior to approval. Once an administrator reviews and approves your registration, you will receive an email with your login details.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color: #F8F6F1; padding: 24px 40px; border-top: 1px solid #E9E5DD; text-align: center;">
+              <p style="margin: 0 0 6px 0; font-size: 12px; color: #697B76; font-weight: 600;">
+                NEXORA &bull; Dinhata, Cooch Behar, West Bengal 736135
+              </p>
+              <p style="margin: 0; font-size: 11px; color: #8F9E9A;">
+                This is an automated confirmation of your NEXORA registration submission.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+    return { subject, text, html };
+}
+
+export interface RegistrationApprovalEmailParams {
+    fullName: string;
+    role: "customer" | "provider";
+    kycVerified?: boolean;
+    loginUrl?: string;
+    loginEmail?: string;
+    temporaryPassword?: string;
+    setupUrl?: string;
+}
+
+function escapeHtml(value: string): string {
+    const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    return value.replace(/[&<>"']/g, (character) => entities[character]!);
+}
+
+export function renderAccountEmail(subject: string, lines: string[], link?: { label: string; url: string }) {
+    return {
+        subject,
+        text: [...lines, ...(link ? [`${link.label}: ${link.url}`] : []), "— NEXORA Operations Team"].join("\n\n"),
+        html: `<div style="background:#F8F6F1;padding:24px;color:#101F30;font-family:Arial,sans-serif">
+            <div style="max-width:560px;margin:auto;background:white;border:1px solid #E9E5DD;border-radius:14px;overflow:hidden">
+                <div style="background:#101F30;color:#E0C797;padding:20px 28px;font-size:20px;letter-spacing:3px">NEXORA</div>
+                <div style="padding:24px 28px;line-height:1.6">
+                    <h1 style="font-size:22px">${escapeHtml(subject)}</h1>
+                    ${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}
+                    ${link ? `<p><a style="display:inline-block;background:#101F30;color:white;padding:10px 16px;border-radius:8px" href="${escapeHtml(link.url)}">${escapeHtml(link.label)}</a></p>` : ""}
+                    <p>NEXORA Operations Team</p>
+                </div>
+            </div>
+        </div>`,
+    };
+}
+
+export interface RegistrationRejectionEmailParams {
+    fullName: string;
+    role: "customer" | "provider";
+    reason: string;
+    supportUrl?: string;
+}
+
+export function renderRegistrationApprovalEmail(
+    params: RegistrationApprovalEmailParams
+): {
+    subject: string;
+    text: string;
+    html: string;
+} {
+    const loginUrl = params.loginUrl || new URL("/login", env.CLIENT_URL).toString();
+    const hasTempPassword = Boolean(params.temporaryPassword);
+    const subject = hasTempPassword
+        ? "NEXORA — Account Approved & Your Login Credentials"
+        : "Welcome to NEXORA — Your Registration Has Been Approved";
+
+    const isProvider = params.role === "provider";
+    const providerDispatchNote = isProvider
+        ? params.kycVerified
+            ? "Your identity documents and trade credentials have been verified. You are now active for client dispatches."
+            : "Your account is approved. Please note that live service dispatch and portal login will activate once your identity verification (KYC) is fully approved."
+        : "";
+    const signInInstructions = hasTempPassword
+        ? "For your security, you will be required to change your temporary password when you sign in for the first time."
+        : params.setupUrl
+          ? "Create a password before your first sign-in. Your single-use setup link expires after 24 hours."
+          : isProvider && !params.kycVerified
+            ? "You can access your provider account once KYC verification is complete."
+            : "Sign in with your registered email address and password. If you still need to create a password, use Forgot Password on the sign-in page.";
+
+    const text = [
+        `Hello ${params.fullName},`,
+        "",
+        "Congratulations! Your NEXORA registration has been approved.",
+        "",
+        hasTempPassword ? "Your account login details are:" : "",
+        params.loginEmail ? `Login Email: ${params.loginEmail}` : "",
+        params.temporaryPassword ? `Temporary Password: ${params.temporaryPassword}` : "",
+        "",
+        `Login Here: ${loginUrl}`,
+        "",
+        signInInstructions,
+        params.setupUrl ? `Set your password: ${params.setupUrl}` : "",
+        "",
+        providerDispatchNote,
+        "",
+        "Welcome to NEXORA!",
+        "",
+        "— NEXORA Operations Team",
+    ]
+        .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
+        .join("\n")
+        .trim();
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${subject}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #F8F6F1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #101F30;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #F8F6F1; padding: 40px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" style="max-width: 580px; background-color: #FFFFFF; border-radius: 16px; overflow: hidden; border: 1px solid #E9E5DD; box-shadow: 0 4px 20px rgba(16, 31, 48, 0.05);">
+          <!-- Header -->
+          <tr>
+            <td style="background-color: #101F30; padding: 32px 40px; text-align: left; border-bottom: 2px solid #C6A56B;">
+              <table role="presentation" width="100%">
                 <tr>
-                  <td style="padding:20px;">
-                    <div style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.12em;color:#9E7F46;margin-bottom:12px;">
-                      Your Initial Login Credentials
-                    </div>
-                    <div style="margin-bottom:10px;">
-                      <span style="font-size:12px;color:#83918D;display:block;">Registered Login Email:</span>
-                      <strong style="font-size:15px;color:#101F30;font-family:Consolas,monospace;">${email}</strong>
-                    </div>
-                    <div style="margin-bottom:12px;">
-                      <span style="font-size:12px;color:#83918D;display:block;">Secure Temporary Password:</span>
-                      <span style="display:inline-block;padding:6px 14px;background-color:#101F30;color:#E0C797;border-radius:6px;font-family:Consolas,monospace;font-size:17px;font-weight:bold;letter-spacing:0.08em;margin-top:4px;">
-                        ${temporaryPassword}
-                      </span>
-                    </div>
-                    <div style="font-size:12px;color:#B45309;background-color:#FEF3C7;padding:8px 12px;border-radius:6px;line-height:1.4;">
-                      ⚠️ <strong>Security Requirement:</strong> This temporary password is valid for <strong>${expiresDays} days</strong>. For your protection, you are required to set a permanent, private password immediately after logging in.
-                    </div>
+                  <td>
+                    <span style="font-size: 22px; font-weight: 800; letter-spacing: 0.15em; color: #FFFFFF; text-transform: uppercase;">NEXORA</span>
+                    <span style="display: block; font-size: 11px; letter-spacing: 0.2em; color: #C6A56B; text-transform: uppercase; margin-top: 4px;">Services &amp; Manpower</span>
+                  </td>
+                  <td align="right">
+                    <span style="display: inline-block; padding: 4px 12px; border-radius: 9999px; background-color: rgba(198, 165, 107, 0.15); border: 1px solid #C6A56B; color: #C6A56B; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;">
+                      Approved
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Main Content -->
+          <tr>
+            <td style="padding: 40px 40px 32px 40px;">
+              <h1 style="margin: 0 0 16px 0; font-size: 24px; font-weight: 700; color: #101F30; line-height: 1.3;">
+                Welcome to NEXORA
+              </h1>
+              <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.6; color: #576561;">
+                Hello <strong>${escapeHtml(params.fullName)}</strong>,
+              </p>
+              <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.6; color: #101F30;">
+                Congratulations! Your NEXORA registration has been reviewed and approved by our administrative team.
+              </p>
+              ${
+                  hasTempPassword
+                      ? `<div style="background-color: #F8F6F1; border: 1px solid #E9E5DD; border-left: 3px solid #C6A56B; padding: 18px 20px; border-radius: 8px; margin-bottom: 24px;">
+                <p style="margin: 0 0 10px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #9E7F46;">
+                  Your Account Login Details
+                </p>
+                <p style="margin: 0 0 8px 0; font-size: 14px; color: #101F30;">
+                  <strong>Login Email:</strong> ${escapeHtml(params.loginEmail || "")}
+                </p>
+                <p style="margin: 0; font-size: 14px; color: #101F30;">
+                  <strong>Temporary Password:</strong> <code style="background-color: #FFFFFF; padding: 3px 8px; border-radius: 4px; border: 1px solid #E9E5DD; font-family: monospace; font-size: 14px; color: #101F30;">${escapeHtml(params.temporaryPassword || "")}</code>
+                </p>
+              </div>`
+                      : ""
+              }
+              <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.6; color: #576561;">
+                ${!hasTempPassword && params.loginEmail ? `Registered login email: <strong>${escapeHtml(params.loginEmail)}</strong><br>` : ""}
+                ${signInInstructions}
+              </p>
+              ${params.setupUrl ? `<p><a href="${escapeHtml(params.setupUrl)}" style="color:#101F30;font-weight:bold">Set your password</a></p>` : ""}
+
+              ${
+                  providerDispatchNote
+                      ? `<div style="background-color: #F8F6F1; border-left: 3px solid #C6A56B; padding: 14px 16px; border-radius: 4px; margin-bottom: 24px;">
+                  <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #101F30;">
+                    ${providerDispatchNote}
+                  </p>
+                </div>`
+                      : ""
+              }
+
+              <!-- Action Button -->
+              <table role="presentation" cellspacing="0" cellpadding="0" style="margin: 28px 0 24px 0;">
+                <tr>
+                  <td align="center" style="border-radius: 8px; background-color: #101F30;">
+                    <a href="${loginUrl}" target="_blank" style="font-size: 14px; font-weight: 700; color: #FFFFFF; text-decoration: none; padding: 14px 32px; border-radius: 8px; display: inline-block; letter-spacing: 0.05em; border: 1px solid #101F30;">
+                      Sign in to NEXORA &rarr;
+                    </a>
                   </td>
                 </tr>
               </table>
 
-              <!-- Action Button -->
-              <div style="text-align:center;margin:32px 0 24px 0;">
-                <a href="${loginUrl}" style="display:inline-block;background-color:#101F30;color:#F8F6F1;text-decoration:none;padding:14px 36px;border-radius:30px;font-size:14px;font-weight:bold;letter-spacing:0.04em;box-shadow:0 4px 16px rgba(16,31,48,0.2);">
-                  Sign In to Customer Portal &rarr;
-                </a>
-              </div>
-
-              <p style="margin:24px 0 0 0;font-size:12px;line-height:1.5;color:#83918D;text-align:center;">
-                If you did not register for NEXORA, please ignore this email or notify our security team at <a href="mailto:support@nexora.in" style="color:#C6A56B;text-decoration:underline;">support@nexora.in</a>.
+              <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #697B76;">
+                If you did not register for NEXORA, please ignore this email or contact our trust and safety desk immediately.
               </p>
             </td>
           </tr>
+
           <!-- Footer -->
           <tr>
-            <td style="background-color:#FAF8F5;border-top:1px solid #E9E5DD;padding:20px 32px;text-align:center;font-size:11px;color:#83918D;">
-              Bengal IT Hub &middot; PROJECT NEXORA &middot; Dinhata &amp; Cooch Behar, West Bengal
+            <td style="background-color: #F8F6F1; padding: 24px 40px; border-top: 1px solid #E9E5DD; text-align: center;">
+              <p style="margin: 0 0 6px 0; font-size: 12px; color: #697B76; font-weight: 600;">
+                NEXORA &bull; Dinhata, Cooch Behar, West Bengal 736135
+              </p>
+              <p style="margin: 0; font-size: 11px; color: #8F9E9A;">
+                This is an automated operational notification regarding your application standing.
+              </p>
             </td>
           </tr>
         </table>
@@ -139,93 +303,104 @@ export function renderCustomerRegistrationEmail(
 </body>
 </html>`;
 
-    return { subject, html, text };
+    return { subject, text, html };
 }
 
-/**
- * Renders Provider Registration Confirmation (Submission confirmation while pending review).
- */
-export function renderProviderRegistrationEmail(
-    params: ProviderRegistrationEmailParams
-): EmailRenderResult {
-    const { fullName, email } = params;
-    const subject = "NEXORA — Professional Partner Application Received";
+export function renderRegistrationRejectionEmail(
+    params: RegistrationRejectionEmailParams
+): {
+    subject: string;
+    text: string;
+    html: string;
+} {
+    const supportUrl = params.supportUrl || `mailto:${env.SMTP_USER}`;
+    const subject = "NEXORA — Registration Review Update";
 
     const text = [
-        "PROJECT NEXORA — Verified Local Services & Manpower",
-        "===========================================================",
-        `Hello ${fullName},`,
+        `Hello ${params.fullName},`,
         "",
-        "Thank you for submitting your application to join NEXORA as a registered service professional.",
-        "Your profile, trade details, and KYC credentials have been received and are now queued for administrative verification.",
+        "Thank you for registering with NEXORA.",
         "",
-        `Registered Email: ${email}`,
-        "Current Status:   Pending Document Review",
+        "After reviewing your application, we are unable to approve your registration at this time.",
         "",
-        "WHAT HAPPENS NEXT:",
-        "1. Our regional compliance desk will verify your identification documents against local municipal standards.",
-        "2. Once verified and approved, you will receive an official approval email containing your secure temporary login password.",
-        "3. You will then be able to log in, configure your trade skills, and turn on your availability to receive local service leads.",
+        `Reason: ${params.reason}`,
         "",
-        "Bengal IT Hub · NEXORA Operations",
-        "Dinhata & Cooch Behar, West Bengal",
+        "If you believe this decision requires clarification, please contact NEXORA support.",
+        "",
+        `Contact Support: ${supportUrl}`,
+        "",
+        "— NEXORA Trust & Safety Desk",
     ].join("\n");
 
-    const html = `<!doctype html>
+    const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${subject}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#F8F6F1;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#101F30;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F8F6F1;padding:40px 16px;">
+<body style="margin: 0; padding: 0; background-color: #F8F6F1; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #101F30;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #F8F6F1; padding: 40px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" style="max-width:600px;background-color:#FFFFFF;border-radius:16px;border:1px solid #E9E5DD;overflow:hidden;box-shadow:0 12px 36px rgba(16,31,48,0.06);">
+        <table role="presentation" width="100%" style="max-width: 580px; background-color: #FFFFFF; border-radius: 16px; overflow: hidden; border: 1px solid #E9E5DD; box-shadow: 0 4px 20px rgba(16, 31, 48, 0.05);">
           <!-- Header -->
           <tr>
-            <td style="background-color:#101F30;padding:28px 32px;text-align:left;">
-              <span style="font-family:Georgia,serif;font-size:24px;font-weight:bold;letter-spacing:0.12em;color:#F8F6F1;display:block;">NEXORA</span>
-              <span style="font-size:11px;font-weight:bold;letter-spacing:0.18em;color:#C6A56B;text-transform:uppercase;display:block;margin-top:4px;">Provider Onboarding Desk</span>
+            <td style="background-color: #101F30; padding: 32px 40px; text-align: left; border-bottom: 2px solid #C6A56B;">
+              <span style="font-size: 22px; font-weight: 800; letter-spacing: 0.15em; color: #FFFFFF; text-transform: uppercase;">NEXORA</span>
+              <span style="display: block; font-size: 11px; letter-spacing: 0.2em; color: #C6A56B; text-transform: uppercase; margin-top: 4px;">Trust &amp; Verification Desk</span>
             </td>
           </tr>
-          <!-- Body -->
+
+          <!-- Main Content -->
           <tr>
-            <td style="padding:36px 32px;">
-              <span style="display:inline-block;padding:4px 14px;border-radius:999px;font-size:12px;font-weight:bold;letter-spacing:0.05em;background-color:#182C43;color:#E0C797;margin-bottom:16px;">
-                Application Received
-              </span>
-              <h1 style="margin:0 0 16px 0;font-size:22px;font-weight:800;color:#101F30;line-height:1.3;">
-                Application Submitted, ${fullName}!
+            <td style="padding: 40px 40px 32px 40px;">
+              <h1 style="margin: 0 0 16px 0; font-size: 22px; font-weight: 700; color: #101F30; line-height: 1.3;">
+                Registration Review Update
               </h1>
-              <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#576561;">
-                Thank you for applying to become a verified service professional with PROJECT NEXORA. Your details and submitted credentials have been queued for verification by our administrative desk.
+              <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.6; color: #576561;">
+                Hello <strong>${escapeHtml(params.fullName)}</strong>,
+              </p>
+              <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.6; color: #101F30;">
+                Thank you for registering with NEXORA. After reviewing your application against our platform onboarding standards, we are unable to approve your registration at this time.
               </p>
 
-              <div style="background-color:#FAF8F5;border:1px solid #E9E5DD;border-radius:10px;padding:20px;margin:24px 0;">
-                <div style="font-size:12px;font-weight:bold;color:#101F30;margin-bottom:8px;">Application Summary</div>
-                <div style="font-size:13px;color:#576561;margin-bottom:4px;">Applicant: <strong>${fullName}</strong></div>
-                <div style="font-size:13px;color:#576561;margin-bottom:4px;">Verified Email: <strong>${email}</strong></div>
-                <div style="font-size:13px;color:#D97706;font-weight:bold;">Status: In Verification Queue</div>
+              <!-- Reason Box -->
+              <div style="background-color: #FFF5F5; border-left: 3px solid #E53E3E; padding: 16px; border-radius: 4px; margin-bottom: 24px;">
+                <p style="margin: 0 0 6px 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #C53030;">
+                  Reason for Decision
+                </p>
+                <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #2D3748;">
+                  ${escapeHtml(params.reason)}
+                </p>
               </div>
 
-              <h2 style="font-size:15px;font-weight:bold;color:#101F30;margin:24px 0 12px 0;">What happens next?</h2>
-              <ol style="margin:0;padding-left:20px;font-size:13px;color:#576561;line-height:1.7;">
-                <li>Our regional operations team in Cooch Behar will review your identity and trade qualifications.</li>
-                <li>Upon approval, you will receive an official approval email containing your secure temporary login password.</li>
-                <li>You can then sign in, complete your first-login password setup, and start accepting local service calls.</li>
-              </ol>
-
-              <p style="margin:24px 0 0 0;font-size:12px;line-height:1.5;color:#83918D;">
-                Need help or have questions? Contact us anytime at <a href="mailto:support@nexora.in" style="color:#C6A56B;text-decoration:underline;">support@nexora.in</a>.
+              <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.6; color: #576561;">
+                If you believe this decision requires clarification or if you would like to provide updated credentials, please reach out to our support team.
               </p>
+
+              <!-- Action Button -->
+              <table role="presentation" cellspacing="0" cellpadding="0" style="margin: 24px 0;">
+                <tr>
+                  <td align="center" style="border-radius: 8px; background-color: #F8F6F1; border: 1px solid #C6A56B;">
+                    <a href="${escapeHtml(supportUrl)}" target="_blank" style="font-size: 14px; font-weight: 700; color: #101F30; text-decoration: none; padding: 12px 28px; border-radius: 8px; display: inline-block;">
+                      Contact NEXORA Support &rarr;
+                    </a>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
+
           <!-- Footer -->
           <tr>
-            <td style="background-color:#FAF8F5;border-top:1px solid #E9E5DD;padding:20px 32px;text-align:center;font-size:11px;color:#83918D;">
-              Bengal IT Hub &middot; PROJECT NEXORA &middot; Dinhata &amp; Cooch Behar, West Bengal
+            <td style="background-color: #F8F6F1; padding: 24px 40px; border-top: 1px solid #E9E5DD; text-align: center;">
+              <p style="margin: 0 0 6px 0; font-size: 12px; color: #697B76; font-weight: 600;">
+                NEXORA &bull; Dinhata, Cooch Behar, West Bengal 736135
+              </p>
+              <p style="margin: 0; font-size: 11px; color: #8F9E9A;">
+                Confidential administrative notice &bull; Do not forward
+              </p>
             </td>
           </tr>
         </table>
@@ -235,5 +410,5 @@ export function renderProviderRegistrationEmail(
 </body>
 </html>`;
 
-    return { subject, html, text };
+    return { subject, text, html };
 }

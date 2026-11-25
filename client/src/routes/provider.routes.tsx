@@ -1,5 +1,6 @@
 import { Route, Navigate } from "react-router-dom";
 import { ProviderLayout } from "../layouts/ProviderLayout";
+import { PublicAccountRoute } from "./PublicAccountRoute";
 import {
     ProviderOverviewPage,
     IncomingRequestsPage,
@@ -20,7 +21,14 @@ import {
 export const providerRoutes = (
     <>
         {/* Provider Portal Workspace */}
-        <Route path="/provider" element={<ProviderLayout />}>
+        <Route
+            path="/provider"
+            element={
+                <PublicAccountRoute role="provider">
+                    <ProviderLayout />
+                </PublicAccountRoute>
+            }
+        >
             <Route
                 index
                 element={<Navigate to="/provider/overview" replace />}
@@ -35,10 +43,7 @@ export const providerRoutes = (
             <Route path="service-area" element={<ServiceAreaPage />} />
             <Route path="kyc" element={<KycVerificationPage />} />
             <Route path="earnings" element={<EarningsPage />} />
-            <Route
-                path="settlements"
-                element={<ProviderSettlementsPage />}
-            />
+            <Route path="settlements" element={<ProviderSettlementsPage />} />
             <Route path="reviews" element={<ReviewsRatingsPage />} />
             <Route
                 path="notifications"

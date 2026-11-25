@@ -1,56 +1,50 @@
-import { describe, expect, it, vi } from "vitest";
-import { UserModel } from "../users/user.model.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { verifyOtp } from "./auth.controller.js";
 import { otpService } from "./otp.service.js";
+import { sendOtpSchema } from "./auth.validation.js";
 
-function request() {
-    return {
-        body: {
-            email: "person@example.com",
-            purpose: "login",
-            challengeId: "75d69208-7cfa-466b-a289-5ab2bedc9728",
-            otp: "123456",
-        },
-        ip: "127.0.0.1",
-        socket: {},
-        get: () => "test-agent",
-    };
-}
+const email = "person@example.com";
+const challengeId = "75d69208-7cfa-466b-a289-5ab2bedc9728";
+const body = { email, challengeId, otp: "123456" };
 
-describe("login eligibility after OTP verification", () => {
-    it("does not create an authenticated account for an unregistered email", async () => {
-        vi.spyOn(otpService, "verify").mockResolvedValue({
-            challengeId: request().body.challengeId,
-            normalizedEmail: "person@example.com",
-            purpose: "login",
-        });
-        vi.spyOn(UserModel, "findOne").mockResolvedValue(null);
+afterEach(() => vi.restoreAllMocks());
 
+describe("registration OTP", () => {
+    it("rejects the retired login purpose before verifying any challenge", async () => {
+        const verify = vi.spyOn(otpService, "verify");
+        expect(
+            sendOtpSchema.safeParse({ email, purpose: "login" }).success
+        ).toBe(false);
         await expect(
-            verifyOtp(request() as never, {} as never)
+            verifyOtp(
+                { body: { ...body, purpose: "login" } } as never,
+                {} as never
+            )
         ).rejects.toMatchObject({
-            code: "AUTHENTICATION_FAILED",
-            statusCode: 401,
+            statusCode: 400,
+            code: "OTP_LOGIN_DISABLED",
         });
+        expect(verify).not.toHaveBeenCalled();
     });
 
-    it("blocks a suspended account even with a valid OTP", async () => {
+    it("returns a registration challenge without creating a session", async () => {
         vi.spyOn(otpService, "verify").mockResolvedValue({
-            challengeId: request().body.challengeId,
-            normalizedEmail: "person@example.com",
-            purpose: "login",
+            challengeId,
+            normalizedEmail: email,
+            purpose: "registration",
         });
-        vi.spyOn(UserModel, "findOne").mockResolvedValue({
-            role: "customer",
-            status: "suspended",
-            emailVerified: true,
-        } as never);
-
-        await expect(
-            verifyOtp(request() as never, {} as never)
-        ).rejects.toMatchObject({
-            code: "ACCOUNT_SUSPENDED",
-            statusCode: 403,
-        });
+        const res = {
+            status: vi.fn().mockReturnThis(),
+            json: vi.fn(),
+            cookie: vi.fn(),
+        };
+        await verifyOtp(
+            { body: { ...body, purpose: "registration" } } as never,
+            res as never
+        );
+        expect(res.json).toHaveBeenCalledWith(
+            expect.objectContaining({ data: { challengeId } })
+        );
+        expect(res.cookie).not.toHaveBeenCalled();
     });
 });

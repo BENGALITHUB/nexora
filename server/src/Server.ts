@@ -3,8 +3,18 @@ import { Server as SocketIOServer } from "socket.io";
 import { app } from "./App.js";
 import { env } from "./config/environment.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
+import { retryPendingEmailOutbox } from "./services/email/email.service.js";
 
 const server = http.createServer(app);
+let outboxTimer: NodeJS.Timeout | undefined;
+let outboxRun: Promise<unknown> | undefined;
+
+function pollEmailOutbox(): void {
+    if (outboxRun) return;
+    outboxRun = retryPendingEmailOutbox()
+        .catch(() => console.error("[EmailService] Outbox processing failed."))
+        .finally(() => { outboxRun = undefined; });
+}
 
 // Initialize Socket.IO with CORS settings aligned with env configuration
 export const io = new SocketIOServer(server, {
@@ -32,6 +42,8 @@ async function startServer(): Promise<void> {
     try {
         // Connect to MongoDB Atlas
         await connectDatabase();
+        pollEmailOutbox();
+        outboxTimer = setInterval(pollEmailOutbox, 5_000).unref();
 
         // Start listening on configured PORT
         server.listen(env.PORT, () => {
@@ -51,6 +63,7 @@ async function startServer(): Promise<void> {
 
 // Graceful shutdown handling
 async function shutdown(signal: string): Promise<void> {
+    clearInterval(outboxTimer);
     console.log(
         `\n🛑 [Server] Received ${signal}. Starting graceful shutdown...`
     );
@@ -62,6 +75,7 @@ async function shutdown(signal: string): Promise<void> {
     server.close(async () => {
         console.log("🛑 [HTTP] Server stopped listening for new requests.");
         try {
+            await outboxRun;
             await disconnectDatabase();
             console.log("✅ [Server] Graceful shutdown completed cleanly.");
             process.exit(0);

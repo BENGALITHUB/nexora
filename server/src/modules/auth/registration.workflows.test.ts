@@ -7,10 +7,12 @@ import { ProviderNotificationModel } from "../providers/provider.model.js";
 import { otpService } from "./otp.service.js";
 import { verifyOtp, sendOtp } from "./auth.controller.js";
 import * as rateLimitService from "./rateLimit.service.js";
+import * as emailService from "../../services/email/email.service.js";
 
 describe("Registration Workflows and Mandatory Email Verification", () => {
     beforeEach(() => {
         vi.restoreAllMocks();
+        vi.spyOn(emailService, "queueAccountEmail").mockResolvedValue(undefined);
     });
 
     const validCustomerInput = {
@@ -93,7 +95,9 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
                 fullName: "Aarav Sharma",
                 mobile: "9876543210",
                 role: "customer",
-                status: "active",
+                status: "pending",
+                accountStatus: "pending",
+                approvalStatus: "pending",
                 emailVerified: true,
                 emailVerifiedAt: new Date(),
                 phoneVerified: false,
@@ -114,17 +118,22 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
             };
 
             await registerCustomer(req as never, res as never);
+            expect(emailService.queueAccountEmail).toHaveBeenCalledOnce();
+            expect(emailService.queueAccountEmail).toHaveBeenCalledWith(
+                expect.objectContaining({ role: "customer" }),
+                "receipt"
+            );
 
             expect(res.status).toHaveBeenCalledWith(201);
             expect(res.json).toHaveBeenCalledWith(
                 expect.objectContaining({
                     success: true,
-                    message: "Your NEXORA account has been created successfully. You can now sign in.",
+                    message: "Registration submitted successfully. Your account is awaiting administrator approval.",
                     data: {
                         user: expect.objectContaining({
                             email: "aarav.sharma@example.com",
                             role: "customer",
-                            status: "active",
+                            status: "pending",
                             emailVerified: true,
                         }),
                     },
@@ -274,6 +283,11 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
             };
 
             await registerProvider(req as never, res as never);
+            expect(emailService.queueAccountEmail).toHaveBeenCalledOnce();
+            expect(emailService.queueAccountEmail).toHaveBeenCalledWith(
+                expect.objectContaining({ role: "provider" }),
+                "receipt"
+            );
 
             expect(res.status).toHaveBeenCalledWith(201);
             expect(res.json).toHaveBeenCalledWith(
@@ -374,7 +388,7 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
 
             await expect(verifyOtp(req as never, res as never)).rejects.toMatchObject({
                 statusCode: 400,
-                code: "INVALID_OTP",
+                code: "OTP_LOGIN_DISABLED",
             });
         });
 

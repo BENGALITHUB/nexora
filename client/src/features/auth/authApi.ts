@@ -51,6 +51,8 @@ function csrfToken(): string | undefined {
         .join("=");
 }
 
+let refreshing: Promise<unknown> | undefined;
+
 async function api<T>(
     path: string,
     init: RequestInit = {},
@@ -83,14 +85,13 @@ async function api<T>(
         if (
             allowRefresh &&
             response.status === 401 &&
-            error?.code === "SESSION_EXPIRED" &&
-            path !== "/auth/refresh"
+            (error?.code === "SESSION_EXPIRED" || error?.code === "UNAUTHENTICATED") &&
+            path !== "/auth/refresh" &&
+            path !== "/auth/login"
         ) {
-            await api<{ user: PublicUser }>(
-                "/auth/refresh",
-                { method: "POST" },
-                false
-            );
+            refreshing ??= api<{ user: PublicUser }>("/auth/refresh", { method: "POST" }, false)
+                .finally(() => { refreshing = undefined; });
+            await refreshing;
             return api<T>(path, init, false);
         }
         throw new AuthApiError(
@@ -103,7 +104,7 @@ async function api<T>(
     return payload.data;
 }
 
-export function sendEmailOtp(email: string, purpose: "login" | "registration") {
+export function sendEmailOtp(email: string, purpose: "registration") {
     return api<OtpChallengeResponse>("/auth/email/send-otp", {
         method: "POST",
         body: JSON.stringify({ email, purpose }),
@@ -113,7 +114,7 @@ export function sendEmailOtp(email: string, purpose: "login" | "registration") {
 export function resendEmailOtp(
     email: string,
     challengeId: string,
-    purpose: "login" | "registration"
+    purpose: "registration"
 ) {
     return api<OtpChallengeResponse>("/auth/email/resend-otp", {
         method: "POST",
@@ -125,7 +126,7 @@ export function verifyEmailOtp(
     email: string,
     challengeId: string,
     otp: string,
-    purpose: "login" | "registration"
+    purpose: "registration"
 ) {
     return api<{ challengeId: string; user?: PublicUser }>(
         "/auth/email/verify-otp",
@@ -223,4 +224,24 @@ export function resetPassword(values: {
 
 export function logout() {
     return api<Record<string, never>>("/auth/logout", { method: "POST" });
+}
+
+export function signInWithPassword(email: string, password: string) {
+    return postAuth<{ user: PublicUser }>("/auth/login", { email, password });
+}
+
+export function requestPasswordLink(email: string) {
+    return postAuth("/auth/forgot-password", { email });
+}
+
+export function savePasswordFromLink(mode: "set" | "reset", token: string, password: string) {
+    return postAuth(`/auth/${mode}-password`, { token, password });
+}
+
+export function changeAccountPassword(currentPassword: string, password: string) {
+    return postAuth<{ user: PublicUser }>("/auth/change-password", { currentPassword, password });
+}
+
+function postAuth<T = Record<string, never>>(path: string, fields: Record<string, string>) {
+    return api<T>(path, { method: "POST", body: JSON.stringify(fields) });
 }

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { mockAdminUsers } from "../../data/mockAdminData";
 import { StatCard } from "../../components/admin/StatCard";
+import { DataTable } from "../../components/admin/DataTable";
 import { UserCheck, Plus } from "lucide-react";
 
 export const AdminsPage: React.FC = () => {
@@ -104,7 +105,28 @@ export const AdminsPage: React.FC = () => {
             </div>
 
             {/* Admin Users Directory */}
-            <div className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4">
+            <DataTable
+                title="Registered Management Staff"
+                subtitle="Personnel authorized to manage local dispatch, approvals, payments, and disputes"
+                columns={[
+                    { key: "id", label: "Staff ID", isMono: true },
+                    { key: "name", label: "Staff Member" },
+                    { key: "email", label: "Company Email" },
+                    { key: "role", label: "System Role" },
+                    { key: "permissions", label: "Permissions Scope" },
+                    { key: "lastLogin", label: "Last Sign-in", isMono: true },
+                    { key: "status", label: "Status" },
+                ]}
+                rows={admins}
+                onExport={() =>
+                    showToast(
+                        "Exported the administrative user directory.",
+                        "info"
+                    )
+                }
+            />
+
+            <div className="hidden p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4">
                 <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
                     <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
                         Registered Management Staff

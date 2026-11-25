@@ -13,6 +13,7 @@ import {
 import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
 import {
     sendKycStatusEmail,
+    sendAccountActivation,
     type KycStatusType,
 } from "../../services/email/email.service.js";
 import {
@@ -212,13 +213,9 @@ export class ProviderService {
         let temporaryPassword: string | undefined;
 
         if (data.status === "approved") {
-            user.status = "active";
-            // Check if provider already has an active password hash
-            if (!user.passwordHash) {
-                temporaryPassword = generateSecureTemporaryPassword();
-                user.passwordHash = await hashPassword(temporaryPassword);
-                (user as any).mustChangePassword = true;
-                (user as any).temporaryPasswordExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+            if (user.approvalStatus === "approved" && user.accountStatus === "active") {
+                user.status = "active";
+                user.activationEmailPending = true;
             }
         } else if (data.status === "rejected") {
             user.status = "rejected";
@@ -226,7 +223,10 @@ export class ProviderService {
 
         await user.save();
 
-        // Send Google SMTP Notification (including credentials if approved)
+        // Send Google SMTP Notification
+        if (data.status === "approved" && user.approvalStatus === "approved") {
+            await sendAccountActivation(user);
+        }
         await sendKycStatusEmail(user.email, {
             providerName: user.fullName,
             status: data.status,
