@@ -1,32 +1,82 @@
-import React, { useState, useMemo } from "react";
+import React, {
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from "react";
 import {
-    Search,
-    Download,
-    Filter,
-    RotateCcw,
+    AlertCircle,
     ChevronLeft,
     ChevronRight,
+    Download,
     Eye,
+    Filter,
+    LoaderCircle,
+    RotateCcw,
+    Search,
+    X,
 } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
+
+type TableRow = Record<string, any>;
 
 export interface ColumnDef {
     key: string;
     label: string;
     isMono?: boolean;
+    className?: string;
+    headerClassName?: string;
+    render?: (value: unknown, row: TableRow) => ReactNode;
+}
+
+export interface ServerPaginationConfig {
+    page: number;
+    pageSize: number;
+    totalRecords: number;
+    searchQuery?: string;
+    selectedFilter?: string;
+    onPageChange: (page: number) => void;
+    onPageSizeChange: (pageSize: number) => void;
+    onSearchChange?: (query: string) => void;
+    onFilterChange?: (value: string) => void;
+}
+
+export interface BulkAction {
+    label: string;
+    onClick: (selectedRows: TableRow[], selectedIds: string[]) => void;
+    disabled?: boolean;
+    tone?: "default" | "danger";
 }
 
 interface DataTableProps {
     title: string;
     subtitle?: string;
     columns: ColumnDef[];
-    rows: Record<string, any>[];
+    rows: TableRow[];
     filterKey?: string;
     filterOptions?: { value: string; label: string }[];
-    onInspect: (row: Record<string, any>) => void;
-    onExport: () => void;
+    onInspect?: (row: TableRow) => void;
+    onExport?: () => void;
     actionLabel?: string;
+    renderActions?: (row: TableRow) => ReactNode;
+    getRowId?: (row: TableRow) => string;
+    selectionEnabled?: boolean;
+    bulkActions?: BulkAction[];
+    onSelectionChange?: (selectedIds: string[]) => void;
+    loading?: boolean;
+    error?: string | null;
+    onRetry?: () => void;
+    emptyTitle?: string;
+    emptyMessage?: string;
+    serverPagination?: ServerPaginationConfig;
 }
+
+const PAGE_SIZES = [10, 25, 50, 100] as const;
+const checkboxClass =
+    "size-4 shrink-0 rounded border-[#C9C4BA] accent-[#9E7F46] focus:ring-2 focus:ring-[#C6A56B]/40 dark:border-[#34506F] dark:bg-[#182C43]";
+const controlClass =
+    "rounded-lg border border-[#E9E5DD] bg-white text-xs text-[#101F30] focus:border-[#C6A56B] focus:ring-2 focus:ring-[#C6A56B]/30 focus:outline-none dark:border-[#1E344F] dark:bg-[#182C43] dark:text-[#F8F6F1]";
 
 export const DataTable: React.FC<DataTableProps> = ({
     title,
@@ -38,212 +88,472 @@ export const DataTable: React.FC<DataTableProps> = ({
     onInspect,
     onExport,
     actionLabel = "Details",
+    renderActions,
+    getRowId = (row) => String(row._id ?? row.id),
+    selectionEnabled = true,
+    bulkActions = [],
+    onSelectionChange,
+    loading = false,
+    error = null,
+    onRetry,
+    emptyTitle = "No records matched criteria",
+    emptyMessage = "Try clearing filters or search keywords.",
+    serverPagination,
 }) => {
-    const [searchQuery, setSearchQuery] = useState("");
-    const [selectedFilter, setSelectedFilter] = useState("ALL");
-    const [currentPage, setCurrentPage] = useState(1);
-    const pageSize = 6;
+    const [searchQuery, setSearchQuery] = useState(
+        serverPagination?.searchQuery ?? ""
+    );
+    const [selectedFilter, setSelectedFilter] = useState(
+        serverPagination?.selectedFilter ?? "ALL"
+    );
+    const [localPage, setLocalPage] = useState(1);
+    const [localPageSize, setLocalPageSize] = useState(10);
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+    const selectedRows = useRef<Map<string, TableRow>>(new Map());
+    const selectAllRef = useRef<HTMLInputElement>(null);
 
-    // Filter rows
+    const isServer = Boolean(serverPagination);
+    const currentPage = serverPagination?.page ?? localPage;
+    const pageSize = serverPagination?.pageSize ?? localPageSize;
+
+    useEffect(() => {
+        if (serverPagination?.searchQuery !== undefined)
+            setSearchQuery(serverPagination.searchQuery);
+    }, [serverPagination?.searchQuery]);
+
+    useEffect(() => {
+        if (serverPagination?.selectedFilter !== undefined)
+            setSelectedFilter(serverPagination.selectedFilter);
+    }, [serverPagination?.selectedFilter]);
+
     const filteredRows = useMemo(() => {
+        if (isServer) return rows;
         return rows.filter((row) => {
-            // Filter key
             if (selectedFilter !== "ALL" && filterKey) {
-                const rowVal = String(row[filterKey] || "");
-                if (
-                    !rowVal.toUpperCase().includes(selectedFilter.toUpperCase())
-                ) {
-                    return false;
-                }
+                const value = String(row[filterKey] ?? "").toUpperCase();
+                if (!value.includes(selectedFilter.toUpperCase())) return false;
             }
-
-            // Search query filter
-            if (searchQuery.trim() !== "") {
+            if (searchQuery.trim()) {
                 const query = searchQuery.toLowerCase();
-                const matches = Object.values(row).some((val) =>
-                    String(val).toLowerCase().includes(query)
+                return Object.values(row).some(
+                    (value) =>
+                        value !== null &&
+                        typeof value !== "object" &&
+                        String(value).toLowerCase().includes(query)
                 );
-                if (!matches) return false;
             }
-
             return true;
         });
-    }, [rows, selectedFilter, filterKey, searchQuery]);
+    }, [filterKey, isServer, rows, searchQuery, selectedFilter]);
 
-    // Pagination calculation
-    const totalRecords = filteredRows.length;
-    const totalPages = Math.ceil(totalRecords / pageSize) || 1;
-    const paginatedRows = useMemo(() => {
+    const totalRecords = serverPagination?.totalRecords ?? filteredRows.length;
+    const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
+    const visibleRows = useMemo(() => {
+        if (isServer) return filteredRows;
         const start = (currentPage - 1) * pageSize;
         return filteredRows.slice(start, start + pageSize);
-    }, [filteredRows, currentPage, pageSize]);
+    }, [currentPage, filteredRows, isServer, pageSize]);
 
-    const handleResetFilters = () => {
-        setSearchQuery("");
-        setSelectedFilter("ALL");
-        setCurrentPage(1);
+    useEffect(() => {
+        if (!isServer && localPage > totalPages) setLocalPage(totalPages);
+    }, [isServer, localPage, totalPages]);
+
+    const pageIds = useMemo(
+        () =>
+            visibleRows.map(getRowId).filter((id) => id && id !== "undefined"),
+        [getRowId, visibleRows]
+    );
+    const selectedOnPage = pageIds.filter((id) => selectedIds.has(id)).length;
+    const allOnPageSelected =
+        pageIds.length > 0 && selectedOnPage === pageIds.length;
+    const someOnPageSelected = selectedOnPage > 0 && !allOnPageSelected;
+
+    useEffect(() => {
+        if (selectAllRef.current)
+            selectAllRef.current.indeterminate = someOnPageSelected;
+    }, [someOnPageSelected]);
+
+    const commitSelection = (next: Set<string>) => {
+        setSelectedIds(next);
+        onSelectionChange?.([...next]);
     };
 
+    const toggleRow = (row: TableRow) => {
+        const id = getRowId(row);
+        if (!id || id === "undefined") return;
+        const next = new Set(selectedIds);
+        if (next.has(id)) {
+            next.delete(id);
+            selectedRows.current.delete(id);
+        } else {
+            next.add(id);
+            selectedRows.current.set(id, row);
+        }
+        commitSelection(next);
+    };
+
+    const togglePage = () => {
+        const next = new Set(selectedIds);
+        visibleRows.forEach((row) => {
+            const id = getRowId(row);
+            if (allOnPageSelected) {
+                next.delete(id);
+                selectedRows.current.delete(id);
+            } else if (id && id !== "undefined") {
+                next.add(id);
+                selectedRows.current.set(id, row);
+            }
+        });
+        commitSelection(next);
+    };
+
+    const clearSelection = () => {
+        selectedRows.current.clear();
+        commitSelection(new Set());
+    };
+
+    const goToPage = (page: number) => {
+        const next = Math.min(Math.max(page, 1), totalPages);
+        if (serverPagination) serverPagination.onPageChange(next);
+        else setLocalPage(next);
+    };
+
+    const changePageSize = (size: number) => {
+        if (serverPagination) serverPagination.onPageSizeChange(size);
+        else {
+            setLocalPageSize(size);
+            setLocalPage(1);
+        }
+    };
+
+    const changeSearch = (value: string) => {
+        setSearchQuery(value);
+        serverPagination?.onSearchChange?.(value);
+        if (!serverPagination) setLocalPage(1);
+    };
+
+    const changeFilter = (value: string) => {
+        setSelectedFilter(value);
+        serverPagination?.onFilterChange?.(value);
+        if (!serverPagination) setLocalPage(1);
+    };
+
+    const resetFilters = () => {
+        setSearchQuery("");
+        setSelectedFilter("ALL");
+        serverPagination?.onSearchChange?.("");
+        serverPagination?.onFilterChange?.("ALL");
+        goToPage(1);
+    };
+
+    const actionColumn = Boolean(onInspect || renderActions);
+    const columnCount =
+        columns.length + Number(selectionEnabled) + Number(actionColumn);
+    const rangeStart =
+        totalRecords === 0 ? 0 : (currentPage - 1) * pageSize + 1;
+    const rangeEnd = Math.min(currentPage * pageSize, totalRecords);
+    const hasFilters = Boolean(searchQuery.trim() || selectedFilter !== "ALL");
+
     return (
-        <div className="bg-white dark:bg-[#101F30] rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] shadow-xs overflow-hidden transition-colors">
-            {/* Table Toolbar */}
-            <div className="p-4 md:p-5 border-b border-[#E9E5DD] dark:border-[#1E344F] flex flex-wrap items-center justify-between gap-4 bg-[#FAF8F5] dark:bg-[#0A1420]/60">
-                <div>
+        <section
+            aria-label={title}
+            className="overflow-hidden rounded-xl border border-[#E9E5DD] bg-white shadow-xs transition-colors dark:border-[#1E344F] dark:bg-[#101F30]"
+        >
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E9E5DD] bg-[#FAF8F5] p-4 dark:border-[#1E344F] dark:bg-[#0A1420]/60 md:p-5">
+                <div className="min-w-0">
                     <h3 className="font-headline text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
                         {title}
                     </h3>
                     {subtitle && (
-                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                        <p className="mt-0.5 text-xs text-[#576561] dark:text-[#B3C1BD]">
                             {subtitle}
                         </p>
                     )}
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                    {/* Search Input */}
-                    <div className="relative min-w-[200px]">
-                        <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#83918D]" />
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => {
-                                setSearchQuery(e.target.value);
-                                setCurrentPage(1);
-                            }}
-                            placeholder="Search records..."
-                            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg bg-white dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] placeholder-[#83918D] focus:outline-hidden focus:ring-2 focus:ring-[#C6A56B] focus:border-[#C6A56B]"
+                <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+                    <label className="relative min-w-[210px] flex-1 sm:flex-none">
+                        <span className="sr-only">Search {title}</span>
+                        <Search
+                            className="absolute top-2.5 left-3 size-4 text-[#83918D]"
+                            aria-hidden="true"
                         />
-                    </div>
-
-                    {/* Status Select Filter */}
-                    {filterOptions && filterOptions.length > 0 && (
-                        <div className="relative">
+                        <input
+                            type="search"
+                            value={searchQuery}
+                            onChange={(event) =>
+                                changeSearch(event.target.value)
+                            }
+                            placeholder="Search records..."
+                            className={`${controlClass} w-full py-1.5 pr-8 pl-9 placeholder-[#83918D]`}
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => changeSearch("")}
+                                className="absolute top-2 right-2.5 text-[#83918D] hover:text-[#101F30] dark:hover:text-white"
+                                aria-label="Clear search"
+                            >
+                                <X className="size-3.5" />
+                            </button>
+                        )}
+                    </label>
+                    {filterOptions?.length ? (
+                        <label className="relative">
+                            <span className="sr-only">Filter {title}</span>
                             <select
                                 value={selectedFilter}
-                                onChange={(e) => {
-                                    setSelectedFilter(e.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className="px-3 py-1.5 pr-8 text-xs rounded-lg bg-white dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] focus:outline-hidden focus:ring-2 focus:ring-[#C6A56B] focus:border-[#C6A56B] cursor-pointer"
+                                onChange={(event) =>
+                                    changeFilter(event.target.value)
+                                }
+                                className={`${controlClass} appearance-none py-1.5 pr-8 pl-3`}
                             >
                                 <option value="ALL">All Statuses</option>
-                                {filterOptions.map((opt) => (
-                                    <option key={opt.value} value={opt.value}>
-                                        {opt.label}
+                                {filterOptions.map((option) => (
+                                    <option
+                                        key={option.value}
+                                        value={option.value}
+                                    >
+                                        {option.label}
                                     </option>
                                 ))}
                             </select>
-                            <Filter className="w-3.5 h-3.5 absolute right-2.5 top-2.5 text-[#83918D] pointer-events-none" />
-                        </div>
+                            <Filter
+                                className="pointer-events-none absolute top-2.5 right-2.5 size-3.5 text-[#83918D]"
+                                aria-hidden="true"
+                            />
+                        </label>
+                    ) : null}
+                    {onExport && (
+                        <button
+                            type="button"
+                            onClick={onExport}
+                            className={`${controlClass} flex items-center gap-1.5 px-3 py-1.5 font-semibold shadow-2xs transition-colors hover:bg-[#F2EFE9] dark:hover:bg-[#1E344F]`}
+                        >
+                            <Download
+                                className="size-3.5 text-[#9E7F46] dark:text-[#E0C797]"
+                                aria-hidden="true"
+                            />{" "}
+                            Export
+                        </button>
                     )}
-
-                    {/* Export Button */}
-                    <button
-                        onClick={onExport}
-                        className="px-3 py-1.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#FAF8F5] dark:hover:bg-[#1E344F] flex items-center gap-1.5 transition-colors shadow-2xs"
-                    >
-                        <Download className="w-3.5 h-3.5 text-[#9E7F46] dark:text-[#E0C797]" />
-                        <span>Export</span>
-                    </button>
                 </div>
             </div>
 
-            {/* Table Content */}
+            {selectionEnabled && selectedIds.size > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8C8A8] bg-[#FBF6EA] px-4 py-2.5 text-xs dark:border-[#5C4A2C] dark:bg-[#C6A56B]/10">
+                    <div className="flex items-center gap-2 text-[#6E572E] dark:text-[#E0C797]">
+                        <span className="font-bold">
+                            {selectedIds.size} selected
+                        </span>
+                        <span className="text-[#9E7F46] dark:text-[#BFA56F]">
+                            across viewed pages
+                        </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {bulkActions.map((action) => (
+                            <button
+                                key={action.label}
+                                type="button"
+                                disabled={action.disabled}
+                                onClick={() =>
+                                    action.onClick(
+                                        [...selectedRows.current.values()],
+                                        [...selectedIds]
+                                    )
+                                }
+                                className={`rounded-md px-2.5 py-1 font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${action.tone === "danger" ? "bg-[#FEE2E2] text-[#B91C1C] dark:bg-[#DC2626]/20 dark:text-[#FCA5A5]" : "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30]"}`}
+                            >
+                                {action.label}
+                            </button>
+                        ))}
+                        <button
+                            type="button"
+                            onClick={clearSelection}
+                            className="rounded-md px-2.5 py-1 font-semibold text-[#576561] hover:bg-white/70 dark:text-[#B3C1BD] dark:hover:bg-[#182C43]"
+                        >
+                            Clear selection
+                        </button>
+                    </div>
+                </div>
+            )}
+
             <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
+                <table className="w-full min-w-max border-separate border-spacing-0 text-left text-xs">
                     <thead>
-                        <tr className="bg-[#FAF8F5] dark:bg-[#0A1420]/80 border-b border-[#E9E5DD] dark:border-[#1E344F] text-[#83918D] font-semibold font-headline uppercase tracking-wider text-[11px]">
-                            {columns.map((col) => (
+                        <tr className="bg-[#F7F4EE] font-headline text-[10px] font-bold tracking-[0.08em] text-[#6F7C78] uppercase dark:bg-[#0A1420]/90 dark:text-[#9FAEAA]">
+                            {selectionEnabled && (
                                 <th
-                                    key={col.key}
                                     scope="col"
-                                    className="py-3 px-4"
+                                    className="w-12 border-b border-[#DED9CF] px-4 py-3 dark:border-[#29415E]"
                                 >
-                                    {col.label}
+                                    <input
+                                        ref={selectAllRef}
+                                        type="checkbox"
+                                        checked={allOnPageSelected}
+                                        onChange={togglePage}
+                                        disabled={!pageIds.length || loading}
+                                        className={checkboxClass}
+                                        aria-label={`Select all rows on page ${currentPage}`}
+                                    />
+                                </th>
+                            )}
+                            {columns.map((column, index) => (
+                                <th
+                                    key={column.key}
+                                    scope="col"
+                                    className={`border-b border-[#DED9CF] px-4 py-3 whitespace-nowrap dark:border-[#29415E] ${index > 0 || selectionEnabled ? "border-l border-l-[#ECE8E0] dark:border-l-[#1E344F]" : ""} ${column.headerClassName ?? ""}`}
+                                >
+                                    {column.label}
                                 </th>
                             ))}
-                            <th scope="col" className="py-3 px-4 text-right">
-                                Actions
-                            </th>
+                            {actionColumn && (
+                                <th
+                                    scope="col"
+                                    className="border-b border-l border-[#DED9CF] border-l-[#ECE8E0] px-4 py-3 text-right dark:border-[#29415E] dark:border-l-[#1E344F]"
+                                >
+                                    Actions
+                                </th>
+                            )}
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E9E5DD] dark:divide-[#1E344F]">
-                        {paginatedRows.length > 0 ? (
-                            paginatedRows.map((row, idx) => (
-                                <tr
-                                    key={row.id || idx}
-                                    className="hover:bg-[#FAF8F5] dark:hover:bg-[#182C43]/40 transition-colors"
-                                >
-                                    {columns.map((col) => {
-                                        const val = row[col.key];
-                                        const isStatus =
-                                            col.key === "status" ||
-                                            col.key === "kyc" ||
-                                            col.key === "bookingStatus" ||
-                                            col.key === "matchingStatus" ||
-                                            col.key === "account" ||
-                                            col.key === "availability";
-
-                                        if (
-                                            isStatus &&
-                                            typeof val === "string"
-                                        ) {
+                    <tbody>
+                        {!loading &&
+                            !error &&
+                            visibleRows.map((row) => {
+                                const rowId = getRowId(row);
+                                const isSelected = selectedIds.has(rowId);
+                                return (
+                                    <tr
+                                        key={rowId}
+                                        className={`transition-colors ${isSelected ? "bg-[#FBF6EA] dark:bg-[#C6A56B]/10" : "bg-white hover:bg-[#FBF9F5] dark:bg-[#101F30] dark:hover:bg-[#182C43]/55"}`}
+                                    >
+                                        {selectionEnabled && (
+                                            <td className="border-b border-[#E9E5DD] px-4 py-3 dark:border-[#1E344F]">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={isSelected}
+                                                    onChange={() =>
+                                                        toggleRow(row)
+                                                    }
+                                                    className={checkboxClass}
+                                                    aria-label={`Select row ${rowId}`}
+                                                />
+                                            </td>
+                                        )}
+                                        {columns.map((column, index) => {
+                                            const value = row[column.key];
+                                            const isStatus = [
+                                                "status",
+                                                "kyc",
+                                                "bookingStatus",
+                                                "matchingStatus",
+                                                "account",
+                                                "availability",
+                                            ].includes(column.key);
                                             return (
                                                 <td
-                                                    key={col.key}
-                                                    className="py-3 px-4 whitespace-nowrap"
+                                                    key={column.key}
+                                                    className={`border-b border-[#E9E5DD] px-4 py-3 align-middle dark:border-[#1E344F] ${index > 0 || selectionEnabled ? "border-l border-l-[#F0EDE7] dark:border-l-[#1A3048]" : ""} ${column.isMono ? "font-mono font-bold text-[#9E7F46] dark:text-[#E0C797]" : "font-medium text-[#101F30] dark:text-[#F8F6F1]"} ${column.className ?? ""}`}
                                                 >
-                                                    <StatusBadge status={val} />
+                                                    {column.render ? (
+                                                        column.render(
+                                                            value,
+                                                            row
+                                                        )
+                                                    ) : isStatus &&
+                                                      typeof value ===
+                                                          "string" ? (
+                                                        <StatusBadge
+                                                            status={value}
+                                                        />
+                                                    ) : (
+                                                        String(value ?? "—")
+                                                    )}
                                                 </td>
                                             );
-                                        }
-
-                                        return (
-                                            <td
-                                                key={col.key}
-                                                className={`py-3 px-4 ${
-                                                    col.isMono
-                                                        ? "font-mono font-bold text-[#9E7F46] dark:text-[#E0C797]"
-                                                        : "text-[#101F30] dark:text-[#F8F6F1] font-medium"
-                                                }`}
-                                            >
-                                                {val}
+                                        })}
+                                        {actionColumn && (
+                                            <td className="border-b border-l border-[#E9E5DD] border-l-[#F0EDE7] px-4 py-3 text-right whitespace-nowrap dark:border-[#1E344F] dark:border-l-[#1A3048]">
+                                                {renderActions ? (
+                                                    renderActions(row)
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            onInspect?.(row)
+                                                        }
+                                                        className="inline-flex items-center gap-1 rounded-md bg-[#F2EFE9] px-2.5 py-1 font-semibold text-[#101F30] transition-colors hover:bg-[#101F30] hover:text-white focus:ring-2 focus:ring-[#C6A56B]/40 focus:outline-none dark:bg-[#182C43] dark:text-[#F8F6F1] dark:hover:bg-[#C6A56B] dark:hover:text-[#101F30]"
+                                                    >
+                                                        <Eye
+                                                            className="size-3.5"
+                                                            aria-hidden="true"
+                                                        />
+                                                        {actionLabel}
+                                                    </button>
+                                                )}
                                             </td>
-                                        );
-                                    })}
-                                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                                        <button
-                                            onClick={() => onInspect(row)}
-                                            className="px-2.5 py-1 rounded-md text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] bg-[#F2EFE9] dark:bg-[#182C43] hover:bg-[#101F30] dark:hover:bg-[#C6A56B] hover:text-white dark:hover:text-[#101F30] transition-colors inline-flex items-center gap-1"
-                                        >
-                                            <Eye className="w-3.5 h-3.5" />
-                                            <span>{actionLabel}</span>
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))
-                        ) : (
+                                        )}
+                                    </tr>
+                                );
+                            })}
+                        {(loading || error || visibleRows.length === 0) && (
                             <tr>
                                 <td
-                                    colSpan={columns.length + 1}
-                                    className="py-10 text-center"
+                                    colSpan={columnCount}
+                                    className="border-b border-[#E9E5DD] px-4 py-12 text-center dark:border-[#1E344F]"
                                 >
-                                    <div className="flex flex-col items-center justify-center">
-                                        <p className="text-sm font-semibold text-[#101F30] dark:text-[#F8F6F1]">
-                                            No records matched criteria
-                                        </p>
-                                        <p className="text-xs text-[#83918D] mt-0.5">
-                                            Try clearing filters or search
-                                            keywords.
-                                        </p>
-                                        <button
-                                            onClick={handleResetFilters}
-                                            className="mt-3 px-3 py-1.5 rounded-lg bg-[#101F30] dark:bg-[#C6A56B] text-white dark:text-[#101F30] text-xs font-semibold hover:bg-[#182C43] dark:hover:bg-[#E0C797] transition-colors inline-flex items-center gap-1.5"
+                                    {loading ? (
+                                        <div
+                                            className="flex flex-col items-center gap-2 text-[#576561] dark:text-[#B3C1BD]"
+                                            role="status"
                                         >
-                                            <RotateCcw className="w-3.5 h-3.5" />
-                                            <span>Reset Filters</span>
-                                        </button>
-                                    </div>
+                                            <LoaderCircle className="size-6 animate-spin text-[#C6A56B]" />
+                                            <span className="font-semibold">
+                                                Loading records…
+                                            </span>
+                                        </div>
+                                    ) : error ? (
+                                        <div
+                                            className="flex flex-col items-center gap-2"
+                                            role="alert"
+                                        >
+                                            <AlertCircle className="size-6 text-[#DC2626]" />
+                                            <p className="font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                                                Unable to load records
+                                            </p>
+                                            <p className="max-w-md text-[#576561] dark:text-[#B3C1BD]">
+                                                {error}
+                                            </p>
+                                            {onRetry && (
+                                                <button
+                                                    type="button"
+                                                    onClick={onRetry}
+                                                    className="mt-1 rounded-lg bg-[#101F30] px-3 py-1.5 font-semibold text-white dark:bg-[#C6A56B] dark:text-[#101F30]"
+                                                >
+                                                    Try again
+                                                </button>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col items-center gap-1">
+                                            <p className="text-sm font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                                                {emptyTitle}
+                                            </p>
+                                            <p className="text-[#83918D]">
+                                                {emptyMessage}
+                                            </p>
+                                            {hasFilters && (
+                                                <button
+                                                    type="button"
+                                                    onClick={resetFilters}
+                                                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#101F30] px-3 py-1.5 font-semibold text-white dark:bg-[#C6A56B] dark:text-[#101F30]"
+                                                >
+                                                    <RotateCcw className="size-3.5" />
+                                                    Reset filters
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
                                 </td>
                             </tr>
                         )}
@@ -251,42 +561,62 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </table>
             </div>
 
-            {/* Pagination Footer */}
-            <div className="p-3.5 border-t border-[#E9E5DD] dark:border-[#1E344F] flex flex-wrap items-center justify-between gap-3 text-xs text-[#576561] dark:text-[#B3C1BD] bg-[#FAF8F5]/50 dark:bg-[#0A1420]/50">
-                <span>
-                    Showing{" "}
-                    {totalRecords === 0 ? 0 : (currentPage - 1) * pageSize + 1}{" "}
-                    to {Math.min(currentPage * pageSize, totalRecords)} of{" "}
-                    {totalRecords} entries
-                </span>
-
-                <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E9E5DD] bg-[#FAF8F5]/60 p-3.5 text-xs text-[#576561] dark:border-[#1E344F] dark:bg-[#0A1420]/50 dark:text-[#B3C1BD]">
+                <div className="flex flex-wrap items-center gap-4">
+                    <span aria-live="polite">
+                        Showing {rangeStart} to {rangeEnd} of {totalRecords}{" "}
+                        entries
+                    </span>
+                    <label className="flex items-center gap-2 whitespace-nowrap">
+                        Show entries
+                        <select
+                            value={pageSize}
+                            onChange={(event) =>
+                                changePageSize(Number(event.target.value))
+                            }
+                            className={`${controlClass} px-2 py-1 font-semibold`}
+                            aria-label="Rows per page"
+                        >
+                            {PAGE_SIZES.map((size) => (
+                                <option key={size} value={size}>
+                                    {size}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+                <nav
+                    className="flex items-center gap-2"
+                    aria-label={`${title} pagination`}
+                >
                     <button
-                        onClick={() =>
-                            setCurrentPage((p) => Math.max(p - 1, 1))
-                        }
-                        disabled={currentPage === 1}
-                        className="p-1 rounded border border-[#E9E5DD] dark:border-[#1E344F] text-[#576561] dark:text-[#B3C1BD] hover:bg-[#E9E5DD] dark:hover:bg-[#182C43] disabled:opacity-30 disabled:cursor-not-allowed"
+                        type="button"
+                        onClick={() => goToPage(currentPage - 1)}
+                        disabled={currentPage === 1 || loading}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#E0DBD2] bg-white px-2.5 py-1.5 font-semibold transition-colors hover:bg-[#EFEAE1] disabled:cursor-not-allowed disabled:opacity-35 dark:border-[#29415E] dark:bg-[#182C43] dark:hover:bg-[#1E344F]"
                     >
-                        <ChevronLeft className="w-4 h-4" />
+                        <ChevronLeft className="size-3.5" />
+                        <span className="hidden sm:inline">Previous</span>
                     </button>
-                    <span className="px-2 font-medium text-[#101F30] dark:text-[#F8F6F1]">
+                    <span className="min-w-[88px] text-center font-semibold text-[#101F30] dark:text-[#F8F6F1]">
                         Page {currentPage} of {totalPages}
                     </span>
                     <button
-                        onClick={() =>
-                            setCurrentPage((p) => Math.min(p + 1, totalPages))
-                        }
+                        type="button"
+                        onClick={() => goToPage(currentPage + 1)}
                         disabled={
-                            currentPage === totalPages || totalRecords === 0
+                            currentPage === totalPages ||
+                            totalRecords === 0 ||
+                            loading
                         }
-                        className="p-1 rounded border border-[#E9E5DD] dark:border-[#1E344F] text-[#576561] dark:text-[#B3C1BD] hover:bg-[#E9E5DD] dark:hover:bg-[#182C43] disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-1 rounded-md border border-[#E0DBD2] bg-white px-2.5 py-1.5 font-semibold transition-colors hover:bg-[#EFEAE1] disabled:cursor-not-allowed disabled:opacity-35 dark:border-[#29415E] dark:bg-[#182C43] dark:hover:bg-[#1E344F]"
                     >
-                        <ChevronRight className="w-4 h-4" />
+                        <span className="hidden sm:inline">Next</span>
+                        <ChevronRight className="size-3.5" />
                     </button>
-                </div>
+                </nav>
             </div>
-        </div>
+        </section>
     );
 };
 

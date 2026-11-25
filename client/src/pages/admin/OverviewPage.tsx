@@ -10,6 +10,7 @@ import {
 } from "../../data/mockAdminData";
 import { StatCard } from "../../components/admin/StatCard";
 import { StatusBadge } from "../../components/admin/StatusBadge";
+import { DataTable } from "../../components/admin/DataTable";
 import {
     fetchRegistrationStats,
     type RegistrationStatsResponse,
@@ -20,7 +21,9 @@ export const OverviewPage: React.FC = () => {
         showToast: (msg: string, type?: "success" | "error" | "info") => void;
     }>();
 
-    const [regStats, setRegStats] = useState<RegistrationStatsResponse | null>(null);
+    const [regStats, setRegStats] = useState<RegistrationStatsResponse | null>(
+        null
+    );
     const [isLoading, setIsLoading] = useState(false);
 
     const loadLiveStats = useCallback(async () => {
@@ -90,7 +93,10 @@ export const OverviewPage: React.FC = () => {
                     <button
                         onClick={async () => {
                             await loadLiveStats();
-                            showToast("Refreshed live telemetry metrics.", "info");
+                            showToast(
+                                "Refreshed live telemetry metrics.",
+                                "info"
+                            );
                         }}
                         disabled={isLoading}
                         className="px-3 py-1 text-xs font-semibold rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43] shadow-2xs transition-colors"
@@ -109,10 +115,13 @@ export const OverviewPage: React.FC = () => {
                         </div>
                         <div>
                             <h3 className="font-headline font-bold text-sm text-[#101F30] dark:text-[#F8F6F1]">
-                                Action Required: {pendingTotal} Registrations Awaiting Administrative Review
+                                Action Required: {pendingTotal} Registrations
+                                Awaiting Administrative Review
                             </h3>
                             <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                                New accounts and provider credentials must be verified and approved before users can log in or dispatch.
+                                New accounts and provider credentials must be
+                                verified and approved before users can log in or
+                                dispatch.
                             </p>
                         </div>
                     </div>
@@ -123,7 +132,9 @@ export const OverviewPage: React.FC = () => {
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#101F30] text-white hover:bg-[#182C43] dark:bg-[#C6A56B] dark:text-[#101F30] dark:hover:bg-[#D4B77F] transition-colors"
                             >
                                 <Users className="w-3.5 h-3.5" />
-                                <span>{regStats.customer.pending} Customers</span>
+                                <span>
+                                    {regStats.customer.pending} Customers
+                                </span>
                                 <ArrowRight className="w-3 h-3" />
                             </Link>
                         )}
@@ -133,7 +144,9 @@ export const OverviewPage: React.FC = () => {
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#101F30] text-white hover:bg-[#182C43] dark:bg-[#C6A56B] dark:text-[#101F30] dark:hover:bg-[#D4B77F] transition-colors"
                             >
                                 <HardHat className="w-3.5 h-3.5" />
-                                <span>{regStats.provider.pending} Providers</span>
+                                <span>
+                                    {regStats.provider.pending} Providers
+                                </span>
                                 <ArrowRight className="w-3 h-3" />
                             </Link>
                         )}
@@ -142,7 +155,10 @@ export const OverviewPage: React.FC = () => {
                                 to="/admin/kyc"
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#C6A56B] text-[#9E7F46] dark:text-[#E0C797] hover:bg-[#C6A56B]/10 transition-colors"
                             >
-                                <span>{regStats.provider.kycPending} KYC Applications</span>
+                                <span>
+                                    {regStats.provider.kycPending} KYC
+                                    Applications
+                                </span>
                                 <ArrowRight className="w-3 h-3" />
                             </Link>
                         )}
@@ -184,7 +200,8 @@ export const OverviewPage: React.FC = () => {
                                 Weekly Demand &amp; Gross Booking Trends
                             </h3>
                             <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
-                                7-day rolling volume across local service categories
+                                7-day rolling volume across local service
+                                categories
                             </p>
                         </div>
                         <span className="text-xs font-bold font-mono text-[#9E7F46] dark:text-[#E0C797] bg-[#C6A56B]/15 dark:bg-[#C6A56B]/20 px-2 py-0.5 rounded border border-[#C6A56B]/30">
@@ -318,7 +335,28 @@ export const OverviewPage: React.FC = () => {
                 </div>
 
                 {/* Live Recent Bookings Feed */}
-                <div className="lg:col-span-2 bg-white dark:bg-[#101F30] rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] p-5 shadow-xs space-y-4 transition-colors">
+                <div className="lg:col-span-2">
+                    <DataTable
+                        title="Recent Service Bookings & Telemetry"
+                        subtitle="Live dispatch updates from field technicians"
+                        columns={[
+                            { key: "id", label: "Booking ID", isMono: true },
+                            { key: "customer", label: "Customer" },
+                            { key: "service", label: "Service" },
+                            { key: "amount", label: "Amount" },
+                            { key: "bookingStatus", label: "Status" },
+                        ]}
+                        rows={mockBookings}
+                        onExport={() =>
+                            showToast(
+                                "Exported the recent bookings feed.",
+                                "info"
+                            )
+                        }
+                    />
+                </div>
+
+                <div className="hidden lg:col-span-2 bg-white dark:bg-[#101F30] rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] p-5 shadow-xs space-y-4 transition-colors">
                     <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
                         <div>
                             <h3 className="font-headline font-bold text-sm text-[#101F30] dark:text-[#F8F6F1]">

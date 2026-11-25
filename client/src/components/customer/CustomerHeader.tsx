@@ -14,6 +14,7 @@ import {
     Check,
 } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
+import { useAccountSignOut } from "../../features/auth/useAccountSignOut";
 import {
     AVAILABLE_REGIONS,
     type CustomerProfileData,
@@ -43,6 +44,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
 }) => {
     const { theme, toggleTheme } = useTheme();
     const navigate = useNavigate();
+    const { signOut, signingOut, signOutError } = useAccountSignOut();
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [locationMenuOpen, setLocationMenuOpen] = useState(false);
 
@@ -248,15 +250,14 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                                 <div className="pt-1 border-t border-[#E9E5DD] dark:border-[#1E344F]">
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            setUserMenuOpen(false);
-                                            navigate("/login");
-                                        }}
+                                        onClick={signOut}
+                                        disabled={signingOut}
                                         className="w-full flex items-center gap-2 px-4 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-left"
                                     >
                                         <LogOut className="w-3.5 h-3.5" />
-                                        Sign Out Portal
+                                        {signingOut ? "Signing out…" : "Sign Out Portal"}
                                     </button>
+                                    {signOutError && <p role="alert" className="px-4 py-2 text-xs text-rose-600 dark:text-rose-400">{signOutError}</p>}
                                 </div>
                             </div>
                         </>

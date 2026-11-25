@@ -1,4 +1,4 @@
-import { Schema, model } from "mongoose";
+import { Schema, model, type InferSchemaType, type QueryFilter } from "mongoose";
 
 export const publicUserRoles = ["customer", "provider"] as const;
 export type PublicUserRole = (typeof publicUserRoles)[number];
@@ -70,6 +70,16 @@ const userSchema = new Schema(
         underReviewAt: { type: Date },
         reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
         passwordHash: { type: String, select: false },
+        mustChangePassword: { type: Boolean, default: false },
+        passwordSetupCompleted: Boolean,
+        passwordChangedAt: Date,
+        passwordVersion: { type: String, select: false },
+        passwordLinkHash: { type: String, select: false },
+        passwordLinkPurpose: { type: String, enum: ["setup", "reset"], select: false },
+        passwordLinkExpiresAt: { type: Date, select: false },
+        passwordLinkIssuedAt: { type: Date, select: false },
+        registrationReceiptPending: { type: Boolean, select: false },
+        activationEmailPending: { type: Boolean, select: false },
         emailVerified: { type: Boolean, default: false, required: true },
         phoneVerified: { type: Boolean, default: false, required: true },
         profilePhoto: assetSchema,
@@ -137,6 +147,9 @@ const userSchema = new Schema(
 userSchema.index({ role: 1, status: 1 });
 userSchema.index({ role: 1, approvalStatus: 1 });
 userSchema.index({ "providerProfile.kycStatus": 1 });
+userSchema.index({ passwordLinkHash: 1 }, { sparse: true });
+userSchema.index({ registrationReceiptPending: 1 }, { sparse: true });
+userSchema.index({ activationEmailPending: 1 }, { sparse: true });
 
 userSchema.pre("save", function () {
     if (this.email && (!this.normalizedEmail || this.isModified("email"))) {
@@ -156,6 +169,7 @@ userSchema.pre("save", function () {
 
 export const UserModel = model("User", userSchema);
 export type UserDocument = InstanceType<typeof UserModel>;
+export type UserFilter = QueryFilter<InferSchemaType<typeof userSchema>>;
 
 export function toSafeUser(user: UserDocument) {
     return {
@@ -174,6 +188,7 @@ export function toSafeUser(user: UserDocument) {
         emailVerified: Boolean(user.emailVerified),
         emailVerifiedAt: user.emailVerifiedAt,
         phoneVerified: Boolean(user.phoneVerified),
+        mustChangePassword: Boolean(user.mustChangePassword),
         kycStatus: user.providerProfile?.kycStatus as KycStatus | undefined,
     };
 }

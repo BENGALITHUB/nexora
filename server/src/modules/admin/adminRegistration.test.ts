@@ -12,8 +12,6 @@ import {
     rejectRegistration,
     decideProviderKyc,
 } from "./adminRegistration.controller.js";
-import { verifyOtp } from "../auth/auth.controller.js";
-import { otpService } from "../auth/otp.service.js";
 
 describe("Admin Registration Approval, Rejection & Decision Workflows", () => {
     beforeEach(() => {
@@ -162,20 +160,19 @@ describe("Admin Registration Approval, Rejection & Decision Workflows", () => {
             };
 
             vi.spyOn(UserModel, "findById").mockResolvedValue(mockUser as never);
-            vi.spyOn(UserModel, "findByIdAndUpdate").mockResolvedValue({
+            vi.spyOn(UserModel, "findOneAndUpdate").mockResolvedValue({
                 ...mockUser,
                 status: "active",
+                accountStatus: "active",
+                emailVerified: true,
                 approvalStatus: "approved",
                 approvedBy: "admin_user_001",
                 approvedAt: new Date(),
             } as never);
 
             const emailSpy = vi
-                .spyOn(emailService, "queueAndDispatchRegistrationEmail")
-                .mockResolvedValue({
-                    notification: { id: "notif_1" } as never,
-                    sent: true,
-                });
+                .spyOn(emailService, "sendAccountActivation")
+                .mockResolvedValue(true);
 
             const auditSpy = vi.spyOn(AuditLogModel, "create").mockResolvedValue({} as never);
 
@@ -203,8 +200,8 @@ describe("Admin Registration Approval, Rejection & Decision Workflows", () => {
             );
             expect(emailSpy).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    recipient: "rohan@example.com",
-                    decision: "approved",
+                    email: "rohan@example.com",
+                    approvalStatus: "approved",
                     role: "customer",
                 })
             );
@@ -227,7 +224,7 @@ describe("Admin Registration Approval, Rejection & Decision Workflows", () => {
             };
 
             vi.spyOn(UserModel, "findById").mockResolvedValue(mockUser as never);
-            vi.spyOn(UserModel, "findByIdAndUpdate").mockResolvedValue({
+            vi.spyOn(UserModel, "findOneAndUpdate").mockResolvedValue({
                 ...mockUser,
                 status: "active",
                 approvalStatus: "approved",
@@ -279,7 +276,7 @@ describe("Admin Registration Approval, Rejection & Decision Workflows", () => {
             vi.spyOn(UserModel, "findById").mockResolvedValue(mockProvider as never);
 
             let updateArgs: any = null;
-            vi.spyOn(UserModel, "findByIdAndUpdate").mockImplementation((_id: any, update: any) => {
+            vi.spyOn(UserModel, "findOneAndUpdate").mockImplementation((_filter: any, update: any) => {
                 updateArgs = update;
                 return Promise.resolve({
                     ...mockProvider,
@@ -376,86 +373,4 @@ describe("Admin Registration Approval, Rejection & Decision Workflows", () => {
         });
     });
 
-    describe("6. Login Approval Enforcement", () => {
-        const loginReq = {
-            body: {
-                email: "test@example.com",
-                purpose: "login",
-                challengeId: "valid_challenge",
-                otp: "123456",
-            },
-            ip: "127.0.0.1",
-            socket: {},
-            get: () => "agent",
-        };
-
-        it("blocks login with ACCOUNT_PENDING_APPROVAL when registration is pending admin review", async () => {
-            vi.spyOn(otpService, "verify").mockResolvedValue({
-                challengeId: "valid_challenge",
-                normalizedEmail: "test@example.com",
-                purpose: "login",
-            });
-
-            vi.spyOn(UserModel, "findOne").mockResolvedValue({
-                role: "customer",
-                emailVerified: true,
-                status: "pending",
-                approvalStatus: "pending",
-            } as never);
-
-            await expect(
-                verifyOtp(loginReq as never, {} as never)
-            ).rejects.toMatchObject({
-                statusCode: 403,
-                code: "ACCOUNT_PENDING_APPROVAL",
-                message: "Your registration is awaiting administrator approval.",
-            });
-        });
-
-        it("blocks login with ACCOUNT_UNDER_REVIEW when registration is under active review", async () => {
-            vi.spyOn(otpService, "verify").mockResolvedValue({
-                challengeId: "valid_challenge",
-                normalizedEmail: "test@example.com",
-                purpose: "login",
-            });
-
-            vi.spyOn(UserModel, "findOne").mockResolvedValue({
-                role: "customer",
-                emailVerified: true,
-                status: "pending",
-                approvalStatus: "under_review",
-            } as never);
-
-            await expect(
-                verifyOtp(loginReq as never, {} as never)
-            ).rejects.toMatchObject({
-                statusCode: 403,
-                code: "ACCOUNT_UNDER_REVIEW",
-                message: "Your application is currently under review.",
-            });
-        });
-
-        it("blocks login with ACCOUNT_REJECTED when registration has been rejected", async () => {
-            vi.spyOn(otpService, "verify").mockResolvedValue({
-                challengeId: "valid_challenge",
-                normalizedEmail: "test@example.com",
-                purpose: "login",
-            });
-
-            vi.spyOn(UserModel, "findOne").mockResolvedValue({
-                role: "customer",
-                emailVerified: true,
-                status: "rejected",
-                approvalStatus: "rejected",
-                rejectionReason: "Invalid documents",
-            } as never);
-
-            await expect(
-                verifyOtp(loginReq as never, {} as never)
-            ).rejects.toMatchObject({
-                statusCode: 403,
-                code: "ACCOUNT_REJECTED",
-            });
-        });
-    });
 });

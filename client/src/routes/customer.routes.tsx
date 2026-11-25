@@ -1,5 +1,6 @@
 import { Route, Navigate } from "react-router-dom";
 import { CustomerLayout } from "../layouts/CustomerLayout";
+import { PublicAccountRoute } from "./PublicAccountRoute";
 import {
     CustomerOverviewPage,
     ExploreServicesPage,
@@ -24,7 +25,14 @@ export const customerRoutes = (
         <Route path="/" element={<LandingPage />} />
 
         {/* Customer Portal Workspace */}
-        <Route path="/customer" element={<CustomerLayout />}>
+        <Route
+            path="/customer"
+            element={
+                <PublicAccountRoute role="customer">
+                    <CustomerLayout />
+                </PublicAccountRoute>
+            }
+        >
             <Route
                 index
                 element={<Navigate to="/customer/overview" replace />}

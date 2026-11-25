@@ -17,6 +17,7 @@ export const auditLogSchema = new Schema(
                 "REVIEW_REGISTRATION",
                 "VERIFY_KYC",
                 "REJECT_KYC",
+                "REISSUE_CREDENTIALS",
                 "SUSPEND_USER",
                 "UNSUSPEND_USER",
             ],

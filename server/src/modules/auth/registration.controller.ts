@@ -158,6 +158,7 @@ export async function registerCustomer(
             accountStatus: "pending",
             approvalStatus: "pending",
             emailVerified: true,
+            registrationReceiptPending: true,
             emailVerifiedAt: new Date(),
             phoneVerified: false,
             profilePhoto: photo ? toAsset(photo) : undefined,
@@ -192,6 +193,9 @@ export async function registerCustomer(
             // Optional address initialization
         }
 
+        await queueAccountEmail(user, "receipt").catch(() => {
+            console.error("[EmailService] Registration receipt will be retried.");
+        });
         res.status(201).json({
             success: true,
             message:
@@ -266,6 +270,7 @@ export async function registerProvider(
             accountStatus: "pending",
             approvalStatus: "pending",
             emailVerified: true,
+            registrationReceiptPending: true,
             emailVerifiedAt: new Date(),
             phoneVerified: false,
             profilePhoto: photo ? toAsset(photo) : undefined,
@@ -317,6 +322,9 @@ export async function registerProvider(
             // Optional notification initialization
         }
 
+        await queueAccountEmail(user, "receipt").catch(() => {
+            console.error("[EmailService] Registration receipt will be retried.");
+        });
         res.status(201).json({
             success: true,
             message:
@@ -328,3 +336,4 @@ export async function registerProvider(
         throw error;
     }
 }
+import { queueAccountEmail } from "../../services/email/email.service.js";

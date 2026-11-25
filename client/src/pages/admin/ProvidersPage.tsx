@@ -12,7 +12,6 @@ import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
 import { DetailDrawer } from "../../components/admin/DetailDrawer";
 import { ConfirmationModal } from "../../components/admin/ConfirmationModal";
-import { LoaderCircle } from "lucide-react";
 
 type TabKey = "ALL" | "PENDING" | "UNDER_REVIEW" | "APPROVED" | "REJECTED";
 
@@ -24,6 +23,12 @@ export const ProvidersPage: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
     const [providers, setProviders] = useState<RegistrationItem[]>([]);
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+    const [totalRecords, setTotalRecords] = useState(0);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [stats, setStats] = useState<RegistrationStatsResponse["provider"]>({
         total: 0,
         pending: 0,
@@ -37,56 +42,69 @@ export const ProvidersPage: React.FC = () => {
     });
 
     const [activeTab, setActiveTab] = useState<TabKey>("ALL");
-    const [selectedProvider, setSelectedProvider] = useState<RegistrationItem | null>(null);
+    const [selectedProvider, setSelectedProvider] =
+        useState<RegistrationItem | null>(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
     const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
     const [rejectionReason, setRejectionReason] = useState("");
 
-    const isFetchingRef = useRef(false);
+    const requestIdRef = useRef(0);
+
+    useEffect(() => {
+        const timer = window.setTimeout(
+            () => setDebouncedSearch(searchQuery.trim()),
+            300
+        );
+        return () => window.clearTimeout(timer);
+    }, [searchQuery]);
 
     const loadData = useCallback(async () => {
-        if (isFetchingRef.current) return;
-        isFetchingRef.current = true;
+        const requestId = ++requestIdRef.current;
         setIsLoading(true);
+        setLoadError(null);
         try {
             const statusParam =
                 activeTab === "ALL"
                     ? "all"
                     : (activeTab.toLowerCase() as
-                          | "pending"
-                          | "under_review"
-                          | "approved"
-                          | "rejected");
+                          "pending" | "under_review" | "approved" | "rejected");
 
             const [regResult, statsResult] = await Promise.allSettled([
                 fetchRegistrations({
                     role: "provider",
                     status: statusParam,
-                    limit: 100,
+                    search: debouncedSearch || undefined,
+                    page,
+                    limit: pageSize,
                 }),
                 fetchRegistrationStats(),
             ]);
 
             if (regResult.status === "fulfilled") {
-                setProviders(regResult.value.items);
+                if (requestId === requestIdRef.current) {
+                    setProviders(regResult.value.items);
+                    setTotalRecords(regResult.value.pagination.totalCount);
+                }
             } else {
-                showToast(
+                const message =
                     regResult.reason instanceof Error
                         ? regResult.reason.message
-                        : "Failed to load providers from server.",
-                    "error"
-                );
+                        : "Failed to load providers from server.";
+                if (requestId === requestIdRef.current) setLoadError(message);
+                showToast(message, "error");
             }
 
-            if (statsResult.status === "fulfilled" && statsResult.value?.provider) {
+            if (
+                statsResult.status === "fulfilled" &&
+                statsResult.value?.provider
+            ) {
                 setStats(statsResult.value.provider);
             }
         } finally {
-            setIsLoading(false);
-            isFetchingRef.current = false;
+            if (requestId === requestIdRef.current) setIsLoading(false);
         }
-    }, [activeTab]);
+    }, [activeTab, debouncedSearch, page, pageSize]);
 
     useEffect(() => {
         loadData();
@@ -105,7 +123,11 @@ export const ProvidersPage: React.FC = () => {
 
     const tableRows = providers.map((p) => {
         const kycStatus = p.providerProfile?.kycStatus || "not_submitted";
-        const isLive = Boolean(p.providerProfile?.isAvailable && p.approvalStatus === "approved" && kycStatus === "verified");
+        const isLive = Boolean(
+            p.providerProfile?.isAvailable &&
+            p.approvalStatus === "approved" &&
+            kycStatus === "verified"
+        );
 
         return {
             ...p,
@@ -140,7 +162,8 @@ export const ProvidersPage: React.FC = () => {
             const result = await approveRegistration(selectedProvider.id);
             setIsApproveModalOpen(false);
 
-            const kycVerified = selectedProvider.providerProfile?.kycStatus === "verified";
+            const kycVerified =
+                selectedProvider.providerProfile?.kycStatus === "verified";
             const dispatchNote = kycVerified
                 ? " Account is active for live client dispatches."
                 : " Note: Dispatch will remain offline until KYC is verified in the KYC ledger.";
@@ -154,7 +177,9 @@ export const ProvidersPage: React.FC = () => {
             await loadData();
         } catch (error) {
             showToast(
-                error instanceof Error ? error.message : "Failed to approve provider.",
+                error instanceof Error
+                    ? error.message
+                    : "Failed to approve provider.",
                 "error"
             );
         } finally {
@@ -171,24 +196,34 @@ export const ProvidersPage: React.FC = () => {
     const handleConfirmReject = async () => {
         if (!selectedProvider) return;
         if (rejectionReason.trim().length < 5) {
-            showToast("Please provide a rejection reason (minimum 5 characters).", "error");
+            showToast(
+                "Please provide a rejection reason (minimum 5 characters).",
+                "error"
+            );
             return;
         }
 
         setActionLoading(true);
         try {
-            const result = await rejectRegistration(selectedProvider.id, rejectionReason.trim());
+            const result = await rejectRegistration(
+                selectedProvider.id,
+                rejectionReason.trim()
+            );
             setIsRejectModalOpen(false);
             showToast(
                 `Registration rejected for ${selectedProvider.fullName}.${
-                    result.emailSent ? " Rejection update email sent." : " Email queued."
+                    result.emailSent
+                        ? " Rejection update email sent."
+                        : " Email queued."
                 }`,
                 "info"
             );
             await loadData();
         } catch (error) {
             showToast(
-                error instanceof Error ? error.message : "Failed to reject provider.",
+                error instanceof Error
+                    ? error.message
+                    : "Failed to reject provider.",
                 "error"
             );
         } finally {
@@ -204,7 +239,8 @@ export const ProvidersPage: React.FC = () => {
                     Service Provider Directory &amp; Onboarding
                 </h1>
                 <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                    Verified artisans, trade classifications, KYC state, and dispatch authorization
+                    Verified artisans, trade classifications, KYC state, and
+                    dispatch authorization
                 </p>
             </div>
 
@@ -221,14 +257,18 @@ export const ProvidersPage: React.FC = () => {
                 <StatCard
                     title="Pending Approval"
                     value={stats.pending.toLocaleString()}
-                    change={stats.pending > 0 ? "Requires review" : "Queue clear"}
+                    change={
+                        stats.pending > 0 ? "Requires review" : "Queue clear"
+                    }
                     isPositive={stats.pending === 0}
                     icon="Radio"
                     subtext="Awaiting admin check"
                 />
                 <StatCard
                     title="KYC Pending / Review"
-                    value={(stats.kycPending + stats.kycUnderReview).toLocaleString()}
+                    value={(
+                        stats.kycPending + stats.kycUnderReview
+                    ).toLocaleString()}
                     change="Identity dossiers"
                     isPositive={false}
                     icon="ShieldCheck"
@@ -248,16 +288,39 @@ export const ProvidersPage: React.FC = () => {
             <div className="flex items-center gap-2 border-b border-[#E9E5DD] dark:border-[#1E344F] pb-2 overflow-x-auto">
                 {(
                     [
-                        { key: "ALL", label: "All Providers", count: stats.total },
-                        { key: "PENDING", label: "Pending", count: stats.pending },
-                        { key: "UNDER_REVIEW", label: "Under Review", count: stats.under_review },
-                        { key: "APPROVED", label: "Approved", count: stats.approved },
-                        { key: "REJECTED", label: "Rejected", count: stats.rejected },
+                        {
+                            key: "ALL",
+                            label: "All Providers",
+                            count: stats.total,
+                        },
+                        {
+                            key: "PENDING",
+                            label: "Pending",
+                            count: stats.pending,
+                        },
+                        {
+                            key: "UNDER_REVIEW",
+                            label: "Under Review",
+                            count: stats.under_review,
+                        },
+                        {
+                            key: "APPROVED",
+                            label: "Approved",
+                            count: stats.approved,
+                        },
+                        {
+                            key: "REJECTED",
+                            label: "Rejected",
+                            count: stats.rejected,
+                        },
                     ] as const
                 ).map((tab) => (
                     <button
                         key={tab.key}
-                        onClick={() => setActiveTab(tab.key)}
+                        onClick={() => {
+                            setActiveTab(tab.key);
+                            setPage(1);
+                        }}
                         className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
                             activeTab === tab.key
                                 ? "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30]"
@@ -279,50 +342,74 @@ export const ProvidersPage: React.FC = () => {
             </div>
 
             {/* Provider Data Table */}
-            {isLoading ? (
-                <div className="grid h-64 place-items-center rounded-2xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30]">
-                    <div className="flex flex-col items-center gap-3">
-                        <LoaderCircle className="size-8 text-[#C6A56B] animate-spin" />
-                        <span className="text-xs font-semibold tracking-wide text-[#576561] dark:text-[#B3C1BD]">
-                            Loading live provider records…
-                        </span>
-                    </div>
-                </div>
-            ) : (
-                <DataTable
-                    title="Enrolled Service Providers Directory"
-                    subtitle={`Live directory of ${providers.length} provider profiles (${activeTab.toLowerCase()} status)`}
-                    columns={columns}
-                    rows={tableRows}
-                    onInspect={handleInspect}
-                    onExport={() => {
-                        const csv = [
-                            ["Provider ID", "Full Name", "Primary Trade", "Mobile", "Location", "KYC Status", "Approval Status", "Live Dispatch"].join(","),
-                            ...providers.map((p) =>
-                                [
-                                    p.id,
-                                    `"${p.fullName}"`,
-                                    `"${p.providerProfile?.mainCategory || "General"}"`,
-                                    p.mobile,
-                                    `"${p.locationDisplay}"`,
-                                    p.providerProfile?.kycStatus || "not_submitted",
-                                    p.approvalStatus,
-                                    p.providerProfile?.isAvailable ? "ONLINE" : "OFFLINE",
-                                ].join(",")
-                            ),
-                        ].join("\n");
-                        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-                        const link = document.createElement("a");
-                        link.href = URL.createObjectURL(blob);
-                        link.setAttribute("download", `nexora_providers_${activeTab.toLowerCase()}.csv`);
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                        showToast("Exported provider ledger to CSV.", "info");
-                    }}
-                    actionLabel="Review Dossier"
-                />
-            )}
+            <DataTable
+                title="Enrolled Service Providers Directory"
+                subtitle={`Live MongoDB provider directory (${activeTab.toLowerCase()} status)`}
+                columns={columns}
+                rows={tableRows}
+                getRowId={(row) => String(row.rawProvider.id)}
+                loading={isLoading}
+                error={loadError}
+                onRetry={loadData}
+                serverPagination={{
+                    page,
+                    pageSize,
+                    totalRecords,
+                    searchQuery,
+                    onPageChange: setPage,
+                    onPageSizeChange: (size) => {
+                        setPageSize(size);
+                        setPage(1);
+                    },
+                    onSearchChange: (query) => {
+                        setSearchQuery(query);
+                        setPage(1);
+                    },
+                }}
+                onInspect={handleInspect}
+                onExport={() => {
+                    const csv = [
+                        [
+                            "Provider ID",
+                            "Full Name",
+                            "Primary Trade",
+                            "Mobile",
+                            "Location",
+                            "KYC Status",
+                            "Approval Status",
+                            "Live Dispatch",
+                        ].join(","),
+                        ...providers.map((p) =>
+                            [
+                                p.id,
+                                `"${p.fullName}"`,
+                                `"${p.providerProfile?.mainCategory || "General"}"`,
+                                p.mobile,
+                                `"${p.locationDisplay}"`,
+                                p.providerProfile?.kycStatus || "not_submitted",
+                                p.approvalStatus,
+                                p.providerProfile?.isAvailable
+                                    ? "ONLINE"
+                                    : "OFFLINE",
+                            ].join(",")
+                        ),
+                    ].join("\n");
+                    const blob = new Blob([csv], {
+                        type: "text/csv;charset=utf-8;",
+                    });
+                    const link = document.createElement("a");
+                    link.href = URL.createObjectURL(blob);
+                    link.setAttribute(
+                        "download",
+                        `nexora_providers_${activeTab.toLowerCase()}.csv`
+                    );
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    showToast("Exported provider ledger to CSV.", "info");
+                }}
+                actionLabel="Review Dossier"
+            />
 
             {/* Detail Drawer */}
             {selectedProvider && (
@@ -336,23 +423,38 @@ export const ProvidersPage: React.FC = () => {
                         email: selectedProvider.email,
                         mobile: selectedProvider.mobile,
                         role: "provider",
-                        mainTrade: selectedProvider.providerProfile?.mainCategory || "General",
-                        additionalSkills: selectedProvider.providerProfile?.skills?.join(", ") || "None",
-                        yearsExperience: selectedProvider.providerProfile?.yearsExperience
+                        mainTrade:
+                            selectedProvider.providerProfile?.mainCategory ||
+                            "General",
+                        additionalSkills:
+                            selectedProvider.providerProfile?.skills?.join(
+                                ", "
+                            ) || "None",
+                        yearsExperience: selectedProvider.providerProfile
+                            ?.yearsExperience
                             ? `${selectedProvider.providerProfile.yearsExperience} Years`
                             : "Not specified",
-                        serviceArea: selectedProvider.providerProfile?.serviceArea || "Municipal Area",
-                        expectedDailyRate: selectedProvider.providerProfile?.expectedCharges
+                        serviceArea:
+                            selectedProvider.providerProfile?.serviceArea ||
+                            "Municipal Area",
+                        expectedDailyRate: selectedProvider.providerProfile
+                            ?.expectedCharges
                             ? `₹${selectedProvider.providerProfile.expectedCharges}`
                             : "Flexible",
                         location: selectedProvider.locationDisplay,
-                        kycStatus: selectedProvider.providerProfile?.kycStatus || "not_submitted",
-                        identityDocumentType: selectedProvider.providerProfile?.identityDocumentType || "Aadhaar Card",
+                        kycStatus:
+                            selectedProvider.providerProfile?.kycStatus ||
+                            "not_submitted",
+                        identityDocumentType:
+                            selectedProvider.providerProfile
+                                ?.identityDocumentType || "Aadhaar Card",
                         approvalStatus: selectedProvider.approvalStatus,
-                        rejectionReason: selectedProvider.rejectionReason || "None",
+                        rejectionReason:
+                            selectedProvider.rejectionReason || "None",
                         liveDispatchEligibility:
                             selectedProvider.approvalStatus === "approved" &&
-                            selectedProvider.providerProfile?.kycStatus === "verified"
+                            selectedProvider.providerProfile?.kycStatus ===
+                                "verified"
                                 ? "ACTIVE FOR CLIENT BOOKINGS"
                                 : "BLOCKED (PENDING KYC / APPROVAL)",
                     }}
@@ -400,7 +502,9 @@ export const ProvidersPage: React.FC = () => {
                 message={`Please specify an administrative rejection reason. This reason will be safely communicated in the notification email sent to ${selectedProvider?.email}.`}
                 confirmText={actionLoading ? "Rejecting…" : "Confirm Rejection"}
                 confirmType="danger"
-                confirmDisabled={actionLoading || rejectionReason.trim().length < 5}
+                confirmDisabled={
+                    actionLoading || rejectionReason.trim().length < 5
+                }
                 onConfirm={handleConfirmReject}
                 onClose={() => setIsRejectModalOpen(false)}
             >
@@ -416,7 +520,8 @@ export const ProvidersPage: React.FC = () => {
                         className="w-full rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#142232] p-2.5 text-xs text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-none"
                     />
                     <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
-                        Minimum 5 characters. Stored securely and dispatched via operational email.
+                        Minimum 5 characters. Stored securely and dispatched via
+                        operational email.
                     </p>
                 </div>
             </ConfirmationModal>

@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { useNavigate, useOutletContext } from "react-router-dom";
+import { ChangePasswordForm } from "../../features/auth/ChangePasswordForm";
+import { useAccountSignOut } from "../../features/auth/useAccountSignOut";
+import { useOutletContext } from "react-router-dom";
 import {
     Sun,
     Moon,
@@ -23,7 +25,7 @@ interface OutletContextType {
 export const CustomerSettingsPage: React.FC = () => {
     const { profile, showToast } = useOutletContext<OutletContextType>();
     const { theme, setTheme } = useTheme();
-    const navigate = useNavigate();
+    const { signOut, signingOut, signOutError } = useAccountSignOut();
 
     // Notification states
     const [smsUpdates, setSmsUpdates] = useState(true);
@@ -61,8 +63,7 @@ export const CustomerSettingsPage: React.FC = () => {
 
     const handleSignOut = () => {
         if (!window.confirm("Are you sure you want to sign out from NEXORA?")) return;
-        localStorage.removeItem("auth_token");
-        navigate("/login");
+        void signOut();
     };
 
     return (
@@ -352,16 +353,17 @@ export const CustomerSettingsPage: React.FC = () => {
                         <Lock className="w-5 h-5 text-blue-500" />
                         <div>
                             <div className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
-                                Google / OTP Authentication
+                                Email and password
                             </div>
                             <div className="text-[11px] text-[#83918D]">
-                                Secured via 2-Factor OTP
+                                Sign in using your verified email
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
+            <ChangePasswordForm />
             {/* Danger Zone: Cache & Logout */}
             <div className="bg-white dark:bg-[#101F30] border border-rose-200 dark:border-rose-900/40 rounded-2xl p-6 shadow-sm space-y-4">
                 <div>
@@ -386,12 +388,14 @@ export const CustomerSettingsPage: React.FC = () => {
                     <button
                         type="button"
                         onClick={handleSignOut}
+                        disabled={signingOut}
                         className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition shadow-sm"
                     >
                         <LogOut className="w-4 h-4" />
-                        Sign Out of NEXORA
+                        {signingOut ? "Signing out…" : "Sign Out of NEXORA"}
                     </button>
                 </div>
+                {signOutError && <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">{signOutError}</p>}
             </div>
         </div>
     );

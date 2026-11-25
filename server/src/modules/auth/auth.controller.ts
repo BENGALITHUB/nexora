@@ -11,7 +11,6 @@ import { otpService } from "./otp.service.js";
 import { consumeSharedRateLimit } from "./rateLimit.service.js";
 import {
     clearAuthCookies,
-    createAuthSession,
     refreshAuthSession,
     revokeSession,
     verifyCsrf,
@@ -45,8 +44,6 @@ export async function sendOtp(req: Request, res: Response): Promise<void> {
         );
     }
 
-    // Login OTP delivery is intentionally identical for registered and unregistered
-    // addresses. Account eligibility is checked only after inbox ownership is proven.
     const challenge = await otpService.issue(normalizedEmail, purpose);
     res.status(202).json({
         success: true,
@@ -58,80 +55,15 @@ export async function sendOtp(req: Request, res: Response): Promise<void> {
 
 export async function verifyOtp(req: Request, res: Response): Promise<void> {
     const { email, purpose, challengeId, otp } = req.body as Required<OtpBody>;
+    if (purpose !== "registration") {
+        throw new ApiError(400, "OTP_LOGIN_DISABLED", "Sign in using your email and password.");
+    }
     const verified = await otpService.verify(email, challengeId, otp, purpose);
 
-    if (purpose === "registration") {
-        res.status(200).json({
-            success: true,
-            message: "Email verified. Complete registration to continue.",
-            data: { challengeId: verified.challengeId },
-        });
-        return;
-    }
-
-    const user = await UserModel.findOne({ email: verified.normalizedEmail });
-    if (!user || user.role === "admin" || !user.emailVerified) {
-        throw new ApiError(
-            401,
-            "AUTHENTICATION_FAILED",
-            "Sign-in could not be completed with these details."
-        );
-    }
-
-    if (user.status === "suspended") {
-        throw new ApiError(
-            403,
-            "ACCOUNT_SUSPENDED",
-            "This account is not permitted to sign in."
-        );
-    }
-
-    const approvalStatus =
-        user.approvalStatus ||
-        (user.status === "active" ? "approved" : "pending");
-
-    if (approvalStatus === "pending") {
-        throw new ApiError(
-            403,
-            "ACCOUNT_PENDING_APPROVAL",
-            "Your registration is awaiting administrator approval."
-        );
-    }
-
-    if (approvalStatus === "under_review") {
-        throw new ApiError(
-            403,
-            "ACCOUNT_UNDER_REVIEW",
-            "Your application is currently under review."
-        );
-    }
-
-    if (approvalStatus === "rejected" || user.status === "rejected") {
-        const reason = user.rejectionReason
-            ? ` Reason: ${user.rejectionReason}`
-            : "";
-        throw new ApiError(
-            403,
-            "ACCOUNT_REJECTED",
-            `Your registration was not approved.${reason} Please contact NEXORA support.`
-        );
-    }
-
-    if (approvalStatus !== "approved" || user.status !== "active") {
-        throw new ApiError(
-            403,
-            "ACCOUNT_NOT_ELIGIBLE",
-            "Your account is not eligible to sign in at this time."
-        );
-    }
-
-    await createAuthSession(user, req, res);
-    user.lastLoginAt = new Date();
-    await user.save();
     res.status(200).json({
         success: true,
-        message: "Signed in successfully.",
-        data: { user: toSafeUser(user) },
+        message: "Email verified. Complete registration to continue.",
+        data: { challengeId: verified.challengeId },
     });
 }
 

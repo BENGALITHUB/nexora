@@ -1,11 +1,14 @@
 import type { Request, Response } from "express";
 import { UserModel, type UserDocument } from "../users/user.model.js";
 import { AuthSessionModel } from "../auth/authSession.model.js";
+import { clearPasswordLink } from "../auth/passwordLink.service.js";
+import { isEligiblePublicAccount } from "../auth/passwordPolicy.js";
 import { AuditLogModel } from "./audit.model.js";
 import { EmailNotificationModel } from "./emailNotification.model.js";
 import { ApiError } from "../../utils/apiError.js";
 import {
     queueAndDispatchRegistrationEmail,
+    sendAccountActivation,
     sendKycStatusEmail,
 } from "../../services/email/email.service.js";
 import type {
@@ -357,10 +360,11 @@ export async function approveRegistration(
     }
 
     if (existingUser.approvalStatus === "approved") {
+        const sent = await sendAccountActivation(existingUser);
         res.status(200).json({
             success: true,
             message: `Registration for ${existingUser.fullName} is already approved.`,
-            data: { id: existingUser.id, approvalStatus: "approved", emailSent: true },
+            data: { id: existingUser.id, approvalStatus: "approved", emailSent: sent },
         });
         return;
     }
@@ -375,6 +379,7 @@ export async function approveRegistration(
         accountStatus: "active",
         approvedBy: admin.id,
         approvedAt: new Date(),
+        activationEmailPending: true,
         approvalRemarks: remarks || "Approved by administrative desk.",
         $unset: {
             rejectedBy: 1,
@@ -387,11 +392,18 @@ export async function approveRegistration(
         updatePayload["providerProfile.isAvailable"] = kycVerified;
     }
 
-    const updatedUser = (await UserModel.findByIdAndUpdate(
-        id,
+    const updatedUser = await UserModel.findOneAndUpdate(
+        {
+            _id: id,
+            approvalStatus: existingUser.approvalStatus ?? null,
+            ...(isProvider ? { "providerProfile.kycStatus": existingUser.providerProfile?.kycStatus ?? null } : {}),
+        },
         updatePayload,
-        { new: true }
-    )) as UserDocument;
+        { returnDocument: "after" }
+    );
+    if (!updatedUser) {
+        throw new ApiError(409, "REGISTRATION_CHANGED", "The application changed. Refresh and try again.");
+    }
 
     // Audit logging
     await AuditLogModel.create({
@@ -406,14 +418,16 @@ export async function approveRegistration(
     });
 
     // Transactional outbox email dispatch
-    const emailResult = await queueAndDispatchRegistrationEmail({
+    const emailSent = isEligiblePublicAccount(updatedUser)
+        ? await sendAccountActivation(updatedUser)
+        : (await queueAndDispatchRegistrationEmail({
         recipient: updatedUser.email,
         recipientId: updatedUser._id,
         recipientName: updatedUser.fullName,
         decision: "approved",
         role: updatedUser.role as "customer" | "provider",
         kycVerified,
-    });
+    })).sent;
 
     res.status(200).json({
         success: true,
@@ -422,7 +436,63 @@ export async function approveRegistration(
             id: updatedUser.id,
             approvalStatus: updatedUser.approvalStatus,
             emailQueued: true,
-            emailSent: emailResult.sent,
+            emailSent,
+        },
+    });
+}
+
+/**
+ * POST /api/v1/admin/registrations/:id/reissue-credentials
+ * Rotates and reissues temporary login credentials when prior delivery failed
+ * and the user has not yet changed their temporary password.
+ */
+export async function reissueCredentials(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const admin = getAdminUser(req);
+    const id = (req.params as any)?.id;
+
+    const existingUser = await UserModel.findById(id).select("+activationEmailPending");
+    if (!existingUser || existingUser.role === "admin") {
+        throw new ApiError(404, "REGISTRATION_NOT_FOUND", "Registration application not found.");
+    }
+    if (!isEligiblePublicAccount(existingUser)) {
+        throw new ApiError(
+            409,
+            "ACCOUNT_NOT_ELIGIBLE",
+            "Account must be approved and meet all verification requirements before issuing credentials."
+        );
+    }
+
+    // Mark activationEmailPending so sendAccountActivation can rotate if mustChangePassword is true
+    if (existingUser.mustChangePassword) {
+        existingUser.activationEmailPending = true;
+    }
+
+    const emailSent = await sendAccountActivation(existingUser, {
+        rotateIfPending: true,
+    });
+
+    await AuditLogModel.create({
+        adminId: admin.id,
+        adminEmail: admin.email,
+        action: "REISSUE_CREDENTIALS",
+        targetUserId: existingUser._id,
+        targetRole: existingUser.role,
+        details: { emailSent },
+        ip: req.ip || "unknown",
+        userAgent: String(req.get?.("user-agent") || ""),
+    });
+
+    res.status(200).json({
+        success: true,
+        message: emailSent
+            ? `New temporary credentials have been dispatched to ${existingUser.email}.`
+            : "Credential email delivery failed. Please check SMTP configuration and retry.",
+        data: {
+            id: existingUser.id,
+            emailSent,
         },
     });
 }
@@ -467,6 +537,8 @@ export async function rejectRegistration(
             $unset: {
                 approvedBy: 1,
                 approvedAt: 1,
+                activationEmailPending: 1,
+                ...clearPasswordLink,
             },
         },
         { new: true }
@@ -542,6 +614,7 @@ export async function decideProviderKyc(
     };
 
     if (isVerified) {
+        updateFields.activationEmailPending = true;
         updateFields["providerProfile.kycApprovedBy"] = admin.id;
         updateFields["providerProfile.kycApprovedAt"] = new Date();
         // Live dispatch activates only if account approval is also approved!
@@ -557,9 +630,13 @@ export async function decideProviderKyc(
 
     const updatedProvider = await UserModel.findByIdAndUpdate(
         providerId,
-        { $set: updateFields },
+        { $set: updateFields, ...(isVerified ? {} : { $unset: clearPasswordLink }) },
         { new: true }
     );
+
+    if (isVerified && updatedProvider?.approvalStatus === "approved") {
+        await sendAccountActivation(updatedProvider);
+    }
 
     // Audit logging
     await AuditLogModel.create({

@@ -7,10 +7,12 @@ import { ProviderNotificationModel } from "../providers/provider.model.js";
 import { otpService } from "./otp.service.js";
 import { verifyOtp, sendOtp } from "./auth.controller.js";
 import * as rateLimitService from "./rateLimit.service.js";
+import * as emailService from "../../services/email/email.service.js";
 
 describe("Registration Workflows and Mandatory Email Verification", () => {
     beforeEach(() => {
         vi.restoreAllMocks();
+        vi.spyOn(emailService, "queueAccountEmail").mockResolvedValue(undefined);
     });
 
     const validCustomerInput = {
@@ -116,6 +118,11 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
             };
 
             await registerCustomer(req as never, res as never);
+            expect(emailService.queueAccountEmail).toHaveBeenCalledOnce();
+            expect(emailService.queueAccountEmail).toHaveBeenCalledWith(
+                expect.objectContaining({ role: "customer" }),
+                "receipt"
+            );
 
             expect(res.status).toHaveBeenCalledWith(201);
             expect(res.json).toHaveBeenCalledWith(
@@ -276,6 +283,11 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
             };
 
             await registerProvider(req as never, res as never);
+            expect(emailService.queueAccountEmail).toHaveBeenCalledOnce();
+            expect(emailService.queueAccountEmail).toHaveBeenCalledWith(
+                expect.objectContaining({ role: "provider" }),
+                "receipt"
+            );
 
             expect(res.status).toHaveBeenCalledWith(201);
             expect(res.json).toHaveBeenCalledWith(
@@ -376,7 +388,7 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
 
             await expect(verifyOtp(req as never, res as never)).rejects.toMatchObject({
                 statusCode: 400,
-                code: "INVALID_OTP",
+                code: "OTP_LOGIN_DISABLED",
             });
         });
 

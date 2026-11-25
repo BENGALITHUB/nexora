@@ -12,7 +12,6 @@ import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
 import { DetailDrawer } from "../../components/admin/DetailDrawer";
 import { ConfirmationModal } from "../../components/admin/ConfirmationModal";
-import { LoaderCircle } from "lucide-react";
 
 type TabKey = "ALL" | "PENDING" | "UNDER_REVIEW" | "APPROVED" | "REJECTED";
 
@@ -24,6 +23,12 @@ export const CustomersPage: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(false);
     const [customers, setCustomers] = useState<RegistrationItem[]>([]);
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+    const [totalRecords, setTotalRecords] = useState(0);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [stats, setStats] = useState<RegistrationStatsResponse["customer"]>({
         total: 0,
         pending: 0,
@@ -33,56 +38,69 @@ export const CustomersPage: React.FC = () => {
     });
 
     const [activeTab, setActiveTab] = useState<TabKey>("ALL");
-    const [selectedCustomer, setSelectedCustomer] = useState<RegistrationItem | null>(null);
+    const [selectedCustomer, setSelectedCustomer] =
+        useState<RegistrationItem | null>(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
     const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
     const [rejectionReason, setRejectionReason] = useState("");
 
-    const isFetchingRef = useRef(false);
+    const requestIdRef = useRef(0);
+
+    useEffect(() => {
+        const timer = window.setTimeout(
+            () => setDebouncedSearch(searchQuery.trim()),
+            300
+        );
+        return () => window.clearTimeout(timer);
+    }, [searchQuery]);
 
     const loadData = useCallback(async () => {
-        if (isFetchingRef.current) return;
-        isFetchingRef.current = true;
+        const requestId = ++requestIdRef.current;
         setIsLoading(true);
+        setLoadError(null);
         try {
             const statusParam =
                 activeTab === "ALL"
                     ? "all"
                     : (activeTab.toLowerCase() as
-                          | "pending"
-                          | "under_review"
-                          | "approved"
-                          | "rejected");
+                          "pending" | "under_review" | "approved" | "rejected");
 
             const [regResult, statsResult] = await Promise.allSettled([
                 fetchRegistrations({
                     role: "customer",
                     status: statusParam,
-                    limit: 100,
+                    search: debouncedSearch || undefined,
+                    page,
+                    limit: pageSize,
                 }),
                 fetchRegistrationStats(),
             ]);
 
             if (regResult.status === "fulfilled") {
-                setCustomers(regResult.value.items);
+                if (requestId === requestIdRef.current) {
+                    setCustomers(regResult.value.items);
+                    setTotalRecords(regResult.value.pagination.totalCount);
+                }
             } else {
-                showToast(
+                const message =
                     regResult.reason instanceof Error
                         ? regResult.reason.message
-                        : "Failed to load customers from server.",
-                    "error"
-                );
+                        : "Failed to load customers from server.";
+                if (requestId === requestIdRef.current) setLoadError(message);
+                showToast(message, "error");
             }
 
-            if (statsResult.status === "fulfilled" && statsResult.value?.customer) {
+            if (
+                statsResult.status === "fulfilled" &&
+                statsResult.value?.customer
+            ) {
                 setStats(statsResult.value.customer);
             }
         } finally {
-            setIsLoading(false);
-            isFetchingRef.current = false;
+            if (requestId === requestIdRef.current) setIsLoading(false);
         }
-    }, [activeTab]);
+    }, [activeTab, debouncedSearch, page, pageSize]);
 
     useEffect(() => {
         loadData();
@@ -132,14 +150,18 @@ export const CustomersPage: React.FC = () => {
             setIsApproveModalOpen(false);
             showToast(
                 `Registration approved for ${selectedCustomer.fullName}.${
-                    result.emailSent ? " Welcome email delivered." : " Email queued."
+                    result.emailSent
+                        ? " Welcome email delivered."
+                        : " Email queued."
                 }`,
                 "success"
             );
             await loadData();
         } catch (error) {
             showToast(
-                error instanceof Error ? error.message : "Failed to approve customer.",
+                error instanceof Error
+                    ? error.message
+                    : "Failed to approve customer.",
                 "error"
             );
         } finally {
@@ -156,24 +178,34 @@ export const CustomersPage: React.FC = () => {
     const handleConfirmReject = async () => {
         if (!selectedCustomer) return;
         if (rejectionReason.trim().length < 5) {
-            showToast("Please provide a rejection reason (minimum 5 characters).", "error");
+            showToast(
+                "Please provide a rejection reason (minimum 5 characters).",
+                "error"
+            );
             return;
         }
 
         setActionLoading(true);
         try {
-            const result = await rejectRegistration(selectedCustomer.id, rejectionReason.trim());
+            const result = await rejectRegistration(
+                selectedCustomer.id,
+                rejectionReason.trim()
+            );
             setIsRejectModalOpen(false);
             showToast(
                 `Registration rejected for ${selectedCustomer.fullName}.${
-                    result.emailSent ? " Rejection update email sent." : " Email queued."
+                    result.emailSent
+                        ? " Rejection update email sent."
+                        : " Email queued."
                 }`,
                 "info"
             );
             await loadData();
         } catch (error) {
             showToast(
-                error instanceof Error ? error.message : "Failed to reject customer.",
+                error instanceof Error
+                    ? error.message
+                    : "Failed to reject customer.",
                 "error"
             );
         } finally {
@@ -189,7 +221,8 @@ export const CustomersPage: React.FC = () => {
                     Customer Directory &amp; Registration Approval
                 </h1>
                 <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                    Real-time MongoDB customer records, email OTP standing, and administrative decision desk
+                    Real-time MongoDB customer records, email OTP standing, and
+                    administrative decision desk
                 </p>
             </div>
 
@@ -206,7 +239,9 @@ export const CustomersPage: React.FC = () => {
                 <StatCard
                     title="Pending Admin Review"
                     value={stats.pending.toLocaleString()}
-                    change={stats.pending > 0 ? "Requires action" : "Queue clear"}
+                    change={
+                        stats.pending > 0 ? "Requires action" : "Queue clear"
+                    }
                     isPositive={stats.pending === 0}
                     icon="Clock"
                     subtext="Awaiting first approval"
@@ -233,16 +268,39 @@ export const CustomersPage: React.FC = () => {
             <div className="flex items-center gap-2 border-b border-[#E9E5DD] dark:border-[#1E344F] pb-2 overflow-x-auto">
                 {(
                     [
-                        { key: "ALL", label: "All Customers", count: stats.total },
-                        { key: "PENDING", label: "Pending", count: stats.pending },
-                        { key: "UNDER_REVIEW", label: "Under Review", count: stats.under_review },
-                        { key: "APPROVED", label: "Approved", count: stats.approved },
-                        { key: "REJECTED", label: "Rejected", count: stats.rejected },
+                        {
+                            key: "ALL",
+                            label: "All Customers",
+                            count: stats.total,
+                        },
+                        {
+                            key: "PENDING",
+                            label: "Pending",
+                            count: stats.pending,
+                        },
+                        {
+                            key: "UNDER_REVIEW",
+                            label: "Under Review",
+                            count: stats.under_review,
+                        },
+                        {
+                            key: "APPROVED",
+                            label: "Approved",
+                            count: stats.approved,
+                        },
+                        {
+                            key: "REJECTED",
+                            label: "Rejected",
+                            count: stats.rejected,
+                        },
                     ] as const
                 ).map((tab) => (
                     <button
                         key={tab.key}
-                        onClick={() => setActiveTab(tab.key)}
+                        onClick={() => {
+                            setActiveTab(tab.key);
+                            setPage(1);
+                        }}
                         className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
                             activeTab === tab.key
                                 ? "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30]"
@@ -264,41 +322,70 @@ export const CustomersPage: React.FC = () => {
             </div>
 
             {/* Customer Data Table */}
-            {isLoading ? (
-                <div className="grid h-64 place-items-center rounded-2xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30]">
-                    <div className="flex flex-col items-center gap-3">
-                        <LoaderCircle className="size-8 text-[#C6A56B] animate-spin" />
-                        <span className="text-xs font-semibold tracking-wide text-[#576561] dark:text-[#B3C1BD]">
-                            Loading live customer records…
-                        </span>
-                    </div>
-                </div>
-            ) : (
-                <DataTable
-                    title="Customer Registry Ledger"
-                    subtitle={`Displaying ${customers.length} records from MongoDB Atlas (${activeTab.toLowerCase()} status)`}
-                    columns={columns}
-                    rows={tableRows}
-                    onInspect={handleInspect}
-                    onExport={() => {
-                        const csv = [
-                            ["Customer ID", "Full Name", "Email", "Mobile", "Location", "Registered At", "Approval Status"].join(","),
-                            ...customers.map((c) =>
-                                [c.id, `"${c.fullName}"`, c.email, c.mobile, `"${c.locationDisplay}"`, c.registeredAt, c.approvalStatus].join(",")
-                            ),
-                        ].join("\n");
-                        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-                        const link = document.createElement("a");
-                        link.href = URL.createObjectURL(blob);
-                        link.setAttribute("download", `nexora_customers_${activeTab.toLowerCase()}.csv`);
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
-                        showToast("Exported customer ledger to CSV.", "info");
-                    }}
-                    actionLabel="Review Dossier"
-                />
-            )}
+            <DataTable
+                title="Customer Registry Ledger"
+                subtitle={`MongoDB Atlas customer records (${activeTab.toLowerCase()} status)`}
+                columns={columns}
+                rows={tableRows}
+                getRowId={(row) => String(row.rawCustomer.id)}
+                loading={isLoading}
+                error={loadError}
+                onRetry={loadData}
+                serverPagination={{
+                    page,
+                    pageSize,
+                    totalRecords,
+                    searchQuery,
+                    onPageChange: setPage,
+                    onPageSizeChange: (size) => {
+                        setPageSize(size);
+                        setPage(1);
+                    },
+                    onSearchChange: (query) => {
+                        setSearchQuery(query);
+                        setPage(1);
+                    },
+                }}
+                onInspect={handleInspect}
+                onExport={() => {
+                    const csv = [
+                        [
+                            "Customer ID",
+                            "Full Name",
+                            "Email",
+                            "Mobile",
+                            "Location",
+                            "Registered At",
+                            "Approval Status",
+                        ].join(","),
+                        ...customers.map((c) =>
+                            [
+                                c.id,
+                                `"${c.fullName}"`,
+                                c.email,
+                                c.mobile,
+                                `"${c.locationDisplay}"`,
+                                c.registeredAt,
+                                c.approvalStatus,
+                            ].join(",")
+                        ),
+                    ].join("\n");
+                    const blob = new Blob([csv], {
+                        type: "text/csv;charset=utf-8;",
+                    });
+                    const link = document.createElement("a");
+                    link.href = URL.createObjectURL(blob);
+                    link.setAttribute(
+                        "download",
+                        `nexora_customers_${activeTab.toLowerCase()}.csv`
+                    );
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    showToast("Exported customer ledger to CSV.", "info");
+                }}
+                actionLabel="Review Dossier"
+            />
 
             {/* Detail Drawer */}
             {selectedCustomer && (
@@ -313,14 +400,21 @@ export const CustomersPage: React.FC = () => {
                         mobile: selectedCustomer.mobile,
                         role: selectedCustomer.role,
                         location: selectedCustomer.locationDisplay,
-                        registeredDate: new Date(selectedCustomer.registeredAt).toLocaleString("en-IN"),
-                        emailVerificationStatus: selectedCustomer.emailVerified ? "OTP Verified" : "Unverified",
+                        registeredDate: new Date(
+                            selectedCustomer.registeredAt
+                        ).toLocaleString("en-IN"),
+                        emailVerificationStatus: selectedCustomer.emailVerified
+                            ? "OTP Verified"
+                            : "Unverified",
                         accountStatus: selectedCustomer.status,
                         approvalStatus: selectedCustomer.approvalStatus,
-                        rejectionReason: selectedCustomer.rejectionReason || "None",
+                        rejectionReason:
+                            selectedCustomer.rejectionReason || "None",
                         approvedBy: selectedCustomer.approvedBy?.name || "N/A",
                         approvedAt: selectedCustomer.approvedAt
-                            ? new Date(selectedCustomer.approvedAt).toLocaleString("en-IN")
+                            ? new Date(
+                                  selectedCustomer.approvedAt
+                              ).toLocaleString("en-IN")
                             : "N/A",
                     }}
                     type="customer"
@@ -367,7 +461,9 @@ export const CustomersPage: React.FC = () => {
                 message={`Please specify an administrative rejection reason. This reason will be safely communicated in the notification email sent to ${selectedCustomer?.email}.`}
                 confirmText={actionLoading ? "Rejecting…" : "Confirm Rejection"}
                 confirmType="danger"
-                confirmDisabled={actionLoading || rejectionReason.trim().length < 5}
+                confirmDisabled={
+                    actionLoading || rejectionReason.trim().length < 5
+                }
                 onConfirm={handleConfirmReject}
                 onClose={() => setIsRejectModalOpen(false)}
             >
@@ -383,7 +479,8 @@ export const CustomersPage: React.FC = () => {
                         className="w-full rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#142232] p-2.5 text-xs text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-none"
                     />
                     <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
-                        Minimum 5 characters. Must be courteous, professional, and clear.
+                        Minimum 5 characters. Must be courteous, professional,
+                        and clear.
                     </p>
                 </div>
             </ConfirmationModal>

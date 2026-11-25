@@ -1,6 +1,20 @@
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { authenticate } from "../middleware/authenticate.js";
+import { authorize } from "../middleware/authorize.js";
+import {
+    passwordLogin,
+    requestPasswordLink,
+    completePasswordLink,
+    changePassword,
+    passwordWindowMs,
+} from "../modules/auth/password.controller.js";
+import {
+    passwordLoginSchema,
+    passwordRequestSchema,
+    passwordLinkSchema,
+    passwordChangeSchema,
+} from "../modules/auth/passwordPolicy.js";
 import { requireTrustedOrigin } from "../middleware/trustedOrigin.js";
 import { validateBody } from "../middleware/validate.js";
 import { memoryUpload } from "../utils/cloudinary.js";
@@ -28,6 +42,10 @@ import {
 } from "../modules/auth/otp.constants.js";
 
 export const authRouter = express.Router();
+authRouter.use((_req: Request, res: Response, next: NextFunction) => {
+    res.set("Cache-Control", "no-store");
+    next();
+});
 const otpIpLimiter = sharedIpRateLimit(
     "otp-ip",
     OTP_MAX_IP_REQUESTS_PER_WINDOW,
@@ -78,7 +96,48 @@ authRouter.post(
     asyncHandler(registerProvider)
 );
 
-// Session Endpoints
+// Password and session endpoints
+authRouter.post(
+    "/login",
+    requireTrustedOrigin,
+    sharedIpRateLimit("password-login-ip", 60, passwordWindowMs),
+    validateBody(passwordLoginSchema),
+    asyncHandler(passwordLogin)
+);
+authRouter.post(
+    "/forgot-password",
+    requireTrustedOrigin,
+    sharedIpRateLimit("password-request-ip", 20, passwordWindowMs),
+    validateBody(passwordRequestSchema),
+    asyncHandler(requestPasswordLink)
+);
+const passwordLinkLimit = sharedIpRateLimit(
+    "password-link-ip",
+    30,
+    passwordWindowMs
+);
+authRouter.post(
+    "/set-password",
+    requireTrustedOrigin,
+    passwordLinkLimit,
+    validateBody(passwordLinkSchema),
+    asyncHandler(completePasswordLink("setup"))
+);
+authRouter.post(
+    "/reset-password",
+    requireTrustedOrigin,
+    passwordLinkLimit,
+    validateBody(passwordLinkSchema),
+    asyncHandler(completePasswordLink("reset"))
+);
+authRouter.post(
+    "/change-password",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("customer", "provider"),
+    validateBody(passwordChangeSchema),
+    asyncHandler(changePassword)
+);
 authRouter.get("/me", authenticate, asyncHandler(getMe));
 authRouter.post("/refresh", requireTrustedOrigin, asyncHandler(refresh));
 authRouter.post(

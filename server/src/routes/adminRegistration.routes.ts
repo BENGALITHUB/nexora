@@ -11,6 +11,7 @@ import {
     approveRegistration,
     rejectRegistration,
     decideProviderKyc,
+    reissueCredentials,
 } from "../modules/admin/adminRegistration.controller.js";
 import {
     rejectRegistrationSchema,
@@ -56,6 +57,11 @@ adminRegistrationRouter.patch(
     "/:id/reject",
     validateBody(rejectRegistrationSchema),
     asyncHandler(rejectRegistration)
+);
+
+adminRegistrationRouter.post(
+    "/:id/reissue-credentials",
+    asyncHandler(reissueCredentials)
 );
 
 export default adminRegistrationRouter;

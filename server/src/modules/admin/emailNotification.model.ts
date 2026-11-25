@@ -1,8 +1,11 @@
-import { Schema, model } from "mongoose";
+import { Schema, model, type InferSchemaType, type QueryFilter } from "mongoose";
 
 export type EmailNotificationTemplate =
     | "REGISTRATION_APPROVED"
     | "REGISTRATION_REJECTED"
+    | "REGISTRATION_RECEIVED"
+    | "PASSWORD_SETUP"
+    | "PASSWORD_RESET"
     | "KYC_VERIFIED"
     | "KYC_REJECTED";
 
@@ -29,6 +32,9 @@ const emailNotificationSchema = new Schema(
             enum: [
                 "REGISTRATION_APPROVED",
                 "REGISTRATION_REJECTED",
+                "REGISTRATION_RECEIVED",
+                "PASSWORD_SETUP",
+                "PASSWORD_RESET",
                 "KYC_VERIFIED",
                 "KYC_REJECTED",
             ],
@@ -58,6 +64,8 @@ const emailNotificationSchema = new Schema(
     { timestamps: true }
 );
 
+emailNotificationSchema.index({ status: 1, lastAttemptAt: 1 });
+
 export const EmailNotificationModel = model(
     "EmailNotification",
     emailNotificationSchema
@@ -65,3 +73,4 @@ export const EmailNotificationModel = model(
 export type EmailNotificationDocument = InstanceType<
     typeof EmailNotificationModel
 >;
+export type EmailNotificationFilter = QueryFilter<InferSchemaType<typeof emailNotificationSchema>>;

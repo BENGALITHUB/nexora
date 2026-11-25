@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { ChangePasswordForm } from "../../features/auth/ChangePasswordForm";
 import { useOutletContext } from "react-router-dom";
 import {
     Save,
@@ -51,6 +52,7 @@ export const MyProfilePage: React.FC = () => {
     };
 
     return (
+        <div className="max-w-4xl space-y-6">
         <form onSubmit={handleSave} className="space-y-6 max-w-4xl">
             {/* Header */}
             <div>
@@ -227,5 +229,7 @@ export const MyProfilePage: React.FC = () => {
                 </button>
             </div>
         </form>
+            <ChangePasswordForm />
+        </div>
     );
 };

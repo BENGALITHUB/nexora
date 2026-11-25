@@ -13,6 +13,7 @@ import {
 import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
 import {
     sendKycStatusEmail,
+    sendAccountActivation,
     type KycStatusType,
 } from "../../services/email/email.service.js";
 
@@ -206,7 +207,10 @@ export class ProviderService {
         profile.kycReviewedAt = new Date();
 
         if (data.status === "approved") {
-            user.status = "active";
+            if (user.approvalStatus === "approved" && user.accountStatus === "active") {
+                user.status = "active";
+                user.activationEmailPending = true;
+            }
         } else if (data.status === "rejected") {
             user.status = "rejected";
         }
@@ -214,6 +218,9 @@ export class ProviderService {
         await user.save();
 
         // Send Google SMTP Notification
+        if (data.status === "approved" && user.approvalStatus === "approved") {
+            await sendAccountActivation(user);
+        }
         await sendKycStatusEmail(user.email, {
             providerName: user.fullName,
             status: data.status,

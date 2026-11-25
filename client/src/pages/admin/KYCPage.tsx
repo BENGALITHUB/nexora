@@ -19,6 +19,12 @@ export const KYCPage: React.FC = () => {
     }>();
 
     const [applications, setApplications] = useState<RegistrationItem[]>([]);
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+    const [totalRecords, setTotalRecords] = useState(0);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [stats, setStats] = useState({
         total: 0,
         pending: 0,
@@ -32,57 +38,71 @@ export const KYCPage: React.FC = () => {
     });
     const [isLoading, setIsLoading] = useState(false);
     const [activeTab, setActiveTab] = useState<KycTabKey>("ALL");
-    const [selectedApp, setSelectedApp] = useState<RegistrationItem | null>(null);
+    const [selectedApp, setSelectedApp] = useState<RegistrationItem | null>(
+        null
+    );
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
     const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
     const [rejectionReason, setRejectionReason] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const isFetchingRef = useRef(false);
+    const requestIdRef = useRef(0);
+
+    useEffect(() => {
+        const timer = window.setTimeout(
+            () => setDebouncedSearch(searchQuery.trim()),
+            300
+        );
+        return () => window.clearTimeout(timer);
+    }, [searchQuery]);
 
     const loadData = useCallback(async () => {
-        if (isFetchingRef.current) return;
-        isFetchingRef.current = true;
+        const requestId = ++requestIdRef.current;
         setIsLoading(true);
+        setLoadError(null);
         try {
             const kycStatusParam =
                 activeTab === "ALL"
                     ? "all"
                     : (activeTab.toLowerCase() as
-                          | "pending"
-                          | "under_review"
-                          | "verified"
-                          | "rejected");
+                          "pending" | "under_review" | "verified" | "rejected");
 
             const [regResult, statsResult] = await Promise.allSettled([
                 fetchRegistrations({
                     role: "provider",
                     kycStatus: kycStatusParam,
-                    limit: 100,
+                    search: debouncedSearch || undefined,
+                    page,
+                    limit: pageSize,
                 }),
                 fetchRegistrationStats(),
             ]);
 
             if (regResult.status === "fulfilled") {
-                setApplications(regResult.value.items);
+                if (requestId === requestIdRef.current) {
+                    setApplications(regResult.value.items);
+                    setTotalRecords(regResult.value.pagination.totalCount);
+                }
             } else {
-                showToast(
+                const message =
                     regResult.reason instanceof Error
                         ? regResult.reason.message
-                        : "Failed to load KYC applications from server.",
-                    "error"
-                );
+                        : "Failed to load KYC applications from server.";
+                if (requestId === requestIdRef.current) setLoadError(message);
+                showToast(message, "error");
             }
 
-            if (statsResult.status === "fulfilled" && statsResult.value?.provider) {
+            if (
+                statsResult.status === "fulfilled" &&
+                statsResult.value?.provider
+            ) {
                 setStats(statsResult.value.provider);
             }
         } finally {
-            setIsLoading(false);
-            isFetchingRef.current = false;
+            if (requestId === requestIdRef.current) setIsLoading(false);
         }
-    }, [activeTab]);
+    }, [activeTab, debouncedSearch, page, pageSize]);
 
     useEffect(() => {
         loadData();
@@ -115,10 +135,12 @@ export const KYCPage: React.FC = () => {
             docType: p.providerProfile?.identityDocumentType || "Aadhaar Card",
             docNumber: p.providerProfile?.panLast4
                 ? `PAN-***${p.providerProfile.panLast4}`
-                : (p.providerProfile?.identityDocumentType || "Gov ID Uploaded"),
+                : p.providerProfile?.identityDocumentType || "Gov ID Uploaded",
             location: p.locationDisplay || "Cooch Behar Sadar",
             submitted: new Date(
-                p.providerProfile?.kycSubmittedAt || p.registeredAt || p.createdAt
+                p.providerProfile?.kycSubmittedAt ||
+                    p.registeredAt ||
+                    p.createdAt
             ).toLocaleDateString("en-IN", {
                 day: "2-digit",
                 month: "short",
@@ -131,7 +153,10 @@ export const KYCPage: React.FC = () => {
     });
 
     const handleInspect = (row: Record<string, any>) => {
-        const raw = (row._raw as RegistrationItem) || applications.find((a) => a.id === row.id) || null;
+        const raw =
+            (row._raw as RegistrationItem) ||
+            applications.find((a) => a.id === row.id) ||
+            null;
         setSelectedApp(raw);
         setIsDrawerOpen(true);
     };
@@ -154,7 +179,9 @@ export const KYCPage: React.FC = () => {
             await loadData();
         } catch (error) {
             showToast(
-                error instanceof Error ? error.message : "Failed to approve provider KYC.",
+                error instanceof Error
+                    ? error.message
+                    : "Failed to approve provider KYC.",
                 "error"
             );
         } finally {
@@ -165,7 +192,10 @@ export const KYCPage: React.FC = () => {
     const handleConfirmRejectKyc = async () => {
         if (!selectedApp) return;
         if (!rejectionReason.trim() || rejectionReason.trim().length < 5) {
-            showToast("Please provide a rejection reason of at least 5 characters.", "error");
+            showToast(
+                "Please provide a rejection reason of at least 5 characters.",
+                "error"
+            );
             return;
         }
 
@@ -187,7 +217,9 @@ export const KYCPage: React.FC = () => {
             await loadData();
         } catch (error) {
             showToast(
-                error instanceof Error ? error.message : "Failed to reject provider KYC.",
+                error instanceof Error
+                    ? error.message
+                    : "Failed to reject provider KYC.",
                 "error"
             );
         } finally {
@@ -227,16 +259,24 @@ export const KYCPage: React.FC = () => {
             `"${new Date(p.registeredAt || p.createdAt).toISOString()}"`,
         ]);
 
-        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+        const csvContent =
+            "data:text/csv;charset=utf-8," +
+            [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
         const encodedUri = encodeURI(csvContent);
         const link = document.createElement("a");
         link.setAttribute("href", encodedUri);
-        link.setAttribute("download", `nexora_kyc_ledger_${activeTab.toLowerCase()}_${Date.now()}.csv`);
+        link.setAttribute(
+            "download",
+            `nexora_kyc_ledger_${activeTab.toLowerCase()}_${Date.now()}.csv`
+        );
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
 
-        showToast(`Exported ${applications.length} KYC compliance records to CSV.`, "info");
+        showToast(
+            `Exported ${applications.length} KYC compliance records to CSV.`,
+            "info"
+        );
     };
 
     // Prepare drawer formatted data
@@ -246,29 +286,39 @@ export const KYCPage: React.FC = () => {
               providerName: selectedApp.fullName,
               email: selectedApp.email,
               mobile: selectedApp.mobile,
-              category: selectedApp.providerProfile?.mainCategory || "General Services",
-              docType: selectedApp.providerProfile?.identityDocumentType || "Aadhaar Card",
+              category:
+                  selectedApp.providerProfile?.mainCategory ||
+                  "General Services",
+              docType:
+                  selectedApp.providerProfile?.identityDocumentType ||
+                  "Aadhaar Card",
               docNumber: selectedApp.providerProfile?.panLast4
                   ? `PAN-***${selectedApp.providerProfile.panLast4}`
                   : "Verified Government ID",
               location: selectedApp.locationDisplay || "Cooch Behar Sadar",
               submitted: new Date(
-                  selectedApp.providerProfile?.kycSubmittedAt || selectedApp.registeredAt || selectedApp.createdAt
+                  selectedApp.providerProfile?.kycSubmittedAt ||
+                      selectedApp.registeredAt ||
+                      selectedApp.createdAt
               ).toLocaleDateString("en-IN", {
                   day: "2-digit",
                   month: "short",
                   year: "numeric",
               }),
-              status: (selectedApp.providerProfile?.kycStatus || "pending").toUpperCase(),
+              status: (
+                  selectedApp.providerProfile?.kycStatus || "pending"
+              ).toUpperCase(),
               approvalStatus: selectedApp.approvalStatus.toUpperCase(),
               dispatchEligibility:
                   selectedApp.approvalStatus === "approved" &&
                   selectedApp.providerProfile?.kycStatus === "verified"
                       ? "Eligible (Active for Dispatch)"
                       : selectedApp.approvalStatus !== "approved"
-                      ? "Ineligible (Account Pending Approval)"
-                      : "Ineligible (KYC Verification Required)",
-              serviceArea: selectedApp.providerProfile?.serviceArea || "Cooch Behar Sadar",
+                        ? "Ineligible (Account Pending Approval)"
+                        : "Ineligible (KYC Verification Required)",
+              serviceArea:
+                  selectedApp.providerProfile?.serviceArea ||
+                  "Cooch Behar Sadar",
               experienceYears: selectedApp.providerProfile?.yearsExperience
                   ? `${selectedApp.providerProfile.yearsExperience} yrs`
                   : "N/A",
@@ -288,7 +338,8 @@ export const KYCPage: React.FC = () => {
                         Provider KYC &amp; Verification Desk
                     </h1>
                     <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                        Verify Aadhaar cards, government trade wireman licenses, and local identity credentials
+                        Verify Aadhaar cards, government trade wireman licenses,
+                        and local identity credentials
                     </p>
                 </div>
                 <button
@@ -296,7 +347,9 @@ export const KYCPage: React.FC = () => {
                     disabled={isLoading}
                     className="self-start sm:self-auto px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43] shadow-2xs transition-colors flex items-center gap-1.5"
                 >
-                    <span className={`w-2 h-2 rounded-full ${isLoading ? "bg-[#C6A56B] animate-ping" : "bg-[#16A34A]"}`} />
+                    <span
+                        className={`w-2 h-2 rounded-full ${isLoading ? "bg-[#C6A56B] animate-ping" : "bg-[#16A34A]"}`}
+                    />
                     <span>{isLoading ? "Refreshing..." : "Refresh Queue"}</span>
                 </button>
             </div>
@@ -314,7 +367,9 @@ export const KYCPage: React.FC = () => {
                 <StatCard
                     title="Pending Review"
                     value={String(stats.kycPending)}
-                    change={stats.kycPending > 0 ? "Requires review" : "Queue clear"}
+                    change={
+                        stats.kycPending > 0 ? "Requires review" : "Queue clear"
+                    }
                     isPositive={stats.kycPending === 0}
                     icon="ShieldAlert"
                     subtext="Awaiting KYC verification"
@@ -334,7 +389,9 @@ export const KYCPage: React.FC = () => {
                 <StatCard
                     title="Rejected / Resubmit"
                     value={String(stats.kycRejected)}
-                    change={stats.kycRejected > 0 ? "Deficient credentials" : "None"}
+                    change={
+                        stats.kycRejected > 0 ? "Deficient credentials" : "None"
+                    }
                     isPositive={stats.kycRejected === 0}
                     icon="X"
                     subtext="Awaiting re-upload"
@@ -346,15 +403,34 @@ export const KYCPage: React.FC = () => {
                 {(
                     [
                         { key: "ALL", label: "ALL", count: stats.total },
-                        { key: "PENDING", label: "PENDING", count: stats.kycPending },
-                        { key: "UNDER_REVIEW", label: "UNDER REVIEW", count: stats.kycUnderReview },
-                        { key: "VERIFIED", label: "VERIFIED", count: stats.kycVerified },
-                        { key: "REJECTED", label: "REJECTED", count: stats.kycRejected },
+                        {
+                            key: "PENDING",
+                            label: "PENDING",
+                            count: stats.kycPending,
+                        },
+                        {
+                            key: "UNDER_REVIEW",
+                            label: "UNDER REVIEW",
+                            count: stats.kycUnderReview,
+                        },
+                        {
+                            key: "VERIFIED",
+                            label: "VERIFIED",
+                            count: stats.kycVerified,
+                        },
+                        {
+                            key: "REJECTED",
+                            label: "REJECTED",
+                            count: stats.kycRejected,
+                        },
                     ] as const
                 ).map((tab) => (
                     <button
                         key={tab.key}
-                        onClick={() => setActiveTab(tab.key)}
+                        onClick={() => {
+                            setActiveTab(tab.key);
+                            setPage(1);
+                        }}
                         className={`px-4 py-2 rounded-lg text-xs md:text-sm font-medium transition-all shrink-0 ${
                             activeTab === tab.key
                                 ? "bg-[#101F30] dark:bg-[#C6A56B] text-white dark:text-[#101F30] shadow-xs font-semibold"
@@ -375,6 +451,25 @@ export const KYCPage: React.FC = () => {
                 subtitle="Chronological queue of service provider credentials submitted for administrative verification"
                 columns={columns}
                 rows={tableRows}
+                getRowId={(row) => String(row._raw.id)}
+                loading={isLoading}
+                error={loadError}
+                onRetry={loadData}
+                serverPagination={{
+                    page,
+                    pageSize,
+                    totalRecords,
+                    searchQuery,
+                    onPageChange: setPage,
+                    onPageSizeChange: (size) => {
+                        setPageSize(size);
+                        setPage(1);
+                    },
+                    onSearchChange: (query) => {
+                        setSearchQuery(query);
+                        setPage(1);
+                    },
+                }}
                 onInspect={handleInspect}
                 onExport={handleExportLedger}
                 actionLabel="Review Dossier"
@@ -418,7 +513,9 @@ export const KYCPage: React.FC = () => {
                 isOpen={isApproveModalOpen}
                 title={`Verify Provider KYC: ${selectedApp?.fullName}`}
                 message={`Are you sure you want to verify KYC credentials for ${selectedApp?.fullName}? Note that live dispatch eligibility also requires account approval.`}
-                confirmText={isSubmitting ? "Verifying..." : "Confirm KYC Verification"}
+                confirmText={
+                    isSubmitting ? "Verifying..." : "Confirm KYC Verification"
+                }
                 confirmType="primary"
                 confirmDisabled={isSubmitting}
                 onConfirm={handleConfirmApproveKyc}
@@ -430,15 +527,20 @@ export const KYCPage: React.FC = () => {
                 isOpen={isRejectModalOpen}
                 title={`Reject KYC Credentials: ${selectedApp?.fullName}`}
                 message="Specify the reason why these credentials were not approved (e.g., blurry document image, mismatched PAN/Aadhaar name, expired trade license)."
-                confirmText={isSubmitting ? "Rejecting..." : "Confirm KYC Rejection"}
+                confirmText={
+                    isSubmitting ? "Rejecting..." : "Confirm KYC Rejection"
+                }
                 confirmType="danger"
-                confirmDisabled={isSubmitting || rejectionReason.trim().length < 5}
+                confirmDisabled={
+                    isSubmitting || rejectionReason.trim().length < 5
+                }
                 onConfirm={handleConfirmRejectKyc}
                 onClose={() => setIsRejectModalOpen(false)}
             >
                 <div className="mt-3 space-y-1 text-left">
                     <label className="text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1]">
-                        Rejection Reason <span className="text-[#DC2626]">*</span>
+                        Rejection Reason{" "}
+                        <span className="text-[#DC2626]">*</span>
                     </label>
                     <textarea
                         rows={3}
@@ -448,7 +550,8 @@ export const KYCPage: React.FC = () => {
                         className="w-full text-xs p-2.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-[#101F30] dark:text-[#F8F6F1] focus:ring-1 focus:ring-[#C6A56B] focus:border-[#C6A56B] outline-none"
                     />
                     <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
-                        This reason will be recorded in the administrative audit log and communicated to the provider.
+                        This reason will be recorded in the administrative audit
+                        log and communicated to the provider.
                     </p>
                 </div>
             </ConfirmationModal>

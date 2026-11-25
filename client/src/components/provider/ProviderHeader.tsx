@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
     Menu,
     Sun,
@@ -14,6 +14,7 @@ import {
     Flame,
 } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
+import { useAccountSignOut } from "../../features/auth/useAccountSignOut";
 import type { ProviderProfileData, NotificationItem } from "../../features/provider/mockProviderData";
 
 interface ProviderHeaderProps {
@@ -32,7 +33,7 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
     pageTitle = "Dashboard",
 }) => {
     const { theme, toggleTheme } = useTheme();
-    const navigate = useNavigate();
+    const { signOut, signingOut, signOutError } = useAccountSignOut();
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [toggling, setToggling] = useState(false);
 
@@ -212,15 +213,14 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
                                 <div className="pt-1 border-t border-[#E9E5DD] dark:border-[#1E344F]">
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            setUserMenuOpen(false);
-                                            navigate("/login");
-                                        }}
+                                        onClick={signOut}
+                                        disabled={signingOut}
                                         className="w-full flex items-center gap-2 px-4 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-left"
                                     >
                                         <LogOut className="w-3.5 h-3.5" />
-                                        Sign Out Desk
+                                        {signingOut ? "Signing out…" : "Sign Out Desk"}
                                     </button>
+                                    {signOutError && <p role="alert" className="px-4 py-2 text-xs text-rose-600 dark:text-rose-400">{signOutError}</p>}
                                 </div>
                             </div>
                         </>
