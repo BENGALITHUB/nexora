@@ -15,6 +15,10 @@ import {
     sendKycStatusEmail,
     type KycStatusType,
 } from "../../services/email/email.service.js";
+import {
+    generateSecureTemporaryPassword,
+    hashPassword,
+} from "../../utils/passwords.js";
 
 export class ProviderService {
     /**
@@ -195,7 +199,7 @@ export class ProviderService {
         remarks?: string;
         resubmissionInstructions?: string;
     }) {
-        const user = await UserModel.findById(providerId);
+        const user = await UserModel.findById(providerId).select("+passwordHash");
         if (!user || user.role !== "provider") {
             throw new ApiError(404, "PROVIDER_NOT_FOUND", "Provider not found.");
         }
@@ -205,20 +209,34 @@ export class ProviderService {
         profile.kycRemarks = data.remarks || "";
         profile.kycReviewedAt = new Date();
 
+        let temporaryPassword: string | undefined;
+
         if (data.status === "approved") {
             user.status = "active";
+            // Check if provider already has an active password hash
+            if (!user.passwordHash) {
+                temporaryPassword = generateSecureTemporaryPassword();
+                user.passwordHash = await hashPassword(temporaryPassword);
+                (user as any).mustChangePassword = true;
+                (user as any).temporaryPasswordExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+            }
         } else if (data.status === "rejected") {
             user.status = "rejected";
         }
 
         await user.save();
 
-        // Send Google SMTP Notification
+        // Send Google SMTP Notification (including credentials if approved)
         await sendKycStatusEmail(user.email, {
             providerName: user.fullName,
             status: data.status,
             remarks: data.remarks,
             resubmissionInstructions: data.resubmissionInstructions,
+            credentials: {
+                email: user.email,
+                temporaryPassword,
+                expiresDays: 7,
+            },
         });
 
         // Add in-app notification

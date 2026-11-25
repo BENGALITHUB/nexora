@@ -118,6 +118,21 @@ const statusContent: Record<
         description:
             "Please contact NEXORA support when an approved support channel is available.",
     },
+    "invalid-credentials": {
+        title: "Invalid email or password",
+        description:
+            "Please verify your email address and password and try again, or use 'Forgot password?'.",
+    },
+    "provider-not-active": {
+        title: "Provider account under review",
+        description:
+            "Your professional account is currently under administrative KYC review. You will receive an email once approved.",
+    },
+    "temporary-password-expired": {
+        title: "Temporary password expired",
+        description:
+            "Your temporary password has expired. Please use 'Forgot Password' below to generate a new password.",
+    },
     "invalid-otp": {
         title: "The verification code is not valid",
         description:

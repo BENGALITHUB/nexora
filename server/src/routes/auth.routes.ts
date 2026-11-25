@@ -5,15 +5,23 @@ import { requireTrustedOrigin } from "../middleware/trustedOrigin.js";
 import { validateBody } from "../middleware/validate.js";
 import { memoryUpload } from "../utils/cloudinary.js";
 import {
+    changePassword,
+    forgotPassword,
     getMe,
+    loginWithPassword,
     logout,
     refresh,
     resendOtp,
+    resetPassword,
     sendOtp,
     verifyOtp,
 } from "../modules/auth/auth.controller.js";
 import {
+    changePasswordSchema,
+    forgotPasswordSchema,
+    loginSchema,
     resendOtpSchema,
+    resetPasswordSchema,
     sendOtpSchema,
     verifyOtpSchema,
 } from "../modules/auth/auth.validation.js";
@@ -57,6 +65,38 @@ authRouter.post(
     otpIpLimiter,
     validateBody(resendOtpSchema),
     asyncHandler(resendOtp)
+);
+
+// Email & Password Authentication Endpoints
+authRouter.post(
+    "/login",
+    requireTrustedOrigin,
+    otpIpLimiter,
+    validateBody(loginSchema),
+    asyncHandler(loginWithPassword)
+);
+
+authRouter.post(
+    "/change-password",
+    requireTrustedOrigin,
+    authenticate,
+    validateBody(changePasswordSchema),
+    asyncHandler(changePassword)
+);
+
+authRouter.post(
+    "/forgot-password",
+    requireTrustedOrigin,
+    otpIpLimiter,
+    validateBody(forgotPasswordSchema),
+    asyncHandler(forgotPassword)
+);
+
+authRouter.post(
+    "/reset-password",
+    requireTrustedOrigin,
+    validateBody(resetPasswordSchema),
+    asyncHandler(resetPassword)
 );
 
 // Registration Endpoints with Mandatory Verification

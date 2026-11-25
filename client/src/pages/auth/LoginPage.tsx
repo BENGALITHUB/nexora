@@ -2,75 +2,62 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
     ArrowRight,
     CircleAlert,
+    Eye,
+    EyeOff,
     LockKeyhole,
     Mail,
-    Pencil,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { BrandLogo } from "../../components/BrandLogo";
 import {
     AccountTypeSelector,
     AuthLoadingButton,
     AuthStatusPanel,
-    OtpAvailabilityPanel,
-    OtpInput,
 } from "../../features/auth/loginComponents";
 import {
-    emailLoginSchema,
-    maskEmail,
-    otpVerificationSchema,
+    passwordLoginSchema,
     type AuthFailureCode,
-    type EmailLoginValues,
-    type OtpVerificationValues,
+    type PasswordLoginValues,
     type PublicLoginRole,
 } from "../../features/auth/authSchemas";
 import {
     AuthApiError,
-    resendEmailOtp,
-    sendEmailOtp,
-    verifyEmailOtp,
+    loginWithPassword,
 } from "../../features/auth/authApi";
 import { RegistrationLayout } from "../../layouts/RegistrationLayout";
 
-type LoginStage = "email" | "otp";
-
 function failureCode(error: AuthApiError): AuthFailureCode {
     if (error.code === "NETWORK_ERROR") return "network-error";
-    if (error.code === "OTP_EXPIRED") return "expired-otp";
-    if (error.code === "OTP_ATTEMPTS_EXCEEDED") return "too-many-attempts";
-    if (error.code === "OTP_RESEND_LIMIT") return "resend-limit";
     if (error.code === "ACCOUNT_SUSPENDED") return "account-suspended";
-    if (error.code === "AUTHENTICATION_FAILED") return "account-unavailable";
+    if (error.code === "PROVIDER_NOT_ACTIVE") return "provider-not-active";
+    if (error.code === "TEMPORARY_PASSWORD_EXPIRED")
+        return "temporary-password-expired";
+    if (
+        error.code === "AUTHENTICATION_FAILED" ||
+        error.code === "INVALID_CREDENTIALS"
+    ) {
+        return "invalid-credentials";
+    }
     if (error.code === "SESSION_EXPIRED") return "session-expired";
     if (error.status === 503) return "service-unavailable";
-    return "invalid-otp";
+    return "invalid-credentials";
 }
 
 export function LoginPage() {
     const navigate = useNavigate();
     const [role, setRole] = useState<PublicLoginRole>("customer");
-    const [stage, setStage] = useState<LoginStage>("email");
-    const [pendingEmail, setPendingEmail] = useState("");
-    const [challengeId, setChallengeId] = useState("");
-    const [cooldown, setCooldown] = useState(0);
-    const [expiresIn, setExpiresIn] = useState(0);
-    const [isResending, setIsResending] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
     const [authStatus, setAuthStatus] = useState<AuthFailureCode>("idle");
     const [notice, setNotice] = useState(
-        "Customer sign-in selected. Access permissions always come from the verified backend session."
+        "Customer sign-in selected. Sign in with your registered email and password."
     );
 
-    const emailForm = useForm<EmailLoginValues>({
-        resolver: zodResolver(emailLoginSchema),
+    const loginForm = useForm<PasswordLoginValues>({
+        resolver: zodResolver(passwordLoginSchema),
         mode: "onTouched",
-        defaultValues: { email: "" },
-    });
-    const otpForm = useForm<OtpVerificationValues>({
-        resolver: zodResolver(otpVerificationSchema),
-        mode: "onTouched",
-        defaultValues: { otp: "" },
+        defaultValues: { email: "", password: "" },
     });
 
     useEffect(() => {
@@ -81,51 +68,14 @@ export function LoginPage() {
         };
     }, []);
 
-    useEffect(() => {
-        if (stage !== "otp" || (cooldown <= 0 && expiresIn <= 0)) return;
-        const timer = window.setInterval(() => {
-            setCooldown((value) => Math.max(0, value - 1));
-            setExpiresIn((value) => Math.max(0, value - 1));
-        }, 1000);
-        return () => window.clearInterval(timer);
-    }, [stage, cooldown, expiresIn]);
-
-    useEffect(() => {
-        if (stage === "otp" && expiresIn === 0 && challengeId) {
-            setAuthStatus("expired-otp");
-        }
-    }, [expiresIn, stage, challengeId]);
-
-    const requestVerification = async ({ email }: EmailLoginValues) => {
+    const handleLogin = async (values: PasswordLoginValues) => {
         setAuthStatus("idle");
         try {
-            const challenge = await sendEmailOtp(email, "login");
-            setPendingEmail(email);
-            setChallengeId(challenge.challengeId);
-            setCooldown(challenge.resendAvailableInSeconds);
-            setExpiresIn(challenge.expiresInSeconds);
-            setStage("otp");
-            setNotice(
-                "A six-digit code was sent. The backend will determine your role and account eligibility."
-            );
-        } catch (caught) {
-            setAuthStatus(
-                caught instanceof AuthApiError
-                    ? failureCode(caught)
-                    : "network-error"
-            );
-        }
-    };
-
-    const verify = async ({ otp }: OtpVerificationValues) => {
-        setAuthStatus("idle");
-        try {
-            const result = await verifyEmailOtp(
-                pendingEmail,
-                challengeId,
-                otp,
-                "login"
-            );
+            const result = await loginWithPassword({
+                email: values.email,
+                password: values.password,
+                role,
+            });
             const user = result.user;
             if (!user) {
                 throw new AuthApiError(
@@ -134,11 +84,20 @@ export function LoginPage() {
                     401
                 );
             }
+
+            if (user.mustChangePassword) {
+                navigate("/change-password", {
+                    replace: true,
+                    state: { forced: true },
+                });
+                return;
+            }
+
             if (user.role === "provider") {
                 navigate(
                     user.status === "pending"
                         ? "/provider/pending"
-                        : "/provider/dashboard",
+                        : "/provider/overview",
                     { replace: true }
                 );
             } else if (user.role === "customer") {
@@ -153,38 +112,6 @@ export function LoginPage() {
                     : "network-error"
             );
         }
-    };
-
-    const resend = async () => {
-        setIsResending(true);
-        setAuthStatus("idle");
-        try {
-            const challenge = await resendEmailOtp(
-                pendingEmail,
-                challengeId,
-                "login"
-            );
-            setChallengeId(challenge.challengeId);
-            setCooldown(challenge.resendAvailableInSeconds);
-            setExpiresIn(challenge.expiresInSeconds);
-            otpForm.reset();
-        } catch (caught) {
-            setAuthStatus(
-                caught instanceof AuthApiError
-                    ? failureCode(caught)
-                    : "network-error"
-            );
-        } finally {
-            setIsResending(false);
-        }
-    };
-
-    const changeEmail = () => {
-        setStage("email");
-        setChallengeId("");
-        setAuthStatus("idle");
-        otpForm.reset();
-        requestAnimationFrame(() => emailForm.setFocus("email"));
     };
 
     return (
@@ -205,7 +132,8 @@ export function LoginPage() {
                         Welcome back to NEXORA.
                     </h1>
                     <p className="mt-2 text-sm sm:text-base leading-relaxed text-[#576561]">
-                        Access your account with secure, passwordless Email OTP verification.
+                        Sign in to your account with your registered email and
+                        password.
                     </p>
                 </header>
 
@@ -215,11 +143,12 @@ export function LoginPage() {
                         onChange={(nextRole) => {
                             setRole(nextRole);
                             setNotice(
-                                `${nextRole === "customer" ? "Customer" : "Professional"} context selected. Your verified backend role remains authoritative.`
+                                `${nextRole === "customer" ? "Customer" : "Professional"} context selected. Sign in with your registered credentials.`
                             );
                         }}
                     />
                 </div>
+
                 <div
                     className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[#C6A56B]/25 bg-white/70 p-3 sm:p-3.5 text-xs sm:text-sm leading-relaxed text-[#66522E] shadow-2xs backdrop-blur-xs"
                     role="status"
@@ -233,12 +162,12 @@ export function LoginPage() {
                     <span>{notice}</span>
                 </div>
 
-                {stage === "email" ? (
-                    <form
-                        className="registration-step-enter mt-6"
-                        noValidate
-                        onSubmit={emailForm.handleSubmit(requestVerification)}
-                    >
+                <form
+                    className="registration-step-enter mt-6 space-y-4"
+                    noValidate
+                    onSubmit={loginForm.handleSubmit(handleLogin)}
+                >
+                    <div>
                         <label
                             className="mb-2 block text-xs font-bold uppercase tracking-[0.14em] text-[#576561]"
                             htmlFor="login-email"
@@ -252,107 +181,103 @@ export function LoginPage() {
                                 aria-hidden="true"
                             />
                             <input
-                                {...emailForm.register("email")}
+                                {...loginForm.register("email")}
                                 className="min-h-[3.25rem] w-full rounded-xl border border-[#101F30]/15 bg-white pl-11 pr-4 text-sm sm:text-base text-[#101F30] placeholder:text-[#83918D]/70 outline-none transition-all duration-200 hover:border-[#101F30]/30 focus:border-[#C6A56B] focus:ring-4 focus:ring-[#C6A56B]/12 aria-[invalid=true]:border-[#C94A4A]"
                                 id="login-email"
                                 type="email"
                                 autoComplete="email"
                                 placeholder="name@domain.com"
                                 aria-invalid={Boolean(
-                                    emailForm.formState.errors.email
+                                    loginForm.formState.errors.email
                                 )}
                             />
                         </div>
-                        {emailForm.formState.errors.email?.message ? (
+                        {loginForm.formState.errors.email?.message ? (
                             <p
                                 className="mt-2 text-xs sm:text-sm font-semibold text-[#A93636]"
                                 role="alert"
                             >
-                                {emailForm.formState.errors.email.message}
+                                {loginForm.formState.errors.email.message}
                             </p>
                         ) : null}
-                        <AuthStatusPanel status={authStatus} />
-                        <div className="mt-6">
-                            <AuthLoadingButton
-                                isLoading={emailForm.formState.isSubmitting}
-                                loadingLabel="Sending secure code…"
-                                icon={<ArrowRight size={17} />}
+                    </div>
+
+                    <div>
+                        <div className="flex items-center justify-between mb-2">
+                            <label
+                                className="block text-xs font-bold uppercase tracking-[0.14em] text-[#576561]"
+                                htmlFor="login-password"
                             >
-                                Send Verification Code
-                            </AuthLoadingButton>
-                        </div>
-                        <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs leading-5 text-[#83918D]">
-                            <LockKeyhole size={13} className="text-[#9E7F46]" />
-                            Protected by bank-grade encrypted session tokens.
-                        </p>
-                    </form>
-                ) : (
-                    <form
-                        className="registration-step-enter mt-6"
-                        noValidate
-                        onSubmit={otpForm.handleSubmit(verify)}
-                    >
-                        <div className="flex items-start justify-between gap-4 border-b border-[#101F30]/8 pb-4">
-                            <div>
-                                <h2 className="font-['Cormorant_Garamond',Georgia,serif] text-2xl sm:text-3xl font-semibold text-[#101F30]">
-                                    Verify your email
-                                </h2>
-                                <p className="mt-1 text-xs sm:text-sm text-[#697B76]">
-                                    Security code sent to{" "}
-                                    <strong className="text-[#101F30]">
-                                        {maskEmail(pendingEmail)}
-                                    </strong>
-                                </p>
-                            </div>
-                            <button
-                                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#101F30]/15 bg-white px-3 py-1 text-xs font-bold text-[#576561] shadow-2xs transition hover:border-[#C6A56B] hover:text-[#101F30]"
-                                type="button"
-                                onClick={changeEmail}
-                            >
-                                <Pencil size={12} />
-                                <span>Change email</span>
-                            </button>
-                        </div>
-                        <div className="mt-6">
-                            <label className="block text-xs font-bold uppercase tracking-[0.14em] text-[#576561] mb-2 text-center">
-                                Enter Six-Digit Code
+                                Password
                             </label>
-                            <Controller
-                                name="otp"
-                                control={otpForm.control}
-                                render={({ field, fieldState }) => (
-                                    <OtpInput
-                                        value={field.value}
-                                        onChange={field.onChange}
-                                        error={fieldState.error?.message}
-                                        disabled={
-                                            otpForm.formState.isSubmitting
-                                        }
-                                    />
+                            <Link
+                                to="/forgot-password"
+                                className="text-xs font-bold text-[#9E7F46] hover:text-[#7A6133] hover:underline transition-colors"
+                            >
+                                Forgot Password?
+                            </Link>
+                        </div>
+                        <div className="relative">
+                            <LockKeyhole
+                                className="absolute left-4 top-1/2 -translate-y-1/2 text-[#83918D]"
+                                size={18}
+                                aria-hidden="true"
+                            />
+                            <input
+                                {...loginForm.register("password")}
+                                className="min-h-[3.25rem] w-full rounded-xl border border-[#101F30]/15 bg-white pl-11 pr-11 text-sm sm:text-base text-[#101F30] placeholder:text-[#83918D]/70 outline-none transition-all duration-200 hover:border-[#101F30]/30 focus:border-[#C6A56B] focus:ring-4 focus:ring-[#C6A56B]/12 aria-[invalid=true]:border-[#C94A4A]"
+                                id="login-password"
+                                type={showPassword ? "text" : "password"}
+                                autoComplete="current-password"
+                                placeholder="Enter your password"
+                                aria-invalid={Boolean(
+                                    loginForm.formState.errors.password
                                 )}
                             />
-                        </div>
-                        <OtpAvailabilityPanel
-                            secondsRemaining={cooldown}
-                            onResend={resend}
-                            isResending={isResending}
-                        />
-                        <p className="mt-3 text-center text-xs text-[#83918D]">
-                            Code expires in {Math.floor(expiresIn / 60)}:
-                            {String(expiresIn % 60).padStart(2, "0")}.
-                        </p>
-                        <AuthStatusPanel status={authStatus} />
-                        <div className="mt-6">
-                            <AuthLoadingButton
-                                isLoading={otpForm.formState.isSubmitting}
-                                loadingLabel="Verifying code…"
-                                icon={<LockKeyhole size={17} />}
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#83918D] hover:text-[#101F30] transition-colors p-1"
+                                aria-label={
+                                    showPassword
+                                        ? "Hide password"
+                                        : "Show password"
+                                }
                             >
-                                Verify &amp; Sign In
-                            </AuthLoadingButton>
+                                {showPassword ? (
+                                    <EyeOff size={18} />
+                                ) : (
+                                    <Eye size={18} />
+                                )}
+                            </button>
                         </div>
-                    </form>
-                )}
+                        {loginForm.formState.errors.password?.message ? (
+                            <p
+                                className="mt-2 text-xs sm:text-sm font-semibold text-[#A93636]"
+                                role="alert"
+                            >
+                                {loginForm.formState.errors.password.message}
+                            </p>
+                        ) : null}
+                    </div>
+
+                    <AuthStatusPanel status={authStatus} />
+
+                    <div className="pt-2">
+                        <AuthLoadingButton
+                            isLoading={loginForm.formState.isSubmitting}
+                            loadingLabel="Signing in…"
+                            icon={<ArrowRight size={17} />}
+                        >
+                            Sign In
+                        </AuthLoadingButton>
+                    </div>
+
+                    <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs leading-5 text-[#83918D]">
+                        <LockKeyhole size={13} className="text-[#9E7F46]" />
+                        Protected by bank-grade encrypted session tokens.
+                    </p>
+                </form>
 
                 <footer className="mt-9 border-t border-[#101F30]/10 pt-6 text-center">
                     <p className="text-sm text-[#697B76]">

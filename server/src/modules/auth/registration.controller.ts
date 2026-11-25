@@ -24,6 +24,14 @@ import {
     type CustomerRegistrationInput,
     type ProviderRegistrationInput,
 } from "./registration.validation.js";
+import {
+    generateSecureTemporaryPassword,
+    hashPassword,
+} from "../../utils/passwords.js";
+import {
+    sendCustomerRegistrationEmail,
+    sendProviderRegistrationEmail,
+} from "../../services/email/email.service.js";
 
 type FilesMap = Record<string, Express.Multer.File[]>;
 
@@ -148,6 +156,10 @@ export async function registerCustomer(
             files.profilePhoto?.[0],
             CLOUDINARY_FOLDERS.AVATARS
         );
+        const tempPassword = generateSecureTemporaryPassword();
+        const passwordHash = await hashPassword(tempPassword);
+        const tempExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
         const user = await UserModel.create({
             email: normalizedEmail,
             normalizedEmail,
@@ -155,6 +167,9 @@ export async function registerCustomer(
             mobile: normalizedMobile,
             role: "customer",
             status: "active",
+            passwordHash,
+            mustChangePassword: true,
+            temporaryPasswordExpiresAt: tempExpiresAt,
             emailVerified: true,
             emailVerifiedAt: new Date(),
             phoneVerified: false,
@@ -172,6 +187,14 @@ export async function registerCustomer(
                 completedServicesCount: 0,
                 pendingRequestsCount: 0,
             },
+        });
+
+        // Send registration confirmation email with initial temporary password
+        await sendCustomerRegistrationEmail(user.email, {
+            fullName: user.fullName,
+            email: user.email,
+            temporaryPassword: tempPassword,
+            expiresDays: 7,
         });
 
         try {
@@ -296,6 +319,12 @@ export async function registerProvider(
                 kycStatus: "pending",
                 kycSubmittedAt: new Date(),
             },
+        });
+
+        // Send registration confirmation email (Application submitted, under review)
+        await sendProviderRegistrationEmail(user.email, {
+            fullName: user.fullName,
+            email: user.email,
         });
 
         try {

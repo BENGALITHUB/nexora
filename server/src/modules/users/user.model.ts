@@ -43,6 +43,10 @@ const userSchema = new Schema(
             required: true,
         },
         passwordHash: { type: String, select: false },
+        mustChangePassword: { type: Boolean, default: false },
+        temporaryPasswordExpiresAt: { type: Date },
+        resetPasswordTokenHash: { type: String, select: false },
+        resetPasswordExpiresAt: { type: Date },
         emailVerified: { type: Boolean, default: false, required: true },
         phoneVerified: { type: Boolean, default: false, required: true },
         profilePhoto: assetSchema,
@@ -123,5 +127,6 @@ export function toSafeUser(user: UserDocument) {
         emailVerified: Boolean(user.emailVerified),
         emailVerifiedAt: user.emailVerifiedAt,
         phoneVerified: Boolean(user.phoneVerified),
+        mustChangePassword: Boolean((user as any).mustChangePassword),
     };
 }

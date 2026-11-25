@@ -5,6 +5,10 @@ import {
     normalizeIndianMobile,
     otpVerificationSchema,
     toIndianE164,
+    passwordLoginSchema,
+    changePasswordSchema,
+    forgotPasswordSchema,
+    resetPasswordSchema,
 } from "../src/features/auth/authSchemas";
 
 describe("authentication validation", () => {
@@ -40,4 +44,84 @@ describe("authentication validation", () => {
             false
         );
     });
+
+    it("validates email and password login inputs correctly", () => {
+        expect(
+            passwordLoginSchema.safeParse({
+                email: "customer@nexora.in",
+                password: "StrongPassword123!",
+            }).success
+        ).toBe(true);
+
+        expect(
+            passwordLoginSchema.safeParse({
+                email: "invalid-email",
+                password: "StrongPassword123!",
+            }).success
+        ).toBe(false);
+
+        expect(
+            passwordLoginSchema.safeParse({
+                email: "customer@nexora.in",
+                password: "",
+            }).success
+        ).toBe(false);
+    });
+
+    it("validates change password and password matching", () => {
+        expect(
+            changePasswordSchema.safeParse({
+                currentPassword: "OldPassword123!",
+                newPassword: "NewStrongPassword123!",
+                confirmPassword: "NewStrongPassword123!",
+            }).success
+        ).toBe(true);
+
+        // Mismatched confirmation
+        expect(
+            changePasswordSchema.safeParse({
+                currentPassword: "OldPassword123!",
+                newPassword: "NewStrongPassword123!",
+                confirmPassword: "DifferentPassword123!",
+            }).success
+        ).toBe(false);
+
+        // Weak new password (no special char)
+        expect(
+            changePasswordSchema.safeParse({
+                currentPassword: "OldPassword123!",
+                newPassword: "WeakPassword123",
+                confirmPassword: "WeakPassword123",
+            }).success
+        ).toBe(false);
+    });
+
+    it("validates forgot and reset password inputs", () => {
+        expect(
+            forgotPasswordSchema.safeParse({
+                email: "user@example.com",
+            }).success
+        ).toBe(true);
+
+        expect(
+            forgotPasswordSchema.safeParse({
+                email: "not-an-email",
+            }).success
+        ).toBe(false);
+
+        expect(
+            resetPasswordSchema.safeParse({
+                newPassword: "SecurePassword123!",
+                confirmPassword: "SecurePassword123!",
+            }).success
+        ).toBe(true);
+
+        expect(
+            resetPasswordSchema.safeParse({
+                newPassword: "SecurePassword123!",
+                confirmPassword: "MismatchedPassword123!",
+            }).success
+        ).toBe(false);
+    });
 });
+
