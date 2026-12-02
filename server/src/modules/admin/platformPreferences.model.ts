@@ -53,6 +53,9 @@ export interface PlatformPreferences {
         requireSpecialChar: boolean;
         forceChangeOnFirstLogin: boolean;
     };
+    chat?: {
+        readOnlyHoursAfterClosure: number;
+    };
     updatedBy?: Schema.Types.ObjectId;
 }
 
@@ -172,6 +175,9 @@ const platformPreferencesSchema = new Schema<PlatformPreferencesDocument>(
             requireNumber: { type: Boolean, default: true },
             requireSpecialChar: { type: Boolean, default: true },
             forceChangeOnFirstLogin: { type: Boolean, default: true },
+        },
+        chat: {
+            readOnlyHoursAfterClosure: { type: Number, default: 24, min: 0, max: 720 },
         },
         updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
     },

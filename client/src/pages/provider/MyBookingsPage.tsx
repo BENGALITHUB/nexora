@@ -49,6 +49,8 @@ export const MyBookingsPage: React.FC = () => {
     const [enteredOtp, setEnteredOtp] = useState("");
     const [selectedBookingDetails, setSelectedBookingDetails] = useState<ProviderBookingItem | null>(null);
 
+    const requestedBookingId = searchParams.get("id");
+
     const loadBookings = async (filter: string) => {
         try {
             const [data, assignments] = await Promise.all([
@@ -57,13 +59,21 @@ export const MyBookingsPage: React.FC = () => {
             ]);
             setBookings(data);
             setManpowerAssignments(assignments);
+            if (requestedBookingId) {
+                const match = data.find(
+                    (b) => b.bookingId === requestedBookingId || b.id === requestedBookingId
+                );
+                if (match) {
+                    setSelectedBookingDetails(match);
+                }
+            }
         } finally {
         }
     };
 
     useEffect(() => {
         loadBookings(activeTab);
-    }, [activeTab]);
+    }, [activeTab, requestedBookingId]);
 
     const handleTabChange = (tab: string) => {
         setSearchParams({ tab });

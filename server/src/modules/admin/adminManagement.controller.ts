@@ -10,10 +10,7 @@ import {
     AdminAuditLogModel,
     recordAuditLog,
 } from "./adminAuditLog.model.js";
-import {
-    ServiceCategoryModel,
-    ensureSeededCategories,
-} from "./serviceCategory.model.js";
+import { categoryService } from "../categories/category.service.js";
 import { BookingModel } from "../providers/provider.model.js";
 import { uploadAndPersistMedia } from "../media/media.service.js";
 import { CLOUDINARY_FOLDERS } from "../../utils/cloudinary.js";
@@ -416,7 +413,53 @@ const updateCategorySchema = z.object({
     name: z.string().trim().min(2).max(80).optional(),
     startingPrice: z.coerce.number().min(0).max(100000).optional(),
     description: z.string().trim().min(5).max(500).optional(),
-    subcategories: z.array(z.string().trim().min(1)).optional(),
+    icon: z.string().trim().min(1).max(40).optional(),
+    displayOrder: z.coerce.number().int().min(1).optional(),
+});
+
+const subcategoryCreateSchema = z.object({
+    name: z.string().trim().min(2, "Subcategory name must be at least 2 characters").max(100),
+    description: z.string().trim().max(400).optional(),
+    active: z.boolean().optional(),
+});
+
+const subcategoryUpdateSchema = z.object({
+    name: z.string().trim().min(2).max(100).optional(),
+    description: z.string().trim().max(400).optional(),
+    active: z.boolean().optional(),
+});
+
+const serviceCreateSchema = z.object({
+    name: z.string().trim().min(2, "Service name must be at least 2 characters").max(120),
+    description: z.string().trim().min(5, "Service description must be at least 5 characters").max(500),
+    basePrice: z.coerce.number().min(0).max(500000),
+    estimatedDuration: z.string().trim().min(2).max(60).default("45-60 mins"),
+    keywords: z.array(z.string().trim().min(1)).optional(),
+    active: z.boolean().optional(),
+});
+
+const serviceUpdateSchema = z.object({
+    name: z.string().trim().min(2).max(120).optional(),
+    description: z.string().trim().min(5).max(500).optional(),
+    basePrice: z.coerce.number().min(0).max(500000).optional(),
+    estimatedDuration: z.string().trim().min(2).max(60).optional(),
+    keywords: z.array(z.string().trim().min(1)).optional(),
+    active: z.boolean().optional(),
+});
+
+const categoryQuestionsSchema = z.object({
+    questions: z
+        .array(
+            z.object({
+                id: z.string().trim().optional(),
+                prompt: z.string().trim().min(3, "Question prompt must be at least 3 characters").max(200),
+                type: z.enum(["select", "text", "boolean"]),
+                options: z.array(z.string().trim().min(1)).optional(),
+                required: z.boolean().optional(),
+                placeholder: z.string().trim().max(150).optional(),
+            })
+        )
+        .max(20),
 });
 
 export async function getAdminServiceCategories(
@@ -424,10 +467,14 @@ export async function getAdminServiceCategories(
     res: Response
 ): Promise<void> {
     getAuthenticatedAdmin(req);
-    await ensureSeededCategories();
+
+    const search = typeof req.query?.search === "string" ? req.query.search : undefined;
+    const statusRaw = typeof req.query?.status === "string" ? req.query.status : "all";
+    const status =
+        statusRaw === "active" || statusRaw === "inactive" ? statusRaw : "all";
 
     const [categories, providerAgg, bookingAgg] = await Promise.all([
-        ServiceCategoryModel.find().sort({ order: 1, createdAt: 1 }).lean(),
+        categoryService.adminListCategories({ search, status }),
         UserModel.aggregate([
             {
                 $match: {
@@ -476,30 +523,28 @@ export async function getAdminServiceCategories(
             0;
 
         return {
-            id: cat.categoryId,
-            name: cat.name,
-            slug: cat.slug,
-            icon: cat.icon,
-            description: cat.description,
-            startingPrice: cat.startingPrice,
-            subcategories: cat.subcategories || [],
-            servicesCount: (cat.subcategories || []).length,
+            ...cat,
             providersCount,
-            active: Boolean(cat.active),
-            order: cat.order,
+            order: cat.displayOrder,
         };
     });
 
     const activeItems = items.filter((c) => c.active);
     const totalMicroServices = activeItems.reduce(
-        (sum, c) => sum + c.servicesCount,
+        (sum, c) => sum + c.activeServicesCount,
         0
     );
+    const totalServices = items.reduce((sum, c) => sum + c.servicesCount, 0);
+    const totalSubcategories = items.reduce(
+        (sum, c) => sum + c.subcategoriesCount,
+        0
+    );
+    const pricedActiveItems = activeItems.filter((c) => c.startingPrice > 0);
     const minBaseTariff =
-        activeItems.length > 0
-            ? Math.min(...activeItems.map((c) => c.startingPrice))
+        pricedActiveItems.length > 0
+            ? Math.min(...pricedActiveItems.map((c) => c.startingPrice))
             : 0;
-    const minBaseTariffCategories = activeItems
+    const minBaseTariffCategories = pricedActiveItems
         .filter((c) => c.startingPrice === minBaseTariff)
         .map((c) => c.name);
 
@@ -514,6 +559,8 @@ export async function getAdminServiceCategories(
             summary: {
                 activeCategoriesCount: activeItems.length,
                 totalCategoriesCount: items.length,
+                totalSubcategories,
+                totalServices,
                 totalMicroServices,
                 minBaseTariff,
                 minBaseTariffCategories,
@@ -529,7 +576,6 @@ export async function createAdminServiceCategory(
     res: Response
 ): Promise<void> {
     const adminUser = getAuthenticatedAdmin(req);
-    await ensureSeededCategories();
 
     const parsed = createCategorySchema.safeParse(req.body);
     if (!parsed.success) {
@@ -538,38 +584,7 @@ export async function createAdminServiceCategory(
         });
     }
 
-    const { name, startingPrice, description, icon, subcategories } = parsed.data;
-    const slug = name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
-    const categoryId = `cat-${slug}-${Date.now().toString(36)}`;
-
-    const existing = await ServiceCategoryModel.findOne({ slug }).lean();
-    if (existing) {
-        throw new ApiError(
-            409,
-            "CATEGORY_EXISTS",
-            `A trade category matching "${name}" already exists.`
-        );
-    }
-
-    const lastOrder = await ServiceCategoryModel.findOne()
-        .sort({ order: -1 })
-        .select("order")
-        .lean();
-
-    const created = await ServiceCategoryModel.create({
-        categoryId,
-        name,
-        slug,
-        icon: icon || "Zap",
-        description,
-        startingPrice,
-        subcategories: subcategories && subcategories.length > 0 ? subcategories : [name],
-        active: true,
-        order: (lastOrder?.order ?? 0) + 1,
-    });
+    const created = await categoryService.adminCreateCategory(parsed.data);
 
     await recordAuditLog({
         admin: {
@@ -579,8 +594,8 @@ export async function createAdminServiceCategory(
         },
         action: "CREATE_SERVICE_CATEGORY",
         module: "Service Catalogue",
-        recordId: created.categoryId,
-        reason: `Created new trade category "${created.name}" with base tariff ₹${created.startingPrice}`,
+        recordId: created.id,
+        reason: `Created new trade category "${created.name}"`,
         details: { startingPrice: created.startingPrice },
         ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
     });
@@ -589,17 +604,9 @@ export async function createAdminServiceCategory(
         success: true,
         message: `Trade category "${created.name}" created.`,
         data: {
-            id: created.categoryId,
-            name: created.name,
-            slug: created.slug,
-            icon: created.icon,
-            description: created.description,
-            startingPrice: created.startingPrice,
-            subcategories: created.subcategories,
-            servicesCount: created.subcategories.length,
+            ...created,
             providersCount: 0,
-            active: created.active,
-            order: created.order,
+            order: created.displayOrder,
         },
     });
 }
@@ -609,7 +616,6 @@ export async function updateAdminServiceCategory(
     res: Response
 ): Promise<void> {
     const adminUser = getAuthenticatedAdmin(req);
-    await ensureSeededCategories();
 
     const id = String((req.params as any)?.id || "");
     const parsed = updateCategorySchema.safeParse(req.body);
@@ -619,15 +625,7 @@ export async function updateAdminServiceCategory(
         });
     }
 
-    const updated = await ServiceCategoryModel.findOneAndUpdate(
-        { categoryId: id },
-        { $set: parsed.data },
-        { new: true }
-    ).lean();
-
-    if (!updated) {
-        throw new ApiError(404, "CATEGORY_NOT_FOUND", "Service category not found.");
-    }
+    const updated = await categoryService.adminUpdateCategory(id, parsed.data);
 
     await recordAuditLog({
         admin: {
@@ -637,7 +635,7 @@ export async function updateAdminServiceCategory(
         },
         action: "UPDATE_SERVICE_CATEGORY",
         module: "Service Catalogue",
-        recordId: updated.categoryId,
+        recordId: updated.id,
         reason: `Updated trade category "${updated.name}"`,
         details: parsed.data,
         ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
@@ -647,16 +645,173 @@ export async function updateAdminServiceCategory(
         success: true,
         message: `Category "${updated.name}" updated.`,
         data: {
-            id: updated.categoryId,
-            name: updated.name,
-            slug: updated.slug,
-            icon: updated.icon,
-            description: updated.description,
-            startingPrice: updated.startingPrice,
-            subcategories: updated.subcategories,
-            servicesCount: updated.subcategories.length,
-            active: updated.active,
-            order: updated.order,
+            ...updated,
+            order: updated.displayOrder,
         },
+    });
+}
+
+export async function addAdminSubcategory(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const id = String((req.params as any)?.id || "");
+    const parsed = subcategoryCreateSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid subcategory details.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const updated = await categoryService.adminAddSubcategory(id, parsed.data);
+    await recordAuditLog({
+        admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+        action: "CREATE_SERVICE_SUBCATEGORY",
+        module: "Service Catalogue",
+        recordId: updated.id,
+        reason: `Added subcategory "${parsed.data.name}" under "${updated.name}"`,
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(201).json({
+        success: true,
+        message: `Subcategory "${parsed.data.name}" added.`,
+        data: updated,
+    });
+}
+
+export async function updateAdminSubcategory(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const id = String((req.params as any)?.id || "");
+    const subId = String((req.params as any)?.subId || "");
+    const parsed = subcategoryUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid subcategory update.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const updated = await categoryService.adminUpdateSubcategory(id, subId, parsed.data);
+    await recordAuditLog({
+        admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+        action: "UPDATE_SERVICE_SUBCATEGORY",
+        module: "Service Catalogue",
+        recordId: `${updated.id}/${subId}`,
+        reason: `Updated subcategory under "${updated.name}"`,
+        details: parsed.data,
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(200).json({
+        success: true,
+        message: "Subcategory updated.",
+        data: updated,
+    });
+}
+
+export async function addAdminServiceItem(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const id = String((req.params as any)?.id || "");
+    const subId = String((req.params as any)?.subId || "");
+    const parsed = serviceCreateSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid service details.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const updated = await categoryService.adminAddService(id, subId, parsed.data);
+    await recordAuditLog({
+        admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+        action: "CREATE_SERVICE_ITEM",
+        module: "Service Catalogue",
+        recordId: `${updated.id}/${subId}`,
+        reason: `Added service "${parsed.data.name}" under "${updated.name}"`,
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(201).json({
+        success: true,
+        message: `Service "${parsed.data.name}" added.`,
+        data: updated,
+    });
+}
+
+export async function updateAdminServiceItem(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const id = String((req.params as any)?.id || "");
+    const subId = String((req.params as any)?.subId || "");
+    const svcId = String((req.params as any)?.svcId || "");
+    const parsed = serviceUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid service update.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const updated = await categoryService.adminUpdateService(id, subId, svcId, parsed.data);
+    await recordAuditLog({
+        admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+        action: "UPDATE_SERVICE_ITEM",
+        module: "Service Catalogue",
+        recordId: `${updated.id}/${subId}/${svcId}`,
+        reason: `Updated service item under "${updated.name}"`,
+        details: parsed.data,
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(200).json({
+        success: true,
+        message: "Service updated.",
+        data: updated,
+    });
+}
+
+export async function updateAdminCategoryQuestions(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const id = String((req.params as any)?.id || "");
+    const parsed = categoryQuestionsSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid category questions.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const normalized = parsed.data.questions.map((q, idx) => ({
+        id: q.id || `q-${idx + 1}`,
+        prompt: q.prompt,
+        type: q.type,
+        options: q.options,
+        required: q.required,
+        placeholder: q.placeholder,
+    }));
+
+    const updated = await categoryService.adminUpdateCategoryQuestions(id, normalized);
+    await recordAuditLog({
+        admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+        action: "UPDATE_CATEGORY_QUESTIONS",
+        module: "Service Catalogue",
+        recordId: updated.id,
+        reason: `Configured ${normalized.length} intake question(s) for "${updated.name}"`,
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(200).json({
+        success: true,
+        message: `Questions updated for "${updated.name}".`,
+        data: updated,
     });
 }

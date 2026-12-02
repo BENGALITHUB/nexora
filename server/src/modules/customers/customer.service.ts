@@ -15,6 +15,7 @@ import {
     emitChatMessage,
     emitChatRead,
     emitCustomerNotificationRead,
+    emitProviderScheduleUpdated,
 } from "../../socket/chatEmitter.js";
 import { createCustomerNotification } from "./notificationDispatcher.js";
 import {
@@ -29,6 +30,7 @@ import {
     resolveKnownCoordinates,
 } from "../locations/location.service.js";
 import { UserModel } from "../users/user.model.js";
+import { isProviderAvailableForSlot } from "../providers/provider.service.js";
 import {
     ServiceOfferModel,
     BookingModel,
@@ -1077,6 +1079,12 @@ export class CustomerService {
             urgency
         );
 
+        const resolvedCatalogue = await categoryService.validateActiveServiceSelection(
+            String(data.category || ""),
+            data.serviceName ? String(data.serviceName) : undefined,
+            data.subcategory ? String(data.subcategory) : undefined
+        );
+
         // Validate & upload optional photo/video attachments
         const mediaAttachments: Array<{
             publicId: string;
@@ -1133,13 +1141,22 @@ export class CustomerService {
         const expiresAt = new Date(Date.now() + timeoutMs);
 
         const safeCategory = new RegExp(
-            `^${escapeRegex(String(data.category || "").trim())}$`,
+            `^${escapeRegex(String(resolvedCatalogue.categoryName || data.category || "").trim())}$`,
             "i"
         );
         const safeCategoryNorm = new RegExp(
-            `^${escapeRegex(String(data.category || "").replace(/-/g, " ").trim())}$`,
+            `^${escapeRegex(String(resolvedCatalogue.categoryName || data.category || "").replace(/-/g, " ").trim())}$`,
             "i"
         );
+        const safeServiceSkill = data.serviceName
+            ? new RegExp(`^${escapeRegex(String(data.serviceName).trim())}$`, "i")
+            : null;
+        const safeSubSkill = resolvedCatalogue.subcategoryName || data.subcategory
+            ? new RegExp(
+                  `^${escapeRegex(String(resolvedCatalogue.subcategoryName || data.subcategory).trim())}$`,
+                  "i"
+              )
+            : null;
 
         // Reuse existing provider eligibility rules: ACTIVE, APPROVED, KYC VERIFIED & available
         const rawCandidates = await UserModel.find({
@@ -1155,6 +1172,8 @@ export class CustomerService {
                 { "providerProfile.mainCategory": safeCategoryNorm },
                 { "providerProfile.additionalCategories": safeCategory },
                 { "providerProfile.additionalCategories": safeCategoryNorm },
+                ...(safeServiceSkill ? [{ "providerProfile.skills": safeServiceSkill }] : []),
+                ...(safeSubSkill ? [{ "providerProfile.skills": safeSubSkill }] : []),
             ],
         }).limit(50);
 
@@ -1171,7 +1190,16 @@ export class CustomerService {
             ? String(data.preferredProviderId).trim()
             : undefined;
 
-        const evaluated = rawCandidates
+        const scheduleFilteredCandidates = rawCandidates.filter((cand) =>
+            isProviderAvailableForSlot(
+                cand.providerProfile,
+                data.preferredDate,
+                data.preferredTime,
+                urgency
+            )
+        );
+
+        const evaluated = scheduleFilteredCandidates
             .map((cand) => {
                 const pp = (cand.providerProfile || {}) as Record<string, any>;
                 const provCoords = resolveKnownCoordinates({
@@ -1296,9 +1324,12 @@ export class CustomerService {
                 preferredProviderId && Types.ObjectId.isValid(preferredProviderId)
                     ? preferredProviderId
                     : undefined,
-            serviceName: data.serviceName,
-            category: data.category,
-            subcategory: data.subcategory,
+            serviceId: resolvedCatalogue.serviceId,
+            serviceName: resolvedCatalogue.serviceName || data.serviceName,
+            categoryId: resolvedCatalogue.categoryId,
+            category: resolvedCatalogue.categoryName || data.category,
+            subcategoryId: resolvedCatalogue.subcategoryId,
+            subcategory: resolvedCatalogue.subcategoryName || data.subcategory,
             description: data.description,
             address: formattedAddress,
             city: data.city,
@@ -1341,6 +1372,13 @@ export class CustomerService {
         );
 
         if (provider) {
+            emitProviderScheduleUpdated(String(provider._id), {
+                reason: "BOOKING_ASSIGNED",
+                offerId,
+                bookingId: booking.bookingId,
+                scheduledDate: booking.scheduledDate,
+                updatedAt: new Date().toISOString(),
+            });
             await ProviderNotificationModel.create({
                 recipientId: provider._id,
                 type: "OFFER",
@@ -1453,6 +1491,12 @@ export class CustomerService {
                 ? offer.providerId._id
                 : offer.providerId;
         if (assignedProviderId) {
+            emitProviderScheduleUpdated(String(assignedProviderId), {
+                reason: "BOOKING_CANCELLED",
+                offerId: offer.offerId,
+                scheduledDate: offer.requestedDate,
+                updatedAt: new Date().toISOString(),
+            });
             await ProviderNotificationModel.create({
                 recipientId: assignedProviderId,
                 type: "BOOKING",
@@ -1700,6 +1744,12 @@ export class CustomerService {
                 ? (booking.providerId as any)._id
                 : booking.providerId;
         if (assignedProviderId) {
+            emitProviderScheduleUpdated(String(assignedProviderId), {
+                reason: "BOOKING_CANCELLED",
+                bookingId: booking.bookingId,
+                scheduledDate: booking.scheduledDate,
+                updatedAt: new Date().toISOString(),
+            });
             await ProviderNotificationModel.create({
                 recipientId: assignedProviderId,
                 type: "BOOKING",

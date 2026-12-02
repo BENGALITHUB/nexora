@@ -961,3 +961,30 @@ export const INITIAL_SERVICE_CATALOGUE: InitialServiceCategorySeed[] = [
         ],
     },
 ];
+
+for (const category of INITIAL_SERVICE_CATALOGUE) {
+    const hasOther = category.subcategories.some(
+        (sub) => sub.slug === "other" || sub.name.trim().toLowerCase() === "other"
+    );
+    if (!hasOther) {
+        category.subcategories.push({
+            id: `sub-${category.slug}-other`,
+            name: "Other",
+            slug: "other",
+            description: `Custom or miscellaneous ${category.name} requirements not listed above.`,
+            active: true,
+            services: [
+                {
+                    id: `svc-${category.slug}-other-custom`,
+                    name: `Other ${category.name} Inspection & Work`,
+                    slug: `other-${category.slug}-work`,
+                    description: `Custom ${category.name} doorstep inspection and scope assessment.`,
+                    basePrice: category.startingPrice,
+                    estimatedDuration: "45-60 mins",
+                    active: true,
+                    keywords: ["other", "custom", category.name.toLowerCase()],
+                },
+            ],
+        });
+    }
+}

@@ -15,7 +15,11 @@ import {
 } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 import { useAccountSignOut } from "../../features/auth/useAccountSignOut";
-import type { ProviderProfileData, NotificationItem } from "../../features/provider/mockProviderData";
+import {
+    getInitials,
+    type ProviderProfileData,
+    type NotificationItem,
+} from "../../features/provider/providerApi";
 
 interface ProviderHeaderProps {
     profile: ProviderProfileData;
@@ -146,16 +150,21 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
                         className="flex items-center gap-2 p-1 rounded-xl hover:bg-[#E9E5DD]/60 dark:hover:bg-[#182C43] transition-colors focus:outline-none"
                         aria-expanded={userMenuOpen}
                     >
-                        <img
-                            src={profile.profilePhoto || "/provider-avatar.jpg"}
-                            alt={profile.fullName}
-                            className="object-cover w-8 h-8 rounded-lg border border-[#C6A56B]/60 bg-[#182C43]"
-                            onError={(e) => {
-                                (e.target as HTMLElement).style.display = "none";
-                            }}
-                        />
+                        <div className="w-8 h-8 rounded-lg border border-[#C6A56B]/60 bg-[#182C43] overflow-hidden flex items-center justify-center shrink-0">
+                            {profile.profilePhoto ? (
+                                <img
+                                    src={profile.profilePhoto}
+                                    alt={profile.fullName}
+                                    className="object-cover w-full h-full"
+                                />
+                            ) : (
+                                <span className="text-[11px] font-black text-[#C6A56B]">
+                                    {getInitials(profile.fullName)}
+                                </span>
+                            )}
+                        </div>
                         <span className="hidden font-bold text-xs text-[#101F30] dark:text-[#F8F6F1] xl:inline max-w-[110px] truncate">
-                            {profile.fullName.split(" ")[0]}
+                            {(profile.fullName || "Provider").split(" ")[0]}
                         </span>
                     </button>
 
@@ -173,7 +182,9 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
                                         {profile.fullName}
                                     </p>
                                     <p className="text-[11px] text-[#C6A56B] truncate font-medium">
-                                        {profile.providerProfile.mainCategory} • {profile.location.city}
+                                        {[profile.providerProfile.mainCategory, profile.location?.city]
+                                            .filter(Boolean)
+                                            .join(" • ") || "Service Provider"}
                                     </p>
                                     <div className="flex items-center gap-1.5 mt-1.5">
                                         {profile.providerProfile.kycStatus === "verified" ? (

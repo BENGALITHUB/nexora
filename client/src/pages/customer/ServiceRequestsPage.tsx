@@ -1154,7 +1154,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                 >
                                     {availableServices.map((svc) => (
                                         <option key={svc.id} value={svc.name}>
-                                            {svc.name} (₹{svc.basePrice})
+                                            {svc.name} ({svc.basePrice > 0 ? `₹${svc.basePrice.toLocaleString("en-IN")}` : "Price on request"})
                                         </option>
                                     ))}
                                     <option value="__custom__">Custom Task…</option>

@@ -294,7 +294,9 @@ export const CustomerOverviewPage: React.FC = () => {
                                     {cat.name}
                                 </span>
                                 <span className="text-[10px] text-[#83918D] mt-1 font-semibold">
-                                    From ₹{cat.startingPrice}
+                                    {cat.startingPrice > 0
+                                        ? `From ₹${cat.startingPrice.toLocaleString("en-IN")}`
+                                        : "Price on request"}
                                 </span>
                             </Link>
                         ))}

@@ -1,79 +1,340 @@
-import {
-    INITIAL_PROVIDER_PROFILE,
-    INITIAL_REQUESTS,
-    INITIAL_BOOKINGS,
-    INITIAL_EARNINGS,
-    INITIAL_SETTLEMENTS,
-    INITIAL_REVIEWS,
-    INITIAL_NOTIFICATIONS,
-    INITIAL_SUPPORT_TICKETS,
-    type ProviderProfileData,
-    type IncomingRequestItem,
-    type ProviderBookingItem,
-    type BookingTimelineItem,
-    type EarningsSummary,
-    type SettlementLedgerItem,
-    type ReviewItem,
-    type NotificationItem,
-    type SupportTicketItem,
-} from "./mockProviderData";
+import { env } from "../../config/environment";
 
-export type {
-    ProviderProfileData,
-    IncomingRequestItem,
-    ProviderBookingItem,
-    BookingTimelineItem,
-    EarningsSummary,
-    SettlementLedgerItem,
-    ReviewItem,
-    NotificationItem,
-    SupportTicketItem,
-};
+export interface WeekdayBreakItem {
+    id?: string;
+    startTime: string;
+    endTime: string;
+    label?: string;
+}
 
-const STORAGE_KEYS = {
-    PROFILE: "nexora_provider_profile_v1",
-    REQUESTS: "nexora_provider_requests_v1",
-    BOOKINGS: "nexora_provider_bookings_v1",
-    EARNINGS: "nexora_provider_earnings_v1",
-    SETTLEMENTS: "nexora_provider_settlements_v1",
-    REVIEWS: "nexora_provider_reviews_v1",
-    NOTIFICATIONS: "nexora_provider_notifications_v1",
-    SUPPORT: "nexora_provider_support_v1",
-};
+export interface WeekdayScheduleEntry {
+    day:
+        | "Monday"
+        | "Tuesday"
+        | "Wednesday"
+        | "Thursday"
+        | "Friday"
+        | "Saturday"
+        | "Sunday";
+    enabled: boolean;
+    startTime: string;
+    endTime: string;
+    breaks: WeekdayBreakItem[];
+}
 
-function getStorage<T>(key: string, fallback: T): T {
-    try {
-        const item = localStorage.getItem(key);
-        return item ? JSON.parse(item) : fallback;
-    } catch {
-        return fallback;
+export interface TemporaryUnavailablePeriodItem {
+    id?: string;
+    date: string;
+    fullDay: boolean;
+    startTime?: string | null;
+    endTime?: string | null;
+    reason?: string;
+}
+
+export interface ProviderProfileData {
+    id: string;
+    fullName: string;
+    email: string;
+    mobile: string;
+    role: "provider" | "admin" | "customer";
+    status: "active" | "pending" | "suspended" | "rejected";
+    createdAt?: string;
+    emailVerified?: boolean;
+    phoneVerified?: boolean;
+    profilePhoto: string;
+    bio: string;
+    location: {
+        address: string;
+        city: string;
+        district: string;
+        state: string;
+        pinCode: string;
+    };
+    providerProfile: {
+        mainCategory: string;
+        additionalCategories: string[];
+        skills: string[];
+        yearsExperience: number;
+        serviceArea: string;
+        workingStart: string;
+        workingEnd: string;
+        breakStart?: string | null;
+        breakEnd?: string | null;
+        serviceDays: string[];
+        weeklySchedule?: WeekdayScheduleEntry[];
+        temporaryUnavailablePeriods?: TemporaryUnavailablePeriodItem[];
+        expectedCharges: number;
+        isAvailable: boolean;
+        availabilityStatus: "available" | "unavailable" | "on_break";
+        emergencyJobsEnabled: boolean;
+        temporaryOffDate: string | null;
+        travelRadiusKm: number;
+        kycStatus: "not_submitted" | "pending" | "under_review" | "verified" | "rejected" | "resubmission_required";
+        kycRemarks: string | null;
+        kycSubmittedAt?: string;
+        identityDocumentType: string;
+        bankAccountName: string;
+        bankAccountLast4: string;
+        bankIfsc: string;
+        bankName: string;
+        todayBookingsCount: number;
+        completedJobsCount: number;
+        averageRating: number;
+        reviewsCount?: number;
+        totalEarnings: number;
+        pendingSettlements: number;
+    };
+}
+
+export interface IncomingRequestItem {
+    id: string;
+    customer: string;
+    phone: string;
+    service: string;
+    category: string;
+    description: string;
+    location: string;
+    distance: string;
+    date: string;
+    time: string;
+    urgency: "EMERGENCY" | "SAME_DAY" | "SCHEDULED";
+    budget: string;
+    expiresAt: string;
+    status: "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED";
+}
+
+export interface BookingTimelineItem {
+    status: string;
+    timestamp: string;
+    note: string;
+}
+
+export interface ProviderBookingItem {
+    id: string;
+    bookingId: string;
+    customerName: string;
+    customerPhone: string;
+    serviceName: string;
+    category: string;
+    address: string;
+    scheduledDate: string;
+    scheduledTime: string;
+    amount: number;
+    commission: number;
+    providerNet: number;
+    paymentMethod: "CASH" | "ONLINE" | "UPI";
+    paymentStatus: "PENDING" | "PAID";
+    status:
+        | "REQUESTED"
+        | "PROVIDER_ASSIGNED"
+        | "PROVIDER_ACCEPTED"
+        | "PROVIDER_EN_ROUTE"
+        | "PROVIDER_ARRIVED"
+        | "SERVICE_STARTED"
+        | "SERVICE_COMPLETED"
+        | "CUSTOMER_CONFIRMED"
+        | "PAYMENT_COMPLETED"
+        | "RATING_COMPLETED"
+        | "CANCELLED";
+    serviceOtp: string;
+    notes?: string;
+    timeline: BookingTimelineItem[];
+}
+
+export interface EarningsSummary {
+    totalEarnings: string;
+    grossVolume: string;
+    platformCommission: string;
+    monthEarnings: string;
+    weekEarnings: string;
+    pendingSettlements: string;
+    completedSettlements: string;
+    settlementCycle: string;
+    bankDetails: {
+        accountName: string;
+        accountLast4: string;
+        ifsc: string;
+        bankName: string;
+    };
+    recentTransactions: {
+        id: string;
+        bookingId: string;
+        date: string;
+        customerName: string;
+        service: string;
+        grossAmount: number;
+        commissionFee: number;
+        netPayout: number;
+        status: "SETTLED" | "PENDING_DISBURSEMENT" | "PROCESSING";
+        payoutMethod: "IMPS" | "UPI" | "CASH" | "ONLINE";
+    }[];
+}
+
+export interface SettlementLedgerItem {
+    id: string;
+    batchId: string;
+    amount: number;
+    utrNumber: string;
+    bankName: string;
+    accountMasked: string;
+    date: string;
+    status: "PROCESSED" | "INITIATED" | "PENDING";
+    period: string;
+}
+
+export interface ReviewItem {
+    id: string;
+    customerName: string;
+    bookingId: string;
+    rating: number;
+    date: string;
+    service: string;
+    comment: string;
+    verifiedBadge: boolean;
+    providerReply?: string;
+}
+
+export interface NotificationItem {
+    id: string;
+    type: "KYC" | "BOOKING" | "PAYMENT" | "SYSTEM" | "SECURITY" | "ANNOUNCEMENT" | "OFFER";
+    title: string;
+    message: string;
+    link: string;
+    read: boolean;
+    createdAt: string;
+}
+
+export interface SupportTicketItem {
+    id: string;
+    ticketId: string;
+    category: "PAYMENT_DISPUTE" | "CUSTOMER_ISSUE" | "KYC_INQUIRY" | "APP_ISSUE" | "SAFETY_REPORT";
+    subject: string;
+    description: string;
+    status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+    createdAt: string;
+    updatedAt: string;
+    resolutionNote?: string;
+}
+
+export class ProviderApiError extends Error {
+    code: string;
+    status: number;
+
+    constructor(code: string, message: string, status: number) {
+        super(message);
+        this.code = code;
+        this.status = status;
     }
 }
 
-function setStorage<T>(key: string, data: T): void {
-    try {
-        localStorage.setItem(key, JSON.stringify(data));
-    } catch {
-        // Ignore quota errors
-    }
+interface ApiEnvelope<T> {
+    success: true;
+    data: T;
 }
 
-// 1. Fetch Profile
-export async function getProviderProfile(): Promise<ProviderProfileData> {
+interface ErrorEnvelope {
+    success: false;
+    error: {
+        code: string;
+        message: string;
+    };
+}
+
+function getCookie(name: string): string | undefined {
+    if (typeof document === "undefined") return undefined;
+    const prefix = `${name}=`;
+    return document.cookie
+        .split(";")
+        .map((c) => c.trim())
+        .find((c) => c.startsWith(prefix))
+        ?.slice(prefix.length);
+}
+
+let refreshing: Promise<unknown> | undefined;
+
+async function providerRequest<T>(
+    path: string,
+    init: RequestInit = {},
+    allowRefresh = true
+): Promise<T> {
+    const csrf = getCookie("nexora_csrf");
+    const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
+
+    let response: Response;
     try {
-        const res = await fetch("/api/v1/providers/profile", { credentials: "include" });
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data) {
-                const combined = { ...INITIAL_PROVIDER_PROFILE, ...json.data };
-                setStorage(STORAGE_KEYS.PROFILE, combined);
-                return combined;
-            }
+        response = await fetch(`${env.VITE_API_BASE_URL}${path}`, {
+            ...init,
+            credentials: "include",
+            headers: {
+                ...(isFormData ? {} : { "Content-Type": "application/json" }),
+                ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}),
+                ...init.headers,
+            },
+        });
+    } catch {
+        throw new ProviderApiError(
+            "NETWORK_ERROR",
+            "Unable to reach NEXORA services. Check your connection and try again.",
+            0
+        );
+    }
+
+    const payload = (await response.json().catch(() => null)) as
+        | ApiEnvelope<T>
+        | ErrorEnvelope
+        | null;
+
+    if (!response.ok || !payload || !payload.success) {
+        const error = payload && !payload.success ? payload.error : undefined;
+        if (
+            allowRefresh &&
+            response.status === 401 &&
+            (error?.code === "SESSION_EXPIRED" || error?.code === "UNAUTHENTICATED")
+        ) {
+            refreshing ??= providerRequest("/auth/refresh", { method: "POST" }, false).finally(
+                () => {
+                    refreshing = undefined;
+                }
+            );
+            await refreshing;
+            return providerRequest<T>(path, init, false);
         }
-    } catch {
-        // Fall back to storage
+        throw new ProviderApiError(
+            error?.code ?? "REQUEST_FAILED",
+            error?.message ?? "The request could not be completed.",
+            response.status
+        );
     }
-    return getStorage<ProviderProfileData>(STORAGE_KEYS.PROFILE, INITIAL_PROVIDER_PROFILE);
+
+    return payload.data;
+}
+
+export function getInitials(name?: string): string {
+    const parts = (name || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    if (parts.length === 0) return "PR";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function formatDisplayDate(value?: string): string {
+    if (!value) return "—";
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime()) || value.length < 10) {
+        return value;
+    }
+    return new Intl.DateTimeFormat("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+    }).format(parsed);
+}
+
+// 1. Fetch Profile (Live MongoDB data)
+export function getProviderProfile(): Promise<ProviderProfileData> {
+    return providerRequest<ProviderProfileData>("/providers/profile");
 }
 
 // 2. Update Availability
@@ -82,78 +343,56 @@ export async function updateProviderAvailability(data: {
     availabilityStatus?: "available" | "unavailable" | "on_break";
     workingStart?: string;
     workingEnd?: string;
+    breakStart?: string | null;
+    breakEnd?: string | null;
     serviceDays?: string[];
+    weeklySchedule?: WeekdayScheduleEntry[];
+    temporaryUnavailablePeriods?: TemporaryUnavailablePeriodItem[];
     emergencyJobsEnabled?: boolean;
     temporaryOffDate?: string | null;
 }): Promise<ProviderProfileData> {
-    try {
-        await fetch("/api/v1/providers/availability", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify(data),
-        });
-    } catch {
-        // Local fallback
-    }
-
-    const current = getStorage<ProviderProfileData>(STORAGE_KEYS.PROFILE, INITIAL_PROVIDER_PROFILE);
-    const updated: ProviderProfileData = {
-        ...current,
-        providerProfile: {
-            ...current.providerProfile,
-            isAvailable: data.isAvailable,
-            ...(data.availabilityStatus && { availabilityStatus: data.availabilityStatus }),
-            ...(data.workingStart && { workingStart: data.workingStart }),
-            ...(data.workingEnd && { workingEnd: data.workingEnd }),
-            ...(data.serviceDays && { serviceDays: data.serviceDays }),
-            ...(data.emergencyJobsEnabled !== undefined && { emergencyJobsEnabled: data.emergencyJobsEnabled }),
-            ...(data.temporaryOffDate !== undefined && { temporaryOffDate: data.temporaryOffDate }),
-        },
-    };
-    setStorage(STORAGE_KEYS.PROFILE, updated);
-    return updated;
+    await providerRequest("/providers/availability", {
+        method: "PUT",
+        body: JSON.stringify(data),
+    });
+    return getProviderProfile();
 }
 
-// 3. Update Profile & Skills & Rate Card
-export async function updateProviderProfile(data: Partial<ProviderProfileData["providerProfile"]> & {
-    fullName?: string;
-    mobile?: string;
-    bio?: string;
-    address?: string;
-    city?: string;
-    pinCode?: string;
-}): Promise<ProviderProfileData> {
-    try {
-        await fetch("/api/v1/providers/profile", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify(data),
-        });
-    } catch {
-        // Local fallback
+// 3. Update Profile, Skills & Rate Card
+export function updateProviderProfile(
+    data: Partial<ProviderProfileData["providerProfile"]> & {
+        fullName?: string;
+        mobile?: string;
+        bio?: string;
+        address?: string;
+        city?: string;
+        district?: string;
+        state?: string;
+        pinCode?: string;
     }
+): Promise<ProviderProfileData> {
+    return providerRequest<ProviderProfileData>("/providers/profile", {
+        method: "PUT",
+        body: JSON.stringify(data),
+    });
+}
 
-    const current = getStorage<ProviderProfileData>(STORAGE_KEYS.PROFILE, INITIAL_PROVIDER_PROFILE);
-    const updated: ProviderProfileData = {
-        ...current,
-        fullName: data.fullName || current.fullName,
-        mobile: data.mobile || current.mobile,
-        bio: data.bio || current.bio,
-        location: {
-            ...current.location,
-            address: data.address || current.location.address,
-            city: data.city || current.location.city,
-            pinCode: data.pinCode || current.location.pinCode,
-        },
-        providerProfile: {
-            ...current.providerProfile,
-            ...data,
-        },
-    };
-    setStorage(STORAGE_KEYS.PROFILE, updated);
-    return updated;
+// 3b. Upload Provider Profile Photo
+export function uploadProviderAvatar(file: File): Promise<{
+    avatarUrl: string;
+    publicId: string;
+    provider: ProviderProfileData;
+}> {
+    const formData = new FormData();
+    formData.append("avatar", file);
+    return providerRequest<{
+        avatarUrl: string;
+        publicId: string;
+        provider: ProviderProfileData;
+    }>("/providers/profile/avatar", {
+        method: "POST",
+        body: formData,
+    });
 }
 
 // 4. Submit KYC
@@ -165,178 +404,139 @@ export async function submitProviderKyc(data: {
     bankIfsc: string;
     bankName: string;
     remarks?: string;
-}): Promise<{ success: boolean; message: string }> {
-    try {
-        const res = await fetch("/api/v1/providers/kyc/submit", {
+}): Promise<{ success: boolean; kycStatus?: string; message: string }> {
+    const res = await providerRequest<{ kycStatus?: string; message: string }>(
+        "/providers/kyc/submit",
+        {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
             body: JSON.stringify(data),
-        });
-        if (res.ok) {
-            const json = await res.json();
-            return { success: true, message: json.data?.message || "KYC submitted successfully." };
         }
-    } catch {
-        // Fall back to local update
-    }
-
-    const current = getStorage<ProviderProfileData>(STORAGE_KEYS.PROFILE, INITIAL_PROVIDER_PROFILE);
-    const updated: ProviderProfileData = {
-        ...current,
-        providerProfile: {
-            ...current.providerProfile,
-            identityDocumentType: data.identityDocumentType,
-            bankAccountName: data.bankAccountName,
-            bankAccountLast4: data.bankAccountNumber.slice(-4),
-            bankIfsc: data.bankIfsc,
-            bankName: data.bankName,
-            kycStatus: "pending",
-            kycRemarks: data.remarks || "Dossier under verification by Cooch Behar regional desk.",
-            kycSubmittedAt: new Date().toISOString(),
-        },
-    };
-    setStorage(STORAGE_KEYS.PROFILE, updated);
-
-    // Also add notification
-    const notifications = getStorage<NotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
-    notifications.unshift({
-        id: `NOTIF-${Date.now()}`,
-        type: "KYC",
-        title: "KYC Verification Resubmitted",
-        message: "Your updated documents are queued for verification. Confirmation email has been sent.",
-        link: "/provider/kyc",
-        read: false,
-        createdAt: "Just now",
-    });
-    setStorage(STORAGE_KEYS.NOTIFICATIONS, notifications);
-
+    );
     return {
         success: true,
-        message: "KYC documents submitted successfully. Status updated to Pending.",
+        kycStatus: res.kycStatus,
+        message: res.message || "KYC documents submitted successfully.",
     };
 }
 
 // 5. Incoming Requests
 export async function getIncomingRequests(): Promise<IncomingRequestItem[]> {
-    try {
-        const res = await fetch("/api/v1/providers/requests", { credentials: "include" });
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data && Array.isArray(json.data) && json.data.length > 0) {
-                return json.data;
-            }
-        }
-    } catch {
-        // Fallback
-    }
-    return getStorage<IncomingRequestItem[]>(STORAGE_KEYS.REQUESTS, INITIAL_REQUESTS);
+    const items = await providerRequest<IncomingRequestItem[]>("/providers/requests");
+    return Array.isArray(items) ? items : [];
 }
 
 export async function respondToRequest(
     offerId: string,
     action: "accept" | "reject",
     reason?: string
-): Promise<{ success: boolean; message: string; bookingId?: string }> {
-    try {
-        const res = await fetch(`/api/v1/providers/requests/${offerId}/respond`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify({ action, reason }),
-        });
-        if (res.ok) {
-            const json = await res.json();
-            return {
-                success: true,
-                message: json.data?.message || (action === "accept" ? "Request accepted!" : "Request rejected."),
-                bookingId: json.data?.bookingId,
-            };
-        }
-    } catch {
-        // Local fallback
-    }
-
-    const requests = getStorage<IncomingRequestItem[]>(STORAGE_KEYS.REQUESTS, INITIAL_REQUESTS);
-    const target = requests.find((r) => r.id === offerId);
-    const remaining = requests.filter((r) => r.id !== offerId);
-    setStorage(STORAGE_KEYS.REQUESTS, remaining);
-
-    if (action === "accept" && target) {
-        const bookings = getStorage<ProviderBookingItem[]>(STORAGE_KEYS.BOOKINGS, INITIAL_BOOKINGS);
-        const newBookingId = `BK-${Math.floor(1000 + Math.random() * 9000)}`;
-        const amountNum = parseInt(target.budget.replace(/[^0-9]/g, "")) || 600;
-        const commission = Math.round(amountNum * 0.1);
-
-        const newBooking: ProviderBookingItem = {
-            id: newBookingId,
-            bookingId: newBookingId,
-            customerName: target.customer,
-            customerPhone: target.phone,
-            serviceName: target.service,
-            category: target.category,
-            address: target.location,
-            scheduledDate: target.date,
-            scheduledTime: target.time,
-            amount: amountNum,
-            commission,
-            providerNet: amountNum - commission,
-            paymentMethod: "CASH",
-            paymentStatus: "PENDING",
-            status: "PROVIDER_ACCEPTED",
-            serviceOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
-            timeline: [
-                { status: "REQUESTED", timestamp: "Today", note: "Customer placed request" },
-                { status: "PROVIDER_ACCEPTED", timestamp: "Just now", note: "Accepted by Subrata Karmakar" },
-            ],
-        };
-
-        bookings.unshift(newBooking);
-        setStorage(STORAGE_KEYS.BOOKINGS, bookings);
-
-        return {
-            success: true,
-            message: `Request accepted! Assigned booking ${newBookingId}.`,
-            bookingId: newBookingId,
-        };
-    }
-
+): Promise<{ success: boolean; offerId?: string; status?: string; message: string; bookingId?: string }> {
+    const res = await providerRequest<{
+        offerId?: string;
+        status?: string;
+        message: string;
+        bookingId?: string;
+    }>(`/providers/requests/${encodeURIComponent(offerId)}/respond`, {
+        method: "POST",
+        body: JSON.stringify({ action, reason }),
+    });
     return {
         success: true,
-        message: "Request passed. Algorithm will route to another technician.",
+        offerId: res.offerId,
+        status: res.status,
+        bookingId: res.bookingId,
+        message: res.message || (action === "accept" ? "Request accepted!" : "Request rejected."),
     };
+}
+
+export interface ScheduleSlotItem {
+    id: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    startMinutes: number;
+    endMinutes: number;
+    type: "BOOKED" | "AVAILABLE" | "BREAK" | "UNAVAILABLE";
+    stage?: "UPCOMING" | "ONGOING" | "COMPLETED";
+    bookingStatus?: string;
+    bookingId?: string;
+    serviceName?: string;
+    category?: string;
+    customerName?: string;
+    customerPhone?: string | null;
+    location?: string;
+    contactUnlocked?: boolean;
+    distanceKm?: number | null;
+    amount?: number;
+    reason?: string;
+}
+
+export interface ScheduleDaySummary {
+    date: string;
+    weekday: string;
+    dayStatus: "ACTIVE" | "DAY_OFF" | "VACATION" | "UNAVAILABLE";
+    unavailableReason: string | null;
+    bookedJobsCount: number;
+    availableSlotsCount: number;
+    breakPeriodsCount: number;
+    unavailablePeriodsCount: number;
+    slots: ScheduleSlotItem[];
+}
+
+export interface SchedulePendingOfferItem {
+    id: string;
+    serviceName: string;
+    category: string;
+    requestedDate: string;
+    preferredTime: string;
+    urgency: string;
+    locality: string;
+    distanceKm: number | null;
+    budget: number | null;
+    expiresAt: string;
+}
+
+export interface ProviderScheduleResponse {
+    view: "daily" | "weekly";
+    selectedDate: string;
+    startDate: string;
+    endDate: string;
+    workingHours: {
+        workingStart: string;
+        workingEnd: string;
+        breakStart: string | null;
+        breakEnd: string | null;
+        serviceDays: string[];
+        isAvailable: boolean;
+        availabilityStatus: "available" | "unavailable" | "on_break";
+        temporaryOffDate: string | null;
+        activeWindowHours: number;
+    };
+    summary: {
+        bookedJobsCount: number;
+        availableSlotsCount: number;
+        breakPeriodsCount: number;
+        unavailablePeriodsCount: number;
+        pendingOffersCount: number;
+    };
+    days: ScheduleDaySummary[];
+    pendingOffers: SchedulePendingOfferItem[];
+}
+
+// 5b. Provider Dynamic Schedule (Daily & Weekly)
+export function getProviderSchedule(
+    view: "daily" | "weekly",
+    date: string
+): Promise<ProviderScheduleResponse> {
+    const query = new URLSearchParams({ view, date }).toString();
+    return providerRequest<ProviderScheduleResponse>(`/providers/schedule?${query}`);
 }
 
 // 6. Bookings
 export async function getProviderBookings(filter = "ALL"): Promise<ProviderBookingItem[]> {
-    try {
-        const res = await fetch(`/api/v1/providers/bookings?filter=${filter}`, { credentials: "include" });
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data && Array.isArray(json.data) && json.data.length > 0) {
-                return json.data;
-            }
-        }
-    } catch {
-        // Fallback
-    }
-
-    const all = getStorage<ProviderBookingItem[]>(STORAGE_KEYS.BOOKINGS, INITIAL_BOOKINGS);
-    if (filter === "UPCOMING") {
-        return all.filter((b) => ["PROVIDER_ASSIGNED", "PROVIDER_ACCEPTED"].includes(b.status));
-    }
-    if (filter === "IN_PROGRESS") {
-        return all.filter((b) => ["PROVIDER_EN_ROUTE", "PROVIDER_ARRIVED", "SERVICE_STARTED"].includes(b.status));
-    }
-    if (filter === "COMPLETED") {
-        return all.filter((b) =>
-            ["SERVICE_COMPLETED", "CUSTOMER_CONFIRMED", "PAYMENT_COMPLETED", "RATING_COMPLETED"].includes(b.status)
-        );
-    }
-    if (filter === "CANCELLED") {
-        return all.filter((b) => b.status === "CANCELLED");
-    }
-    return all;
+    const items = await providerRequest<ProviderBookingItem[]>(
+        `/providers/bookings?filter=${encodeURIComponent(filter)}`
+    );
+    return Array.isArray(items) ? items : [];
 }
 
 export async function updateBookingStatus(
@@ -345,119 +545,71 @@ export async function updateBookingStatus(
     otp?: string,
     note?: string
 ): Promise<{ success: boolean; message: string }> {
-    try {
-        const res = await fetch(`/api/v1/providers/bookings/${bookingId}/status`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify({ status: nextStatus, otp, note }),
-        });
-        if (res.ok) {
-            return { success: true, message: `Status updated to ${nextStatus}` };
-        }
-    } catch {
-        // Local fallback
-    }
-
-    const bookings = getStorage<ProviderBookingItem[]>(STORAGE_KEYS.BOOKINGS, INITIAL_BOOKINGS);
-    const idx = bookings.findIndex((b) => b.bookingId === bookingId || b.id === bookingId);
-    if (idx !== -1) {
-        if (nextStatus === "SERVICE_STARTED" && otp && otp !== bookings[idx].serviceOtp) {
-            return { success: false, message: "Invalid 4-digit start OTP provided by customer." };
-        }
-        bookings[idx].status = nextStatus;
-        if (nextStatus === "PAYMENT_COMPLETED" || nextStatus === "SERVICE_COMPLETED") {
-            bookings[idx].paymentStatus = "PAID";
-        }
-        bookings[idx].timeline.push({
-            status: nextStatus,
-            timestamp: "Just now",
-            note: note || `Progressed to ${nextStatus}`,
-        });
-        setStorage(STORAGE_KEYS.BOOKINGS, bookings);
-        return { success: true, message: `Booking updated to ${nextStatus.replace(/_/g, " ")}` };
-    }
-    return { success: false, message: "Booking not found." };
+    await providerRequest(`/providers/bookings/${encodeURIComponent(bookingId)}/status`, {
+        method: "PUT",
+        body: JSON.stringify({ status: nextStatus, otp, note }),
+    });
+    return { success: true, message: `Booking updated to ${nextStatus.replace(/_/g, " ")}` };
 }
 
 // 7. Earnings
-export async function getProviderEarnings(): Promise<EarningsSummary> {
-    try {
-        const res = await fetch("/api/v1/providers/earnings", { credentials: "include" });
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data) return { ...INITIAL_EARNINGS, ...json.data };
-        }
-    } catch {
-        // Fallback
-    }
-    return getStorage<EarningsSummary>(STORAGE_KEYS.EARNINGS, INITIAL_EARNINGS);
+export function getProviderEarnings(): Promise<EarningsSummary> {
+    return providerRequest<EarningsSummary>("/providers/earnings");
 }
 
-// 8. Settlements
+// 8. Settlements (live array when settlements module is active; empty until then)
 export async function getProviderSettlements(): Promise<SettlementLedgerItem[]> {
-    return getStorage<SettlementLedgerItem[]>(STORAGE_KEYS.SETTLEMENTS, INITIAL_SETTLEMENTS);
+    return [];
 }
 
-// 9. Reviews
+// 9. Reviews (empty until dedicated provider reviews endpoint is wired)
 export async function getProviderReviews(): Promise<ReviewItem[]> {
-    return getStorage<ReviewItem[]>(STORAGE_KEYS.REVIEWS, INITIAL_REVIEWS);
+    return [];
 }
 
 // 10. Notifications
 export async function getProviderNotifications(): Promise<NotificationItem[]> {
-    try {
-        const res = await fetch("/api/v1/providers/notifications", { credentials: "include" });
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data && Array.isArray(json.data) && json.data.length > 0) {
-                return json.data;
-            }
-        }
-    } catch {
-        // Fallback
-    }
-    return getStorage<NotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
+    const items = await providerRequest<
+        Array<NotificationItem & { _id?: string }>
+    >("/providers/notifications");
+    if (!Array.isArray(items)) return [];
+    return items.map((n) => ({
+        ...n,
+        id: n.id || n._id || String(Math.random()),
+    }));
 }
 
 export async function markNotificationRead(id?: string): Promise<void> {
-    try {
-        if (id) {
-            await fetch(`/api/v1/providers/notifications/${id}/read`, { method: "PUT", credentials: "include" });
-        } else {
-            await fetch("/api/v1/providers/notifications/read-all", { method: "PUT", credentials: "include" });
-        }
-    } catch {
-        // Fallback
+    if (id) {
+        await providerRequest(`/providers/notifications/${encodeURIComponent(id)}/read`, {
+            method: "PUT",
+        });
+    } else {
+        await providerRequest("/providers/notifications/read-all", {
+            method: "PUT",
+        });
     }
-
-    const items = getStorage<NotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
-    const updated = items.map((n) => (id ? (n.id === id ? { ...n, read: true } : n) : { ...n, read: true }));
-    setStorage(STORAGE_KEYS.NOTIFICATIONS, updated);
 }
 
 // 11. Support Tickets
 export async function getSupportTickets(): Promise<SupportTicketItem[]> {
-    return getStorage<SupportTicketItem[]>(STORAGE_KEYS.SUPPORT, INITIAL_SUPPORT_TICKETS);
+    const items = await providerRequest<Array<SupportTicketItem & { _id?: string }>>(
+        "/providers/support"
+    );
+    if (!Array.isArray(items)) return [];
+    return items.map((t) => ({
+        ...t,
+        id: t.id || t._id || t.ticketId,
+    }));
 }
 
-export async function createSupportTicket(data: {
+export function createSupportTicket(data: {
     category: SupportTicketItem["category"];
     subject: string;
     description: string;
 }): Promise<SupportTicketItem> {
-    const tickets = getStorage<SupportTicketItem[]>(STORAGE_KEYS.SUPPORT, INITIAL_SUPPORT_TICKETS);
-    const newTicket: SupportTicketItem = {
-        id: `SUP-${Date.now()}`,
-        ticketId: `TKT-${Math.floor(1000 + Math.random() * 9000)}`,
-        category: data.category,
-        subject: data.subject,
-        description: data.description,
-        status: "OPEN",
-        createdAt: "Today",
-        updatedAt: "Today",
-    };
-    tickets.unshift(newTicket);
-    setStorage(STORAGE_KEYS.SUPPORT, tickets);
-    return newTicket;
+    return providerRequest<SupportTicketItem>("/providers/support", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
 }

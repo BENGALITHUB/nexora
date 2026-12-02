@@ -8,7 +8,8 @@ export type EmailNotificationTemplate =
     | "PASSWORD_RESET"
     | "KYC_VERIFIED"
     | "KYC_REJECTED"
-    | "MANPOWER_UPDATE";
+    | "MANPOWER_UPDATE"
+    | "CUSTOMER_EVENT";
 
 export type EmailDeliveryStatus = "pending" | "sent" | "failed";
 
@@ -39,6 +40,7 @@ const emailNotificationSchema = new Schema(
                 "KYC_VERIFIED",
                 "KYC_REJECTED",
                 "MANPOWER_UPDATE",
+                "CUSTOMER_EVENT",
             ],
             required: true,
         },

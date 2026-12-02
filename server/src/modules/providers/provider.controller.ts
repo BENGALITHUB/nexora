@@ -42,6 +42,20 @@ export class ProviderController {
         }
     }
 
+    async uploadAvatar(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const file = (req as Request & { file?: Express.Multer.File }).file;
+            if (!file) {
+                throw new ApiError(400, "MISSING_FILE", "Please provide an avatar image file.");
+            }
+            const data = await providerService.uploadProviderAvatar(userId, file);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     async submitKyc(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);
@@ -78,6 +92,18 @@ export class ProviderController {
             const offerId = (req.params as any)?.offerId;
             const { action, reason } = req.body;
             const data = await providerService.respondToRequest(userId, offerId, action, reason);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getSchedule(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const view = typeof req.query?.view === "string" ? req.query.view : undefined;
+            const date = typeof req.query?.date === "string" ? req.query.date : undefined;
+            const data = await providerService.getSchedule(userId, { view, date });
             res.status(200).json({ success: true, data });
         } catch (error) {
             next(error);

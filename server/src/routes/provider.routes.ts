@@ -2,6 +2,8 @@ import express from "express";
 import { providerController } from "../modules/providers/provider.controller.js";
 import { authenticate } from "../middleware/authenticate.js";
 import { authorize } from "../middleware/authorize.js";
+import { requireTrustedOrigin } from "../middleware/trustedOrigin.js";
+import { memoryUpload } from "../middleware/upload.js";
 import { validateBody } from "../middleware/validate.js";
 import {
     updateAvailabilitySchema,
@@ -27,6 +29,7 @@ providerRouter.get(
 
 providerRouter.put(
     "/availability",
+    requireTrustedOrigin,
     authorize("provider"),
     validateBody(updateAvailabilitySchema),
     providerController.updateAvailability.bind(providerController)
@@ -34,9 +37,26 @@ providerRouter.put(
 
 providerRouter.put(
     "/profile",
+    requireTrustedOrigin,
     authorize("provider"),
     validateBody(updateProfileSchema),
     providerController.updateProfile.bind(providerController)
+);
+
+providerRouter.patch(
+    "/profile",
+    requireTrustedOrigin,
+    authorize("provider"),
+    validateBody(updateProfileSchema),
+    providerController.updateProfile.bind(providerController)
+);
+
+providerRouter.post(
+    "/profile/avatar",
+    requireTrustedOrigin,
+    authorize("provider"),
+    memoryUpload.single("avatar"),
+    providerController.uploadAvatar.bind(providerController)
 );
 
 // KYC Verification
@@ -67,6 +87,13 @@ providerRouter.post(
     authorize("provider"),
     validateBody(respondRequestSchema),
     providerController.respondToRequest.bind(providerController)
+);
+
+// Schedule (Daily / Weekly dynamic intervals)
+providerRouter.get(
+    "/schedule",
+    authorize("provider"),
+    providerController.getSchedule.bind(providerController)
 );
 
 // Bookings & Lifecycle

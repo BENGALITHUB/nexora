@@ -33,6 +33,7 @@ export const IncomingRequestsPage: React.FC = () => {
     const [manpowerOffers, setManpowerOffers] = useState<ManpowerOfferRecord[]>([]);
     const [decliningId, setDecliningId] = useState<string | null>(null);
     const [declineReason, setDeclineReason] = useState("");
+    const [actionError, setActionError] = useState<string | null>(null);
 
     const loadRequests = async () => {
         try {
@@ -54,32 +55,53 @@ export const IncomingRequestsPage: React.FC = () => {
     const isOnline = profile.providerProfile.isAvailable;
 
     const handleAccept = async (offerId: string) => {
+        setActionError(null);
         if (!isKycVerified) {
             showToast("Cannot accept customer jobs: Your KYC verification is pending review.");
             return;
         }
 
-        const res = await respondToRequest(offerId, "accept");
-        if (res.success) {
+        try {
+            const res = await respondToRequest(offerId, "accept");
             showToast(res.message);
             await refreshData();
             await loadRequests();
-        } else {
-            showToast(res.message);
+        } catch (err) {
+            const msg =
+                err instanceof Error ? err.message : "Could not accept service offer.";
+            setActionError(msg);
+            showToast(msg);
         }
     };
 
     const handleDeclineConfirm = async () => {
         if (!decliningId) return;
-        const res = await respondToRequest(decliningId, "reject", declineReason);
-        showToast(res.message);
-        setDecliningId(null);
-        setDeclineReason("");
-        await loadRequests();
+        setActionError(null);
+        try {
+            const res = await respondToRequest(decliningId, "reject", declineReason);
+            showToast(res.message);
+            setDecliningId(null);
+            setDeclineReason("");
+            await refreshData();
+            await loadRequests();
+        } catch (err) {
+            const msg =
+                err instanceof Error ? err.message : "Could not decline service offer.";
+            setActionError(msg);
+            showToast(msg);
+        }
     };
 
     return (
         <div className="space-y-6">
+            {actionError && (
+                <div
+                    role="alert"
+                    className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-semibold text-rose-700 dark:text-rose-300"
+                >
+                    {actionError}
+                </div>
+            )}
             {/* Page Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>

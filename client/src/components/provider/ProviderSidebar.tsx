@@ -20,7 +20,7 @@ import {
     X,
     ExternalLink,
 } from "lucide-react";
-import type { ProviderProfileData } from "../../features/provider/mockProviderData";
+import { getInitials, type ProviderProfileData } from "../../features/provider/providerApi";
 
 interface ProviderSidebarProps {
     profile: ProviderProfileData;
@@ -179,14 +179,19 @@ export const ProviderSidebar: React.FC<ProviderSidebarProps> = ({
                 {(!collapsed || mobileOpen) ? (
                     <div className="p-3 mx-3 mt-3 rounded-xl bg-[#0A1420]/60 border border-[#1E344F] flex items-center gap-3">
                         <div className="relative shrink-0">
-                            <img
-                                src={profile.profilePhoto || "/provider-avatar.jpg"}
-                                alt={profile.fullName}
-                                className="object-cover w-11 h-11 rounded-lg border border-[#C6A56B]/40 bg-[#182C43]"
-                                onError={(e) => {
-                                    (e.target as HTMLElement).style.display = "none";
-                                }}
-                            />
+                            <div className="w-11 h-11 rounded-lg border border-[#C6A56B]/40 bg-[#182C43] overflow-hidden flex items-center justify-center">
+                                {profile.profilePhoto ? (
+                                    <img
+                                        src={profile.profilePhoto}
+                                        alt={profile.fullName}
+                                        className="object-cover w-full h-full"
+                                    />
+                                ) : (
+                                    <span className="text-xs font-black text-[#C6A56B]">
+                                        {getInitials(profile.fullName)}
+                                    </span>
+                                )}
+                            </div>
                             <span
                                 className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#101F30] ${
                                     isAvailable ? "bg-emerald-500 animate-pulse" : "bg-slate-500"
@@ -204,14 +209,16 @@ export const ProviderSidebar: React.FC<ProviderSidebarProps> = ({
                                 )}
                             </div>
                             <p className="text-[11px] text-[#C6A56B] truncate font-medium">
-                                {profile.providerProfile.mainCategory}
+                                {profile.providerProfile.mainCategory || "Trade not set"}
                             </p>
                             <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-[10px] text-[#83918D]">
-                                    {profile.providerProfile.serviceArea.split(" ")[0]}
+                                <span className="text-[10px] text-[#83918D] truncate">
+                                    {profile.location?.city || profile.providerProfile.serviceArea || "Area not set"}
                                 </span>
-                                <span className="text-[10px] text-amber-400 font-bold">
-                                    ★ {profile.providerProfile.averageRating}
+                                <span className="text-[10px] text-amber-400 font-bold shrink-0">
+                                    {(profile.providerProfile.averageRating ?? 0) > 0
+                                        ? `★ ${profile.providerProfile.averageRating.toFixed(1)}`
+                                        : "New"}
                                 </span>
                             </div>
                         </div>
@@ -219,11 +226,19 @@ export const ProviderSidebar: React.FC<ProviderSidebarProps> = ({
                 ) : (
                     <div className="flex justify-center mt-3">
                         <div className="relative">
-                            <img
-                                src={profile.profilePhoto || "/provider-avatar.jpg"}
-                                alt={profile.fullName}
-                                className="object-cover w-9 h-9 rounded-lg border border-[#C6A56B]/40 bg-[#182C43]"
-                            />
+                            <div className="w-9 h-9 rounded-lg border border-[#C6A56B]/40 bg-[#182C43] overflow-hidden flex items-center justify-center">
+                                {profile.profilePhoto ? (
+                                    <img
+                                        src={profile.profilePhoto}
+                                        alt={profile.fullName}
+                                        className="object-cover w-full h-full"
+                                    />
+                                ) : (
+                                    <span className="text-[10px] font-black text-[#C6A56B]">
+                                        {getInitials(profile.fullName)}
+                                    </span>
+                                )}
+                            </div>
                             <span
                                 className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border border-[#101F30] ${
                                     isAvailable ? "bg-emerald-500" : "bg-slate-500"
@@ -307,7 +322,11 @@ export const ProviderSidebar: React.FC<ProviderSidebarProps> = ({
                                     <ExternalLink className="w-3.5 h-3.5 text-[#C6A56B]" />
                                     Customer View
                                 </span>
-                                <span className="text-[10px] text-[#83918D]/70">Dinhata Hub</span>
+                                <span className="text-[10px] text-[#83918D]/70 truncate max-w-[110px]">
+                                    {profile.location?.city
+                                        ? `${profile.location.city} Hub`
+                                        : "Provider Hub"}
+                                </span>
                             </a>
                         </div>
                     ) : (

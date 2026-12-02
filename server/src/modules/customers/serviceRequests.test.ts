@@ -360,6 +360,13 @@ describe("Batch 4: Service Request Lifecycle, Past Schedule Validation, Booking 
             providerProfile: { kycStatus: "verified" },
         } as never);
         vi.spyOn(ServiceOfferModel, "findOne").mockResolvedValue(pendingOffer as never);
+        vi.spyOn(ServiceOfferModel, "findOneAndUpdate").mockResolvedValue({
+            ...pendingOffer,
+            status: "ACCEPTED",
+        } as never);
+        vi.spyOn(BookingModel, "find").mockReturnValue({
+            select: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }),
+        } as never);
         vi.spyOn(BookingModel, "findOne").mockResolvedValue(existingReqBooking as never);
         const createSpy = vi.spyOn(BookingModel, "create");
 

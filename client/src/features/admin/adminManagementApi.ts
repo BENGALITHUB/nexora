@@ -183,6 +183,35 @@ export function getAdminAuditLogs(limit = 100): Promise<
     >(`/admin/audit-logs?limit=${limit}`);
 }
 
+export interface AdminServiceItem {
+    id: string;
+    name: string;
+    slug: string;
+    description: string;
+    basePrice: number;
+    estimatedDuration: string;
+    active: boolean;
+    keywords: string[];
+}
+
+export interface AdminSubcategoryItem {
+    id: string;
+    name: string;
+    slug: string;
+    description: string;
+    active: boolean;
+    services: AdminServiceItem[];
+}
+
+export interface AdminCategoryQuestionItem {
+    id: string;
+    prompt: string;
+    type: "select" | "text" | "boolean";
+    options?: string[];
+    required?: boolean;
+    placeholder?: string;
+}
+
 export interface AdminServiceCategoryItem {
     id: string;
     name: string;
@@ -191,7 +220,10 @@ export interface AdminServiceCategoryItem {
     description: string;
     startingPrice: number;
     subcategories: string[];
+    subcategoryDetails: AdminSubcategoryItem[];
+    questions: AdminCategoryQuestionItem[];
     servicesCount: number;
+    activeServicesCount: number;
     providersCount: number;
     active: boolean;
     order: number;
@@ -202,6 +234,8 @@ export interface AdminServiceCatalogueResponse {
     summary: {
         activeCategoriesCount: number;
         totalCategoriesCount: number;
+        totalSubcategories: number;
+        totalServices: number;
         totalMicroServices: number;
         minBaseTariff: number;
         minBaseTariffCategories: string[];
@@ -210,8 +244,15 @@ export interface AdminServiceCatalogueResponse {
     };
 }
 
-export function getAdminServiceCategories(): Promise<AdminServiceCatalogueResponse> {
-    return requestAdmin<AdminServiceCatalogueResponse>("/admin/categories");
+export function getAdminServiceCategories(params?: {
+    search?: string;
+    status?: "all" | "active" | "inactive";
+}): Promise<AdminServiceCatalogueResponse> {
+    const query = new URLSearchParams();
+    if (params?.search?.trim()) query.set("search", params.search.trim());
+    if (params?.status) query.set("status", params.status);
+    const qs = query.toString();
+    return requestAdmin<AdminServiceCatalogueResponse>(`/admin/categories${qs ? `?${qs}` : ""}`);
 }
 
 export function createAdminServiceCategory(data: {
@@ -234,11 +275,95 @@ export function updateAdminServiceCategory(
         name?: string;
         startingPrice?: number;
         description?: string;
-        subcategories?: string[];
+        icon?: string;
+        displayOrder?: number;
     }
 ): Promise<AdminServiceCategoryItem> {
     return requestAdmin<AdminServiceCategoryItem>(`/admin/categories/${encodeURIComponent(id)}`, {
         method: "PATCH",
         body: JSON.stringify(data),
     });
+}
+
+export function addAdminSubcategory(
+    categoryId: string,
+    data: { name: string; description?: string; active?: boolean }
+): Promise<AdminServiceCategoryItem> {
+    return requestAdmin<AdminServiceCategoryItem>(
+        `/admin/categories/${encodeURIComponent(categoryId)}/subcategories`,
+        {
+            method: "POST",
+            body: JSON.stringify(data),
+        }
+    );
+}
+
+export function updateAdminSubcategory(
+    categoryId: string,
+    subId: string,
+    data: { name?: string; description?: string; active?: boolean }
+): Promise<AdminServiceCategoryItem> {
+    return requestAdmin<AdminServiceCategoryItem>(
+        `/admin/categories/${encodeURIComponent(categoryId)}/subcategories/${encodeURIComponent(subId)}`,
+        {
+            method: "PATCH",
+            body: JSON.stringify(data),
+        }
+    );
+}
+
+export function addAdminServiceItem(
+    categoryId: string,
+    subId: string,
+    data: {
+        name: string;
+        description: string;
+        basePrice: number;
+        estimatedDuration: string;
+        keywords?: string[];
+        active?: boolean;
+    }
+): Promise<AdminServiceCategoryItem> {
+    return requestAdmin<AdminServiceCategoryItem>(
+        `/admin/categories/${encodeURIComponent(categoryId)}/subcategories/${encodeURIComponent(subId)}/services`,
+        {
+            method: "POST",
+            body: JSON.stringify(data),
+        }
+    );
+}
+
+export function updateAdminServiceItem(
+    categoryId: string,
+    subId: string,
+    svcId: string,
+    data: {
+        name?: string;
+        description?: string;
+        basePrice?: number;
+        estimatedDuration?: string;
+        keywords?: string[];
+        active?: boolean;
+    }
+): Promise<AdminServiceCategoryItem> {
+    return requestAdmin<AdminServiceCategoryItem>(
+        `/admin/categories/${encodeURIComponent(categoryId)}/subcategories/${encodeURIComponent(subId)}/services/${encodeURIComponent(svcId)}`,
+        {
+            method: "PATCH",
+            body: JSON.stringify(data),
+        }
+    );
+}
+
+export function updateAdminCategoryQuestions(
+    categoryId: string,
+    questions: AdminCategoryQuestionItem[]
+): Promise<AdminServiceCategoryItem> {
+    return requestAdmin<AdminServiceCategoryItem>(
+        `/admin/categories/${encodeURIComponent(categoryId)}/questions`,
+        {
+            method: "PUT",
+            body: JSON.stringify({ questions }),
+        }
+    );
 }

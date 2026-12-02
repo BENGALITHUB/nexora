@@ -58,3 +58,27 @@ export function emitCustomerNotificationRead(
     if (!ioInstance || !customerId) return;
     ioInstance.to(`user:${customerId}`).emit("notification:read", payload);
 }
+
+export type ProviderScheduleEventReason =
+    | "BOOKING_ASSIGNED"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
+    | "OFFER_EXPIRED"
+    | "BOOKING_CANCELLED"
+    | "ADMIN_ASSIGNED"
+    | "BOOKING_STATUS_CHANGED"
+    | "AVAILABILITY_CHANGED";
+
+export function emitProviderScheduleUpdated(
+    providerId: string,
+    payload: {
+        reason: ProviderScheduleEventReason;
+        bookingId?: string;
+        offerId?: string;
+        scheduledDate?: string;
+        updatedAt: string;
+    }
+): void {
+    if (!ioInstance || !providerId) return;
+    ioInstance.to(`user:${providerId}`).emit("provider:schedule-updated", payload);
+}

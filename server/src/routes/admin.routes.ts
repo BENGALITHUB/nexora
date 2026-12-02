@@ -1,6 +1,7 @@
 import express from "express";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { authenticate } from "../middleware/authenticate.js";
+import { providerService } from "../modules/providers/provider.service.js";
 import { authorize } from "../middleware/authorize.js";
 import { requireTrustedOrigin } from "../middleware/trustedOrigin.js";
 import { validateBody } from "../middleware/validate.js";
@@ -28,6 +29,11 @@ import {
     getAdminServiceCategories,
     createAdminServiceCategory,
     updateAdminServiceCategory,
+    addAdminSubcategory,
+    updateAdminSubcategory,
+    addAdminServiceItem,
+    updateAdminServiceItem,
+    updateAdminCategoryQuestions,
 } from "../modules/admin/adminManagement.controller.js";
 
 export const adminRouter = express.Router();
@@ -114,6 +120,50 @@ adminRouter.post(
 );
 
 /* -------------------------------------------------------------------------- */
+/*                       3b. PROVIDER SCHEDULE MONITORING                     */
+/* -------------------------------------------------------------------------- */
+
+adminRouter.get(
+    "/providers/:providerId/schedule",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(async (req, res) => {
+        const providerId = String(req.params?.providerId || "");
+        const view = typeof req.query?.view === "string" ? req.query.view : undefined;
+        const date = typeof req.query?.date === "string" ? req.query.date : undefined;
+        const data = await providerService.getSchedule(providerId, { view, date });
+        res.status(200).json({ success: true, data });
+    })
+);
+
+adminRouter.post(
+    "/bookings/:bookingId/assign",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(async (req, res) => {
+        const authUser = (req as any).auth?.user;
+        const bookingId = String(req.params?.bookingId || "");
+        const { providerId, overrideScheduleConflict, reason } = req.body || {};
+        const data = await providerService.adminAssignBooking(
+            {
+                id: authUser?.id || String(authUser?._id || ""),
+                fullName: authUser?.fullName || "Admin",
+                email: authUser?.email || "",
+                ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+            },
+            bookingId,
+            {
+                providerId: String(providerId || ""),
+                overrideScheduleConflict: Boolean(overrideScheduleConflict),
+                reason: typeof reason === "string" ? reason : undefined,
+            }
+        );
+        res.status(200).json({ success: true, data });
+    })
+);
+
+/* -------------------------------------------------------------------------- */
 /*                       3. PLATFORM PREFERENCES ENDPOINTS                    */
 /* -------------------------------------------------------------------------- */
 
@@ -176,6 +226,46 @@ adminRouter.patch(
     authenticate,
     authorize("admin"),
     asyncHandler(updateAdminServiceCategory)
+);
+
+adminRouter.post(
+    "/categories/:id/subcategories",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(addAdminSubcategory)
+);
+
+adminRouter.patch(
+    "/categories/:id/subcategories/:subId",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(updateAdminSubcategory)
+);
+
+adminRouter.post(
+    "/categories/:id/subcategories/:subId/services",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(addAdminServiceItem)
+);
+
+adminRouter.patch(
+    "/categories/:id/subcategories/:subId/services/:svcId",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(updateAdminServiceItem)
+);
+
+adminRouter.put(
+    "/categories/:id/questions",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(updateAdminCategoryQuestions)
 );
 
 export default adminRouter;

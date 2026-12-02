@@ -564,7 +564,9 @@ export const ExploreServicesPage: React.FC = () => {
                                                 {hit.categoryName} → {hit.subcategoryName}
                                             </span>
                                             <span className="text-xs font-black text-[#C6A56B]">
-                                                ₹{hit.basePrice}
+                                                {hit.basePrice > 0
+                                                    ? `₹${hit.basePrice.toLocaleString("en-IN")}`
+                                                    : "Price on request"}
                                             </span>
                                         </div>
                                         <h4 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
@@ -652,7 +654,9 @@ export const ExploreServicesPage: React.FC = () => {
                             </div>
                             <div className="text-left sm:text-right shrink-0">
                                 <div className="text-lg font-black text-[#C6A56B]">
-                                    ₹{activeService.basePrice}
+                                    {activeService.basePrice > 0
+                                        ? `₹${activeService.basePrice.toLocaleString("en-IN")}`
+                                        : "Price on request"}
                                 </div>
                                 <div className="text-[11px] text-[#83918D] flex items-center sm:justify-end gap-1">
                                     <Clock className="w-3 h-3" /> {activeService.estimatedDuration}
@@ -733,7 +737,9 @@ export const ExploreServicesPage: React.FC = () => {
                                                 {svc.name}
                                             </h4>
                                             <span className="text-xs font-black text-[#C6A56B] bg-[#C6A56B]/10 px-2.5 py-1 rounded-md shrink-0">
-                                                ₹{svc.basePrice}
+                                                {svc.basePrice > 0
+                                                    ? `₹${svc.basePrice.toLocaleString("en-IN")}`
+                                                    : "Price on request"}
                                             </span>
                                         </div>
                                         <p className="text-xs text-[#576561] dark:text-[#83918D]">
@@ -850,7 +856,7 @@ export const ExploreServicesPage: React.FC = () => {
                                                         key={svc.id}
                                                         className="px-2 py-0.5 rounded text-[11px] bg-[#F8F6F1] dark:bg-[#0A1420] text-[#576561] dark:text-[#B3C1BD]"
                                                     >
-                                                        {svc.name} (₹{svc.basePrice})
+                                                        {svc.name} ({svc.basePrice > 0 ? `₹${svc.basePrice.toLocaleString("en-IN")}` : "Price on request"})
                                                     </span>
                                                 ))}
                                             </div>
@@ -908,7 +914,9 @@ export const ExploreServicesPage: React.FC = () => {
                                             {getIcon(cat.slug)}
                                         </div>
                                         <span className="text-xs font-black text-[#C6A56B] bg-[#C6A56B]/10 px-2.5 py-1 rounded-md">
-                                            Starts at ₹{cat.startingPrice}
+                                            {cat.startingPrice > 0
+                                                ? `Starts at ₹${cat.startingPrice.toLocaleString("en-IN")}`
+                                                : "Price on request"}
                                         </span>
                                     </div>
 
