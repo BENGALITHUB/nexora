@@ -1,18 +1,38 @@
+import { Mail } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { AuthLoadingButton } from "../../features/auth/loginComponents";
 import { signInWithPassword } from "../../features/auth/authApi";
 import {
-    PasswordField,
+    AccountTypeSelector,
+    AuthLoadingButton,
+} from "../../features/auth/loginComponents";
+import {
     credentialInputClass,
+    PasswordField,
 } from "../../features/auth/PasswordField";
+import type { PublicLoginRole } from "../../features/auth/authSchemas";
 import { PasswordPageLayout } from "./PasswordPageLayout";
+
+const roleContext: Record<
+    PublicLoginRole,
+    { hint: string; destination: string }
+> = {
+    customer: {
+        hint: "Customer context selected. Access your bookings, service history, and account.",
+        destination: "/customer/overview",
+    },
+    provider: {
+        hint: "Professional context selected. Your verification status will be checked before granting access.",
+        destination: "/provider/overview",
+    },
+};
 
 export function LoginPage() {
     const navigate = useNavigate();
     const location = useLocation();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+    const [role, setRole] = useState<PublicLoginRole>("customer");
 
     async function signIn(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -45,58 +65,115 @@ export function LoginPage() {
         }
     }
 
+    const ctx = roleContext[role];
+
     return (
         <PasswordPageLayout
-            title="Welcome back"
-            description="Sign in to your NEXORA account."
+            title=""
+            description=""
+            eyebrow="Authentication Portal"
+            heading="Welcome back to NEXORA."
+            subheading="Access your account with secure, password-based verification."
+            securityLabel="Secure account access"
         >
+            {/* Password saved confirmation */}
             {location.state?.passwordSaved && (
                 <p
-                    className="mt-5 rounded-xl border border-[#C6A56B]/40 bg-white p-3 text-sm text-[#576561]"
+                    className="mb-5 rounded-xl border border-[#C6A56B]/40 bg-white p-3 text-sm text-[#576561]"
                     role="status"
                 >
                     Your password has been saved. You can now sign in.
                 </p>
             )}
-            <form className="mt-6 space-y-5" onSubmit={signIn}>
-                <label className="block space-y-2 text-sm font-bold">
-                    <span>Email address</span>
-                    <input
-                        name="email"
-                        type="email"
-                        autoComplete="username"
-                        maxLength={254}
-                        required
-                        className={credentialInputClass}
-                    />
-                </label>
+
+            {/* Account type selector */}
+            <div className="mb-5">
+                <AccountTypeSelector value={role} onChange={setRole} />
+            </div>
+
+            {/* Role context info panel */}
+            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#C6A56B]/30 bg-[#FFFBF4] px-3.5 py-3 text-xs leading-relaxed text-[#7A5F2C]">
+                <svg
+                    aria-hidden="true"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mt-px size-4 shrink-0 text-[#C6A56B]"
+                >
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>{ctx.hint}</span>
+            </div>
+
+            <form className="space-y-5" onSubmit={signIn}>
+                {/* Email field */}
+                <div className="space-y-2">
+                    <label
+                        htmlFor="login-email"
+                        className="block text-xs font-extrabold uppercase tracking-[0.14em] text-[#83918D]"
+                    >
+                        Registered Email Address
+                    </label>
+                    <div className="relative">
+                        <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-[#83918D]">
+                            <Mail size={16} aria-hidden />
+                        </span>
+                        <input
+                            id="login-email"
+                            name="email"
+                            type="email"
+                            autoComplete="username"
+                            maxLength={254}
+                            required
+                            placeholder="name@domain.com"
+                            className={`${credentialInputClass} pl-10`}
+                        />
+                    </div>
+                </div>
+
+                {/* Password field */}
                 <PasswordField
                     label="Password"
                     name="password"
                     autoComplete="current-password"
+                    placeholder="Enter your password"
                 />
+
+                {/* Forgot password */}
                 <div className="text-right">
                     <Link
                         to="/forgot-password"
-                        className="text-sm font-bold text-[#765B2E] underline underline-offset-4"
+                        className="text-sm font-bold text-[#9E7F46] underline underline-offset-4 hover:text-[#7A5F2C]"
                     >
                         Forgot Password
                     </Link>
                 </div>
+
+                {/* Error */}
                 {error && (
-                    <p role="alert" className="text-sm text-[#A93636]">
+                    <p role="alert" className="text-sm font-semibold text-[#A93636]">
                         {error}
                     </p>
                 )}
+
+                {/* Submit */}
                 <AuthLoadingButton isLoading={busy} loadingLabel="Signing in…">
                     Sign In
                 </AuthLoadingButton>
             </form>
+
+            {/* Footer link */}
             <footer className="mt-8 border-t border-[#101F30]/10 pt-5 text-center text-sm text-[#576561]">
                 New to NEXORA?{" "}
                 <Link
                     to="/register"
-                    className="font-extrabold text-[#101F30] underline decoration-[#C6A56B] underline-offset-4"
+                    className="font-extrabold text-[#101F30] underline decoration-[#C6A56B] underline-offset-4 hover:text-[#576561]"
                 >
                     Create an account
                 </Link>

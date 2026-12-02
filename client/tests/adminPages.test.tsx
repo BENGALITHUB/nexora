@@ -61,7 +61,9 @@ describe("Admin Management API & Client Integrations", () => {
             }),
         } as Response);
 
-        const data = await updateAdminProfile({ fullName: "Updated Admin Name" });
+        const data = await updateAdminProfile({
+            fullName: "Updated Admin Name",
+        });
         expect(data.fullName).toBe("Updated Admin Name");
         expect(globalThis.fetch).toHaveBeenCalledWith(
             expect.stringContaining("/admin/profile"),
