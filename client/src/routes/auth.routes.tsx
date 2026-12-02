@@ -25,11 +25,13 @@ const ForgotPasswordPage = lazy(() =>
         default: module.ForgotPasswordPage,
     }))
 );
+
 const PasswordLinkPage = lazy(() =>
     import("../pages/auth/PasswordRecoveryPage").then((module) => ({
         default: module.PasswordLinkPage,
     }))
 );
+
 const ChangePasswordPage = lazy(() =>
     import("../pages/auth/ChangePasswordPage").then((module) => ({
         default: module.ChangePasswordPage,

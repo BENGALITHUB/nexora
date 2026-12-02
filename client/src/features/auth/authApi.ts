@@ -183,6 +183,45 @@ export function getCurrentUser() {
     return api<{ user: PublicUser }>("/auth/me");
 }
 
+export function loginWithPassword(values: {
+    email: string;
+    password: string;
+    role?: "customer" | "provider";
+}) {
+    return api<{ user: PublicUser }>("/auth/login", {
+        method: "POST",
+        body: JSON.stringify(values),
+    });
+}
+
+export function changePassword(values: {
+    currentPassword: string;
+    newPassword: string;
+}) {
+    return api<{ user: PublicUser }>("/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify(values),
+    });
+}
+
+export function forgotPassword(email: string) {
+    return api<{ message: string }>("/auth/forgot-password", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+    });
+}
+
+export function resetPassword(values: {
+    email: string;
+    token: string;
+    newPassword: string;
+}) {
+    return api<{ message: string }>("/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify(values),
+    });
+}
+
 export function logout() {
     return api<Record<string, never>>("/auth/logout", { method: "POST" });
 }

@@ -82,6 +82,7 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
     const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
     const [isEmailVerified, setIsEmailVerified] = useState(false);
     const [emailVerificationError, setEmailVerificationError] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState<string | null>(null);
     const [isRegistering, setIsRegistering] = useState(false);
 
     const {
@@ -190,6 +191,7 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
         }
 
         setIsRegistering(true);
+        setSubmitError(null);
         onStatus("Submitting your service provider registration…");
         try {
             await registerProvider(
@@ -201,11 +203,22 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                 "Your NEXORA service provider registration has been submitted successfully. Your account is pending verification and approval."
             );
         } catch (error) {
-            onStatus(
+            const message =
                 error instanceof AuthApiError
                     ? error.message
-                    : "Registration could not be completed."
-            );
+                    : "Registration could not be completed.";
+            setSubmitError(message);
+            onStatus(message);
+            if (
+                error instanceof AuthApiError &&
+                error.code === "REGISTRATION_VERIFICATION_REQUIRED"
+            ) {
+                setIsEmailVerified(false);
+                setVerifiedChallengeId(null);
+                setVerifiedEmail(null);
+                setEmailVerificationError(message);
+                setCurrentStep(0);
+            }
         } finally {
             setIsRegistering(false);
         }
@@ -1131,6 +1144,15 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                     </section>
                 ) : null}
             </div>
+
+            {submitError ? (
+                <div
+                    className="mt-5 rounded-xl border border-[#C0362C]/25 bg-[#C0362C]/8 p-4 text-sm font-semibold text-[#C0362C]"
+                    role="alert"
+                >
+                    {submitError}
+                </div>
+            ) : null}
 
             <StepActions
                 currentStep={currentStep}

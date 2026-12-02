@@ -17,10 +17,16 @@ export interface KycEmailParams {
     remarks?: string;
     resubmissionInstructions?: string;
     submittedAt?: string;
+    credentials?: {
+        email: string;
+        temporaryPassword?: string;
+        expiresDays?: number;
+        loginUrl?: string;
+    };
 }
 
 export function renderKycEmail(params: KycEmailParams): KycEmailContent {
-    const { providerName, status, remarks, resubmissionInstructions } = params;
+    const { providerName, status, remarks, resubmissionInstructions, credentials } = params;
 
     let subject = "";
     let headline = "";
@@ -54,7 +60,7 @@ export function renderKycEmail(params: KycEmailParams): KycEmailContent {
             badgeBg = "#16A34A";
             badgeText = "#FFFFFF";
             messageBody = `Congratulations, ${providerName}! Your documents have been thoroughly verified and approved. Your NEXORA professional account is now officially ACTIVE. You are now eligible to receive local doorstep service requests matching your registered trades and working hours.`;
-            actionTip = `Log in to your Provider Dashboard, turn on your Availability switch, and get ready to accept service requests in your designated area.`;
+            actionTip = `Log in to your Provider Dashboard with your credentials below, change your temporary password, turn on your Availability switch, and get ready to accept service requests.`;
             break;
 
         case "rejected":
@@ -76,6 +82,31 @@ export function renderKycEmail(params: KycEmailParams): KycEmailContent {
             break;
     }
 
+    const credentialsText =
+        status === "approved" && credentials
+            ? credentials.temporaryPassword
+                ? [
+                      "",
+                      "YOUR PROVIDER LOGIN CREDENTIALS:",
+                      "------------------------------------------------",
+                      `Login Email:        ${credentials.email}`,
+                      `Temporary Password: ${credentials.temporaryPassword}`,
+                      `Validity:           ${credentials.expiresDays || 7} days`,
+                      "",
+                      "IMPORTANT SECURITY REQUIREMENT:",
+                      "You must change this temporary password immediately after your first successful login.",
+                      "",
+                  ].join("\n")
+                : [
+                      "",
+                      "LOGIN NOTICE:",
+                      "------------------------------------------------",
+                      `Login Email: ${credentials.email}`,
+                      "Your existing login password remains active.",
+                      "",
+                  ].join("\n")
+            : "";
+
     const text = [
         "NEXORA — Verified Local Services & Manpower",
         "================================================",
@@ -84,11 +115,13 @@ export function renderKycEmail(params: KycEmailParams): KycEmailContent {
         headline,
         "------------------------------------------------",
         messageBody,
-        "",
+        credentialsText,
         `Next Step: ${actionTip}`,
         "",
         "Access your Provider Dashboard anytime at:",
-        "https://nexora.in/provider/kyc",
+        status === "approved" && credentials?.loginUrl
+            ? credentials.loginUrl
+            : "https://nexora.in/provider/kyc",
         "",
         "Bengal IT Hub · NEXORA Support Desk",
         "Dinhata & Cooch Behar, West Bengal",
@@ -129,6 +162,38 @@ export function renderKycEmail(params: KycEmailParams): KycEmailContent {
               </p>
 
               ${
+                  status === "approved" && credentials
+                      ? credentials.temporaryPassword
+                          ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#FAF8F5;border:1px solid #E0C797;border-left:4px solid #C6A56B;border-radius:10px;margin:24px 0;">
+                              <tr>
+                                <td style="padding:20px;">
+                                  <div style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.12em;color:#9E7F46;margin-bottom:12px;">
+                                    Your Provider Login Credentials
+                                  </div>
+                                  <div style="margin-bottom:10px;">
+                                    <span style="font-size:12px;color:#83918D;display:block;">Login Email:</span>
+                                    <strong style="font-size:15px;color:#101F30;font-family:Consolas,monospace;">${credentials.email}</strong>
+                                  </div>
+                                  <div style="margin-bottom:12px;">
+                                    <span style="font-size:12px;color:#83918D;display:block;">Secure Temporary Password:</span>
+                                    <span style="display:inline-block;padding:6px 14px;background-color:#101F30;color:#E0C797;border-radius:6px;font-family:Consolas,monospace;font-size:17px;font-weight:bold;letter-spacing:0.08em;margin-top:4px;">
+                                      ${credentials.temporaryPassword}
+                                    </span>
+                                  </div>
+                                  <div style="font-size:12px;color:#B45309;background-color:#FEF3C7;padding:8px 12px;border-radius:6px;line-height:1.4;">
+                                    ⚠️ <strong>Security Requirement:</strong> Valid for <strong>${credentials.expiresDays || 7} days</strong>. You must change this temporary password immediately after your first login.
+                                  </div>
+                                </td>
+                              </tr>
+                            </table>`
+                          : `<div style="background-color:#FAF8F5;border:1px solid #E9E5DD;border-radius:10px;padding:16px;margin:20px 0;font-size:13px;color:#576561;">
+                              Login Email: <strong>${credentials.email}</strong><br>
+                              Your existing password remains active. Use 'Forgot Password' if you need a reset.
+                            </div>`
+                      : ""
+              }
+
+              ${
                   remarks && (status === "rejected" || status === "resubmission_required")
                       ? `<div style="margin:20px 0;background:#FAF8F5;border:1px solid #E9E5DD;border-left:4px solid ${status === "rejected" ? "#DC2626" : "#D97706"};border-radius:12px;padding:16px 20px">
                           <strong style="display:block;color:#101F30;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Officer Remarks:</strong>
@@ -149,8 +214,8 @@ export function renderKycEmail(params: KycEmailParams): KycEmailContent {
               <table role="presentation" cellspacing="0" cellpadding="0" style="margin:28px 0 10px">
                 <tr>
                   <td align="center" style="border-radius:100px;background:#101F30">
-                    <a href="https://nexora.in/provider/kyc" style="display:inline-block;padding:14px 32px;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:bold;border-radius:100px">
-                      Open Provider KYC Desk →
+                    <a href="${status === "approved" && credentials?.loginUrl ? credentials.loginUrl : "https://nexora.in/provider/kyc"}" style="display:inline-block;padding:14px 32px;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:bold;border-radius:100px">
+                      ${status === "approved" ? "Sign In to Provider Portal →" : "Open Provider KYC Desk →"}
                     </a>
                   </td>
                 </tr>

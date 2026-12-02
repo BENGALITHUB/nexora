@@ -20,6 +20,10 @@ describe("registration security", () => {
                 purpose: "registration",
                 verifiedAt: { $ne: null },
                 registrationCompletedAt: null,
+                $or: expect.arrayContaining([
+                    expect.objectContaining({ expiresAt: expect.any(Object) }),
+                    expect.objectContaining({ verifiedAt: expect.any(Object) }),
+                ]),
             }),
             expect.any(Object)
         );

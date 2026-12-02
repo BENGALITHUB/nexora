@@ -113,6 +113,8 @@ export async function claimRegistrationChallenge(
     challengeId: string,
     normalizedEmail: string
 ): Promise<boolean> {
+    const now = new Date();
+    const verifiedSince = new Date(now.getTime() - 30 * 60 * 1000);
     const result = await OtpChallengeModel.updateOne(
         {
             challengeId,
@@ -121,9 +123,12 @@ export async function claimRegistrationChallenge(
             consumedAt: { $ne: null },
             verifiedAt: { $ne: null },
             registrationCompletedAt: null,
-            expiresAt: { $gt: new Date() },
+            $or: [
+                { expiresAt: { $gt: now } },
+                { verifiedAt: { $gt: verifiedSince } },
+            ],
         },
-        { $set: { registrationCompletedAt: new Date() } }
+        { $set: { registrationCompletedAt: now } }
     );
     return result.modifiedCount === 1;
 }

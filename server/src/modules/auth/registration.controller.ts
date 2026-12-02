@@ -24,6 +24,7 @@ import {
     type CustomerRegistrationInput,
     type ProviderRegistrationInput,
 } from "./registration.validation.js";
+import { queueAccountEmail } from "../../services/email/email.service.js";
 
 type FilesMap = Record<string, Express.Multer.File[]>;
 
@@ -148,6 +149,7 @@ export async function registerCustomer(
             files.profilePhoto?.[0],
             CLOUDINARY_FOLDERS.AVATARS
         );
+
         const user = await UserModel.create({
             email: normalizedEmail,
             normalizedEmail,
@@ -336,4 +338,3 @@ export async function registerProvider(
         throw error;
     }
 }
-import { queueAccountEmail } from "../../services/email/email.service.js";

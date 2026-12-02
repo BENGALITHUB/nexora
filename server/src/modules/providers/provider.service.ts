@@ -16,6 +16,10 @@ import {
     sendAccountActivation,
     type KycStatusType,
 } from "../../services/email/email.service.js";
+import {
+    generateSecureTemporaryPassword,
+    hashPassword,
+} from "../../utils/passwords.js";
 
 export class ProviderService {
     /**
@@ -196,7 +200,7 @@ export class ProviderService {
         remarks?: string;
         resubmissionInstructions?: string;
     }) {
-        const user = await UserModel.findById(providerId);
+        const user = await UserModel.findById(providerId).select("+passwordHash");
         if (!user || user.role !== "provider") {
             throw new ApiError(404, "PROVIDER_NOT_FOUND", "Provider not found.");
         }
@@ -205,6 +209,8 @@ export class ProviderService {
         profile.kycStatus = data.status === "approved" ? "verified" : data.status;
         profile.kycRemarks = data.remarks || "";
         profile.kycReviewedAt = new Date();
+
+        let temporaryPassword: string | undefined;
 
         if (data.status === "approved") {
             if (user.approvalStatus === "approved" && user.accountStatus === "active") {
@@ -226,6 +232,11 @@ export class ProviderService {
             status: data.status,
             remarks: data.remarks,
             resubmissionInstructions: data.resubmissionInstructions,
+            credentials: {
+                email: user.email,
+                temporaryPassword,
+                expiresDays: 7,
+            },
         });
 
         // Add in-app notification

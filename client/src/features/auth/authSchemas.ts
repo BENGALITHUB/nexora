@@ -14,6 +14,60 @@ export const emailLoginSchema = z.object({
         .transform((value) => value.toLowerCase()),
 });
 
+export const passwordLoginSchema = z.object({
+    email: z
+        .string()
+        .trim()
+        .email("Enter a valid email address")
+        .max(254)
+        .transform((value) => value.toLowerCase()),
+    password: z
+        .string()
+        .min(1, "Password is required"),
+});
+
+export const changePasswordSchema = z
+    .object({
+        currentPassword: z.string().min(1, "Current password is required"),
+        newPassword: z
+            .string()
+            .min(8, "Password must be at least 8 characters long")
+            .regex(/[A-Z]/, "Password must include at least one uppercase letter")
+            .regex(/[a-z]/, "Password must include at least one lowercase letter")
+            .regex(/\d/, "Password must include at least one number")
+            .regex(/[^A-Za-z0-9]/, "Password must include at least one special character"),
+        confirmPassword: z.string().min(1, "Please confirm your new password"),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+        message: "New passwords do not match",
+        path: ["confirmPassword"],
+    });
+
+export const forgotPasswordSchema = z.object({
+    email: z
+        .string()
+        .trim()
+        .email("Enter a valid email address")
+        .max(254)
+        .transform((value) => value.toLowerCase()),
+});
+
+export const resetPasswordSchema = z
+    .object({
+        newPassword: z
+            .string()
+            .min(8, "Password must be at least 8 characters long")
+            .regex(/[A-Z]/, "Password must include at least one uppercase letter")
+            .regex(/[a-z]/, "Password must include at least one lowercase letter")
+            .regex(/\d/, "Password must include at least one number")
+            .regex(/[^A-Za-z0-9]/, "Password must include at least one special character"),
+        confirmPassword: z.string().min(1, "Please confirm your new password"),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+        message: "Passwords do not match",
+        path: ["confirmPassword"],
+    });
+
 export const otpVerificationSchema = z.object({
     otp: z
         .string()
@@ -23,6 +77,10 @@ export const otpVerificationSchema = z.object({
 
 export type MobileLoginValues = z.infer<typeof mobileLoginSchema>;
 export type EmailLoginValues = z.infer<typeof emailLoginSchema>;
+export type PasswordLoginValues = z.infer<typeof passwordLoginSchema>;
+export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 export type OtpVerificationValues = z.infer<typeof otpVerificationSchema>;
 
 export function normalizeIndianMobile(value: string): string {

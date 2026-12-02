@@ -13,6 +13,10 @@ import {
     renderAccountEmail,
 } from "./registrationEmailTemplate.js";
 import {
+    renderPasswordResetEmail,
+    type PasswordResetEmailParams,
+} from "./passwordResetEmailTemplate.js";
+import {
     EmailNotificationModel,
     type EmailNotificationDocument,
     type EmailNotificationFilter,
@@ -37,15 +41,21 @@ let transporter: Transporter | undefined;
 
 function getTransporter(): Transporter {
     if (!transporter) {
-        transporter = nodemailer.createTransport({
-            host: env.SMTP_HOST,
-            port: env.SMTP_PORT,
-            secure: env.SMTP_PORT === 465,
-            auth: { user: env.SMTP_USER, pass: env.SMTP_APP_PASSWORD },
-            connectionTimeout: 10_000,
-            greetingTimeout: 10_000,
-            socketTimeout: 20_000,
-        });
+        if (env.NODE_ENV === "test" || process.env.NODE_ENV === "test") {
+            transporter = nodemailer.createTransport({
+                jsonTransport: true,
+            });
+        } else {
+            transporter = nodemailer.createTransport({
+                host: env.SMTP_HOST,
+                port: env.SMTP_PORT,
+                secure: env.SMTP_PORT === 465,
+                auth: { user: env.SMTP_USER, pass: env.SMTP_APP_PASSWORD },
+                connectionTimeout: 10_000,
+                greetingTimeout: 10_000,
+                socketTimeout: 20_000,
+            });
+        }
     }
     return transporter;
 }
@@ -93,6 +103,29 @@ export async function sendKycStatusEmail(
     } catch (error) {
         console.error(
             `[EmailService] Failed to deliver KYC status (${params.status}) email to ${recipient}:`,
+            error
+        );
+        return false;
+    }
+}
+
+export async function sendPasswordResetEmail(
+    recipient: string,
+    params: PasswordResetEmailParams
+): Promise<boolean> {
+    const content = renderPasswordResetEmail(params);
+    try {
+        await getTransporter().sendMail({
+            from: { name: "NEXORA Security Desk", address: env.SMTP_USER },
+            to: recipient,
+            subject: content.subject,
+            html: content.html,
+            text: content.text,
+        });
+        return true;
+    } catch (error) {
+        console.error(
+            `[EmailService] Failed to deliver password reset email to ${recipient}:`,
             error
         );
         return false;
