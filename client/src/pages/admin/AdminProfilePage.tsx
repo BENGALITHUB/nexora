@@ -63,6 +63,7 @@ export const AdminProfilePage: React.FC = () => {
                     setStateVal(data.location?.state || "West Bengal");
                     setPinCode(data.location?.pinCode || "736101");
                     setAvatarUrl(data.profilePhoto?.secureUrl || null);
+                    updateAdminState(data);
                 }
             } catch (err: any) {
                 if (isMounted) {

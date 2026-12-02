@@ -105,12 +105,21 @@ export const CUSTOMER_SERVICE_CATEGORIES = [
 ] as const;
 
 export const MANPOWER_STATUSES = [
-    "SUBMITTED",
-    "UNDER_REVIEW",
+    "DRAFT",
+    "PENDING_REVIEW",
+    "APPROVED",
+    "SOURCING",
+    "PARTIALLY_ASSIGNED",
+    "ASSIGNED",
     "IN_PROGRESS",
-    "FULFILLED",
+    "COMPLETED",
     "REJECTED",
     "CANCELLED",
+    "NEEDS_CLARIFICATION",
+    // Legacy compatibility statuses
+    "SUBMITTED",
+    "UNDER_REVIEW",
+    "FULFILLED",
 ] as const;
 
 export type ManpowerStatus = (typeof MANPOWER_STATUSES)[number];

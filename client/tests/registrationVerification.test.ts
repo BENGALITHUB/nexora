@@ -28,8 +28,8 @@ describe("Registration Email Verification and Form Contracts", () => {
 
         expect(invalidCustomer.success).toBe(false);
         if (!invalidCustomer.success) {
-            const emailIssue = invalidCustomer.error.issues.find(
-                (i) => i.path.includes("email")
+            const emailIssue = invalidCustomer.error.issues.find((i) =>
+                i.path.includes("email")
             );
             expect(emailIssue).toBeDefined();
         }

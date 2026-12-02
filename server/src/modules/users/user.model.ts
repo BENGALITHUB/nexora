@@ -104,6 +104,17 @@ const userSchema = new Schema(
             expectedCharges: Number,
             availability: String,
             isAvailable: { type: Boolean, default: true },
+            supportsGroupManpower: { type: Boolean, default: true },
+            coordinates: {
+                type: {
+                    type: String,
+                    enum: ["Point"],
+                },
+                coordinates: {
+                    type: [Number],
+                    default: undefined,
+                },
+            },
             identityDocumentType: String,
             identityDocument: assetSchema,
             professionalCertificate: assetSchema,
@@ -155,6 +166,7 @@ const userSchema = new Schema(
 userSchema.index({ role: 1, status: 1 });
 userSchema.index({ role: 1, approvalStatus: 1 });
 userSchema.index({ "providerProfile.kycStatus": 1 });
+userSchema.index({ "providerProfile.coordinates": "2dsphere" }, { sparse: true });
 userSchema.index({ passwordLinkHash: 1 }, { sparse: true });
 userSchema.index({ registrationReceiptPending: 1 }, { sparse: true });
 userSchema.index({ activationEmailPending: 1 }, { sparse: true });
@@ -198,5 +210,14 @@ export function toSafeUser(user: UserDocument) {
         phoneVerified: Boolean(user.phoneVerified),
         mustChangePassword: Boolean(user.mustChangePassword),
         kycStatus: user.providerProfile?.kycStatus as KycStatus | undefined,
+        ...(user.profilePhoto?.secureUrl
+            ? {
+                  profilePhoto: {
+                      publicId: user.profilePhoto.publicId,
+                      secureUrl: user.profilePhoto.secureUrl,
+                      resourceType: user.profilePhoto.resourceType,
+                  },
+              }
+            : {}),
     };
 }

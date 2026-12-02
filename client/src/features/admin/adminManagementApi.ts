@@ -1,5 +1,4 @@
-import { env } from "../../config/environment";
-import { AdminAuthApiError } from "./adminAuthApi";
+import { adminRequest } from "./adminApiClient";
 
 export interface AdminProfileData {
     id: string;
@@ -72,59 +71,21 @@ export interface PlatformPreferencesData {
         smsAlertsEnabled: boolean;
         operationalAlertsEnabled: boolean;
     };
+    passwordPolicy?: {
+        customerMinLength: number;
+        providerMinLength: number;
+        maxLength: number;
+        tempPasswordLength: number;
+        requireUppercase: boolean;
+        requireNumber: boolean;
+        requireSpecialChar: boolean;
+        forceChangeOnFirstLogin: boolean;
+    };
     updatedAt?: string;
 }
 
-function csrfToken(): string | undefined {
-    if (typeof document === "undefined") return undefined;
-    return document.cookie
-        .split("; ")
-        .find((value) => value.startsWith("nexora_csrf="))
-        ?.split("=")
-        .slice(1)
-        .join("=");
-}
-
-async function requestAdmin<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const csrf = csrfToken();
-    const isFormData = init.body instanceof FormData;
-    const headers: Record<string, string> = {
-        ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}),
-        ...((init.headers as Record<string, string>) || {}),
-    };
-
-    if (!isFormData && !headers["Content-Type"]) {
-        headers["Content-Type"] = "application/json";
-    }
-
-    let response: Response;
-    try {
-        response = await fetch(`${env.VITE_API_BASE_URL}${path}`, {
-            ...init,
-            credentials: "include",
-            headers,
-        });
-    } catch {
-        throw new AdminAuthApiError(
-            "NETWORK_ERROR",
-            "Unable to communicate with administrative backend gateway.",
-            0
-        );
-    }
-
-    const payload = await response.json().catch(() => null);
-
-    if (!response.ok || !payload || !payload.success) {
-        const error = payload && !payload.success ? payload.error : undefined;
-        throw new AdminAuthApiError(
-            error?.code ?? "REQUEST_FAILED",
-            error?.message ?? "Administrative operation failed.",
-            response.status,
-            error?.details
-        );
-    }
-
-    return payload.data;
+function requestAdmin<T>(path: string, init: RequestInit = {}): Promise<T> {
+    return adminRequest<T>(path, init);
 }
 
 /**
@@ -220,4 +181,64 @@ export function getAdminAuditLogs(limit = 100): Promise<
             ip: string;
         }>
     >(`/admin/audit-logs?limit=${limit}`);
+}
+
+export interface AdminServiceCategoryItem {
+    id: string;
+    name: string;
+    slug: string;
+    icon: string;
+    description: string;
+    startingPrice: number;
+    subcategories: string[];
+    servicesCount: number;
+    providersCount: number;
+    active: boolean;
+    order: number;
+}
+
+export interface AdminServiceCatalogueResponse {
+    items: AdminServiceCategoryItem[];
+    summary: {
+        activeCategoriesCount: number;
+        totalCategoriesCount: number;
+        totalMicroServices: number;
+        minBaseTariff: number;
+        minBaseTariffCategories: string[];
+        avgJobTicket: number;
+        bookingsCount: number;
+    };
+}
+
+export function getAdminServiceCategories(): Promise<AdminServiceCatalogueResponse> {
+    return requestAdmin<AdminServiceCatalogueResponse>("/admin/categories");
+}
+
+export function createAdminServiceCategory(data: {
+    name: string;
+    startingPrice: number;
+    description: string;
+    icon?: string;
+    subcategories?: string[];
+}): Promise<AdminServiceCategoryItem> {
+    return requestAdmin<AdminServiceCategoryItem>("/admin/categories", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
+}
+
+export function updateAdminServiceCategory(
+    id: string,
+    data: {
+        active?: boolean;
+        name?: string;
+        startingPrice?: number;
+        description?: string;
+        subcategories?: string[];
+    }
+): Promise<AdminServiceCategoryItem> {
+    return requestAdmin<AdminServiceCategoryItem>(`/admin/categories/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(data),
+    });
 }

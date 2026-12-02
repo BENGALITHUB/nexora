@@ -7,6 +7,7 @@ import {
     Ban,
     MapPin,
     BellRing,
+    KeyRound,
     CheckCircle2,
     AlertCircle,
     Loader2,
@@ -30,7 +31,7 @@ export const PlatformPreferencesPage: React.FC = () => {
     }>();
 
     const [activeTab, setActiveTab] = useState<
-        "matching" | "commission" | "cancellation" | "locations" | "notifications"
+        "matching" | "commission" | "cancellation" | "locations" | "notifications" | "passwordPolicy"
     >("matching");
 
     const [isLoading, setIsLoading] = useState(true);
@@ -74,6 +75,16 @@ export const PlatformPreferencesPage: React.FC = () => {
     const [smsAlertsEnabled, setSmsAlertsEnabled] = useState(true);
     const [operationalAlertsEnabled, setOperationalAlertsEnabled] = useState(true);
 
+    // Password Policy State
+    const [customerMinLength, setCustomerMinLength] = useState(8);
+    const [providerMinLength, setProviderMinLength] = useState(8);
+    const [maxPasswordLength, setMaxPasswordLength] = useState(72);
+    const [tempPasswordLength, setTempPasswordLength] = useState(12);
+    const [requireUppercase, setRequireUppercase] = useState(true);
+    const [requireNumber, setRequireNumber] = useState(true);
+    const [requireSpecialChar, setRequireSpecialChar] = useState(true);
+    const [forceChangeOnFirstLogin, setForceChangeOnFirstLogin] = useState(true);
+
     const loadPreferences = async () => {
         setIsLoading(true);
         setErrorMessage(null);
@@ -112,6 +123,18 @@ export const PlatformPreferencesPage: React.FC = () => {
                 setEmailAlertsEnabled(data.notifications.emailAlertsEnabled);
                 setSmsAlertsEnabled(data.notifications.smsAlertsEnabled);
                 setOperationalAlertsEnabled(data.notifications.operationalAlertsEnabled);
+
+                // Password Policy
+                if (data.passwordPolicy) {
+                    setCustomerMinLength(data.passwordPolicy.customerMinLength);
+                    setProviderMinLength(data.passwordPolicy.providerMinLength);
+                    setMaxPasswordLength(data.passwordPolicy.maxLength);
+                    setTempPasswordLength(data.passwordPolicy.tempPasswordLength);
+                    setRequireUppercase(data.passwordPolicy.requireUppercase);
+                    setRequireNumber(data.passwordPolicy.requireNumber);
+                    setRequireSpecialChar(data.passwordPolicy.requireSpecialChar);
+                    setForceChangeOnFirstLogin(data.passwordPolicy.forceChangeOnFirstLogin);
+                }
             }
         } catch (err: any) {
             setErrorMessage(err.message || "Failed to load platform preferences.");
@@ -164,6 +187,16 @@ export const PlatformPreferencesPage: React.FC = () => {
                     emailAlertsEnabled,
                     smsAlertsEnabled,
                     operationalAlertsEnabled,
+                },
+                passwordPolicy: {
+                    customerMinLength,
+                    providerMinLength,
+                    maxLength: maxPasswordLength,
+                    tempPasswordLength,
+                    requireUppercase,
+                    requireNumber,
+                    requireSpecialChar,
+                    forceChangeOnFirstLogin,
                 },
             };
 
@@ -337,6 +370,18 @@ export const PlatformPreferencesPage: React.FC = () => {
                 >
                     <BellRing className="w-4 h-4" />
                     <span>OTP &amp; Notifications</span>
+                </button>
+
+                <button
+                    onClick={() => setActiveTab("passwordPolicy")}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                        activeTab === "passwordPolicy"
+                            ? "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] shadow-xs"
+                            : "text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43]"
+                    }`}
+                >
+                    <KeyRound className="w-4 h-4" />
+                    <span>Password Policy</span>
                 </button>
             </div>
 
@@ -971,6 +1016,190 @@ export const PlatformPreferencesPage: React.FC = () => {
                                     )}
                                     <span className="font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1]">
                                         {operationalAlertsEnabled ? "Active (High priority alerts)" : "Muted"}
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* 6. Password Policy */}
+                {activeTab === "passwordPolicy" && (
+                    <div className="p-6 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-6 animate-in fade-in duration-150">
+                        <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-4">
+                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                                Password Policy &amp; Credential Security
+                            </h2>
+                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                Configure minimum and maximum password lengths, complexity rules, and temporary credential policies for Customers and Service Providers
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-xs">
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Customer Min Password Length
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={6}
+                                        max={32}
+                                        value={customerMinLength}
+                                        onChange={(e) => setCustomerMinLength(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        CHARS
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Minimum characters required for Customer account passwords (6–32)
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Provider Min Password Length
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={6}
+                                        max={32}
+                                        value={providerMinLength}
+                                        onChange={(e) => setProviderMinLength(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        CHARS
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Minimum characters required for Service Provider account passwords (6–32)
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Maximum Password Length
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={16}
+                                        max={128}
+                                        value={maxPasswordLength}
+                                        onChange={(e) => setMaxPasswordLength(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        CHARS
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Upper length cap across all Customer and Provider passwords (16–128)
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Auto-Generated Temp Password Length
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={8}
+                                        max={32}
+                                        value={tempPasswordLength}
+                                        onChange={(e) => setTempPasswordLength(Number(e.target.value))}
+                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D]">
+                                        CHARS
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                                    Length of temporary credentials issued on Admin approval
+                                </span>
+                            </div>
+
+                            <div className="flex flex-col justify-center">
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Require Uppercase Letter (A–Z)
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setRequireUppercase((p) => !p)}
+                                    className="flex items-center gap-2 text-left mt-1"
+                                >
+                                    {requireUppercase ? (
+                                        <ToggleRight className="w-8 h-8 text-[#C6A56B]" />
+                                    ) : (
+                                        <ToggleLeft className="w-8 h-8 text-[#83918D]" />
+                                    )}
+                                    <span className="font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1]">
+                                        {requireUppercase ? "Enforced" : "Optional"}
+                                    </span>
+                                </button>
+                            </div>
+
+                            <div className="flex flex-col justify-center">
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Require Numeric Digit (0–9)
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setRequireNumber((p) => !p)}
+                                    className="flex items-center gap-2 text-left mt-1"
+                                >
+                                    {requireNumber ? (
+                                        <ToggleRight className="w-8 h-8 text-[#C6A56B]" />
+                                    ) : (
+                                        <ToggleLeft className="w-8 h-8 text-[#83918D]" />
+                                    )}
+                                    <span className="font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1]">
+                                        {requireNumber ? "Enforced" : "Optional"}
+                                    </span>
+                                </button>
+                            </div>
+
+                            <div className="flex flex-col justify-center">
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Require Special Character
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setRequireSpecialChar((p) => !p)}
+                                    className="flex items-center gap-2 text-left mt-1"
+                                >
+                                    {requireSpecialChar ? (
+                                        <ToggleRight className="w-8 h-8 text-[#C6A56B]" />
+                                    ) : (
+                                        <ToggleLeft className="w-8 h-8 text-[#83918D]" />
+                                    )}
+                                    <span className="font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1]">
+                                        {requireSpecialChar ? "Enforced (!@#$...)" : "Optional"}
+                                    </span>
+                                </button>
+                            </div>
+
+                            <div className="flex flex-col justify-center">
+                                <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    Force Password Change on First Login
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => setForceChangeOnFirstLogin((p) => !p)}
+                                    className="flex items-center gap-2 text-left mt-1"
+                                >
+                                    {forceChangeOnFirstLogin ? (
+                                        <ToggleRight className="w-8 h-8 text-[#C6A56B]" />
+                                    ) : (
+                                        <ToggleLeft className="w-8 h-8 text-[#83918D]" />
+                                    )}
+                                    <span className="font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1]">
+                                        {forceChangeOnFirstLogin ? "Mandatory on 1st Login" : "Disabled"}
                                     </span>
                                 </button>
                             </div>

@@ -6,31 +6,93 @@ import {
 } from "./customer.constants.js";
 
 // --- Manpower Requirement Model ---
+const manpowerAssetSchema = new Schema(
+    {
+        publicId: { type: String, required: true },
+        secureUrl: { type: String },
+        resourceType: { type: String, default: "image" },
+    },
+    { _id: false }
+);
+
 const manpowerRequirementSchema = new Schema(
     {
         requirementId: { type: String, required: true, unique: true, index: true },
         customerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
         customerName: { type: String, required: true },
         customerPhone: { type: String, required: true },
+        customerEmail: { type: String },
+        workTitle: { type: String, trim: true, maxlength: 160 },
+        category: { type: String, trim: true, default: "General Helper / Labour" },
         workType: { type: String, required: true },
         numWorkers: { type: Number, required: true, min: 1, max: 100 },
+        requiredSkills: { type: [String], default: [] },
         description: { type: String, required: true, maxlength: 2000 },
         address: { type: String, required: true },
-        city: { type: String, default: "" },
-        pinCode: { type: String, default: "" },
+        city: { type: String, default: "Dinhata" },
+        district: { type: String, default: "Cooch Behar" },
+        state: { type: String, default: "West Bengal" },
+        pinCode: { type: String, default: "736135" },
+        location: {
+            type: {
+                type: String,
+                enum: ["Point"],
+            },
+            coordinates: {
+                type: [Number],
+                default: undefined,
+            },
+        },
         requiredDate: { type: String, required: true },
-        durationDays: { type: Number, default: 1 },
-        budgetEstimated: { type: Number, default: 1000 },
+        endDate: { type: String },
+        durationDays: { type: Number, default: 1, min: 1 },
+        workingHours: { type: String, default: "09:00 AM - 06:00 PM" },
+        dailyWagePerWorker: { type: Number, default: 500, min: 0 },
+        budgetEstimated: { type: Number, default: 1000, min: 0 },
+        specialInstructions: { type: String, maxlength: 1000 },
+        supportingImages: { type: [manpowerAssetSchema], default: [] },
         status: {
             type: String,
             enum: MANPOWER_STATUSES,
-            default: "SUBMITTED",
+            default: "PENDING_REVIEW",
             index: true,
         },
         adminRemarks: String,
+        rejectionReason: String,
+        clarificationNote: String,
+        reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
+        reviewedByName: String,
+        reviewedAt: Date,
+        reviewAction: String,
         assignedSupervisor: String,
+        supervisor: {
+            supervisorId: { type: Schema.Types.ObjectId, ref: "User" },
+            name: String,
+            phone: String,
+            role: { type: String, default: "Field Supervisor" },
+            responsibilities: String,
+            assignedAt: Date,
+            assignedBy: { type: Schema.Types.ObjectId, ref: "User" },
+            status: { type: String, default: "ASSIGNED" },
+            shareContactWithCustomer: { type: Boolean, default: true },
+        },
+        assignedWorkersCount: { type: Number, default: 0 },
+        dispatchedAt: Date,
+        dispatchedBy: { type: Schema.Types.ObjectId, ref: "User" },
+        workStartedAt: Date,
+        workCompletedAt: Date,
+        completionNotes: String,
+        customerConfirmedAt: Date,
+        customerConfirmationNote: String,
+        idempotencyKey: { type: String, sparse: true },
     },
     { timestamps: true }
+);
+
+manpowerRequirementSchema.index({ location: "2dsphere" }, { sparse: true });
+manpowerRequirementSchema.index(
+    { customerId: 1, idempotencyKey: 1 },
+    { unique: true, sparse: true }
 );
 
 export const ManpowerRequirementModel = model(

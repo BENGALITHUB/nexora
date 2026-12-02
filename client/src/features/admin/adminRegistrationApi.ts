@@ -1,5 +1,4 @@
-import { env } from "../../config/environment";
-import { AdminAuthApiError } from "./adminAuthApi";
+import { adminRequest } from "./adminApiClient";
 
 export interface RegistrationItem {
     id: string;
@@ -105,52 +104,8 @@ export interface PaginatedRegistrationsResponse {
     };
 }
 
-function csrfToken(): string | undefined {
-    if (typeof document === "undefined") return undefined;
-    return document.cookie
-        .split("; ")
-        .find((value) => value.startsWith("nexora_csrf="))
-        ?.split("=")
-        .slice(1)
-        .join("=");
-}
-
-async function adminApi<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const csrf = csrfToken();
-    let response: Response;
-    try {
-        response = await fetch(`${env.VITE_API_BASE_URL}${path}`, {
-            ...init,
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json",
-                ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}),
-                ...init.headers,
-            },
-        });
-    } catch {
-        throw new AdminAuthApiError(
-            "NETWORK_ERROR",
-            "Unable to communicate with the administrative gateway. Please verify network status.",
-            0
-        );
-    }
-
-    const payload = (await response.json().catch(() => null)) as
-        | { success: true; data: T; message?: string }
-        | { success: false; error: { code: string; message: string } }
-        | null;
-
-    if (!response.ok || !payload || !payload.success) {
-        const error = payload && !payload.success ? payload.error : undefined;
-        throw new AdminAuthApiError(
-            error?.code ?? "REQUEST_FAILED",
-            error?.message ?? "The administrative request could not be completed.",
-            response.status
-        );
-    }
-
-    return payload.data;
+function adminApi<T>(path: string, init: RequestInit = {}): Promise<T> {
+    return adminRequest<T>(path, init);
 }
 
 export function fetchRegistrationStats(): Promise<RegistrationStatsResponse> {

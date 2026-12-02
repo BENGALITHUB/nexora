@@ -9,6 +9,7 @@ import {
     adminLogin,
     adminVerifyOtp,
     adminResendOtp,
+    adminRefresh,
     getAdminMe,
     adminLogout,
 } from "../modules/admin/adminAuth.controller.js";
@@ -24,6 +25,9 @@ import {
     getAdminPlatformPreferences,
     updateAdminPlatformPreferences,
     getAdminAuditLogs,
+    getAdminServiceCategories,
+    createAdminServiceCategory,
+    updateAdminServiceCategory,
 } from "../modules/admin/adminManagement.controller.js";
 
 export const adminRouter = express.Router();
@@ -54,6 +58,12 @@ adminRouter.post(
     asyncHandler(adminResendOtp)
 );
 
+adminRouter.post(
+    "/refresh",
+    requireTrustedOrigin,
+    asyncHandler(adminRefresh)
+);
+
 adminRouter.get(
     "/me",
     authenticate,
@@ -64,8 +74,6 @@ adminRouter.get(
 adminRouter.post(
     "/logout",
     requireTrustedOrigin,
-    authenticate,
-    authorize("admin"),
     asyncHandler(adminLogout)
 );
 
@@ -141,6 +149,33 @@ adminRouter.get(
     authenticate,
     authorize("admin"),
     asyncHandler(getAdminAuditLogs)
+);
+
+/* -------------------------------------------------------------------------- */
+/*                     5. SERVICE CATALOGUE ENDPOINTS                         */
+/* -------------------------------------------------------------------------- */
+
+adminRouter.get(
+    "/categories",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminServiceCategories)
+);
+
+adminRouter.post(
+    "/categories",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(createAdminServiceCategory)
+);
+
+adminRouter.patch(
+    "/categories/:id",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(updateAdminServiceCategory)
 );
 
 export default adminRouter;

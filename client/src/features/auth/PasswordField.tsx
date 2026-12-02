@@ -8,10 +8,12 @@ export function PasswordField({
     label,
     name,
     autoComplete,
+    placeholder,
 }: {
     label: string;
     name: string;
     autoComplete: "current-password" | "new-password";
+    placeholder?: string;
 }) {
     const id = useId();
     const [visible, setVisible] = useState(false);
@@ -28,6 +30,7 @@ export function PasswordField({
                     autoComplete={autoComplete}
                     maxLength={72}
                     required
+                    placeholder={placeholder}
                     className={`${credentialInputClass} pr-12`}
                 />
                 <button

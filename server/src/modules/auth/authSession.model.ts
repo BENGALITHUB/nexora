@@ -13,6 +13,13 @@ const authSessionSchema = new Schema(
         csrfTokenHash: { type: String, required: true, select: false },
         expiresAt: { type: Date, required: true },
         revokedAt: { type: Date, default: null },
+        sessionType: {
+            type: String,
+            enum: ["public", "admin"],
+            default: "public",
+            index: true,
+        },
+        lastActivityAt: { type: Date, default: Date.now },
         scope: { type: String, enum: ["full", "password_change"], default: "full" },
         passwordVersion: String,
         ipHash: String,
