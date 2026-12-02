@@ -16,8 +16,8 @@ const manpowerRequirementSchema = new Schema(
         numWorkers: { type: Number, required: true, min: 1, max: 100 },
         description: { type: String, required: true, maxlength: 2000 },
         address: { type: String, required: true },
-        city: { type: String, default: "Dinhata" },
-        pinCode: { type: String, default: "736135" },
+        city: { type: String, default: "" },
+        pinCode: { type: String, default: "" },
         requiredDate: { type: String, required: true },
         durationDays: { type: Number, default: 1 },
         budgetEstimated: { type: Number, default: 1000 },
@@ -49,12 +49,14 @@ const customerReviewSchema = new Schema(
         providerName: { type: String, required: true },
         serviceName: { type: String, required: true },
         rating: { type: Number, required: true, min: 1, max: 5 },
-        comment: { type: String, required: true, maxlength: 1000 },
+        comment: { type: String, default: "", maxlength: 1000 },
         verifiedBooking: { type: Boolean, default: true },
         providerReply: String,
     },
     { timestamps: true }
 );
+
+customerReviewSchema.index({ bookingId: 1, customerId: 1 }, { unique: true });
 
 export const CustomerReviewModel = model(
     "CustomerReview",
@@ -89,12 +91,49 @@ export const savedAddressSchema = new Schema(
         label: { type: String, enum: ["Home", "Office", "Other"], default: "Home" },
         addressLine: { type: String, required: true },
         area: { type: String, required: true },
-        city: { type: String, default: "Dinhata" },
+        city: { type: String, default: "" },
         pinCode: { type: String, required: true },
-        state: { type: String, default: "West Bengal" },
+        state: { type: String, default: "" },
+        latitude: { type: Number },
+        longitude: { type: Number },
         isDefault: { type: Boolean, default: false },
     },
     { timestamps: true }
 );
 
 export const SavedAddressModel = model("SavedAddress", savedAddressSchema);
+
+// --- Customer Notification Model ---
+const customerNotificationSchema = new Schema(
+    {
+        customerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+        type: {
+            type: String,
+            enum: ["BOOKING", "MATCH", "PAYMENT", "SYSTEM", "MANPOWER"],
+            required: true,
+        },
+        title: { type: String, required: true },
+        message: { type: String, required: true },
+        link: { type: String, default: "/customer/overview" },
+        read: { type: Boolean, default: false, index: true },
+        emailEventType: { type: String },
+        emailStatus: {
+            type: String,
+            enum: ["NOT_APPLICABLE", "PENDING", "SENT", "FAILED"],
+            default: "NOT_APPLICABLE",
+        },
+        emailOutboxId: { type: String },
+        eventKey: { type: String, index: true, sparse: true },
+    },
+    { timestamps: true }
+);
+
+customerNotificationSchema.index(
+    { customerId: 1, eventKey: 1 },
+    { unique: true, sparse: true }
+);
+
+export const CustomerNotificationModel = model(
+    "CustomerNotification",
+    customerNotificationSchema
+);

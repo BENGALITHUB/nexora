@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
     MapPin,
@@ -9,54 +9,90 @@ import {
     CheckCircle2,
     X,
     Check,
+    AlertCircle,
+    RefreshCw,
+    Compass,
 } from "lucide-react";
+import { LocationManagerPanel } from "../../components/customer/LocationManagerPanel";
 import {
     getSavedAddresses,
     saveAddress,
+    setDefaultAddress,
     deleteAddress,
     type CustomerSavedAddressItem,
+    type CustomerProfileData,
+    type ResolvedLocationResult,
+    type ServiceLocationRegion,
 } from "../../features/customer/customerApi";
 
 interface OutletContextType {
+    profile: CustomerProfileData;
+    locations: ServiceLocationRegion[];
+    setSelectedLocation?: (loc: string) => void;
     showToast: (msg: string) => void;
 }
 
 export const SavedAddressesPage: React.FC = () => {
-    const { showToast } = useOutletContext<OutletContextType>();
+    const { profile, locations = [], showToast } = useOutletContext<OutletContextType>();
     const [addresses, setAddresses] = useState<CustomerSavedAddressItem[]>([]);
     const [showModal, setShowModal] = useState(false);
+    const [showLocationTools, setShowLocationTools] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
-    // Form State
     const [label, setLabel] = useState<"Home" | "Office" | "Other">("Home");
     const [addressLine, setAddressLine] = useState("");
     const [area, setArea] = useState("");
-    const [city, setCity] = useState("Dinhata");
-    const [pinCode, setPinCode] = useState("736135");
-    const [stateVal, setStateVal] = useState("West Bengal");
+    const [city, setCity] = useState(profile.location.city || "");
+    const [pinCode, setPinCode] = useState(profile.location.pinCode || "");
+    const [stateVal, setStateVal] = useState(profile.location.state || "");
+    const [latitude, setLatitude] = useState<number | undefined>(undefined);
+    const [longitude, setLongitude] = useState<number | undefined>(undefined);
     const [isDefault, setIsDefault] = useState(false);
     const [saving, setSaving] = useState(false);
 
-    useEffect(() => {
-        getSavedAddresses()
-            .then(setAddresses)
-            .finally(() => setLoading(false));
+    const loadAddresses = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const list = await getSavedAddresses();
+            setAddresses(list);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Failed to load saved addresses."
+            );
+        } finally {
+            setLoading(false);
+        }
     }, []);
+
+    useEffect(() => {
+        void loadAddresses();
+    }, [loadAddresses]);
 
     const handleDelete = async (addressId: string) => {
         if (!window.confirm("Are you sure you want to delete this saved address?")) return;
-        await deleteAddress(addressId);
-        setAddresses((prev) => prev.filter((a) => a.addressId !== addressId && a.id !== addressId));
-        showToast("Saved address removed.");
+        try {
+            await deleteAddress(addressId);
+            setAddresses((prev) =>
+                prev.filter((a) => a.addressId !== addressId && a.id !== addressId)
+            );
+            showToast("Saved address removed.");
+        } catch (err) {
+            showToast(err instanceof Error ? err.message : "Failed to delete address.");
+        }
     };
 
     const handleSetDefault = async (target: CustomerSavedAddressItem) => {
-        const updatedList = addresses.map((a) => ({
-            ...a,
-            isDefault: a.id === target.id,
-        }));
-        setAddresses(updatedList);
-        showToast(`Default address set to ${target.label} (${target.area})`);
+        try {
+            const updatedList = await setDefaultAddress(target.addressId || target.id);
+            setAddresses(updatedList);
+            showToast(`Default address set to ${target.label} (${target.area})`);
+        } catch (err) {
+            showToast(
+                err instanceof Error ? err.message : "Failed to update default address."
+            );
+        }
     };
 
     const handleAddSubmit = async (e: React.FormEvent) => {
@@ -70,6 +106,8 @@ export const SavedAddressesPage: React.FC = () => {
                 city,
                 pinCode,
                 state: stateVal,
+                latitude,
+                longitude,
                 isDefault,
             });
             if (isDefault) {
@@ -82,15 +120,28 @@ export const SavedAddressesPage: React.FC = () => {
             }
             showToast("New service address saved successfully!");
             setShowModal(false);
-            // reset
             setAddressLine("");
             setArea("");
+            setLatitude(undefined);
+            setLongitude(undefined);
             setIsDefault(false);
-        } catch {
-            showToast("Failed to save address.");
+        } catch (err) {
+            showToast(err instanceof Error ? err.message : "Failed to save address.");
         } finally {
             setSaving(false);
         }
+    };
+
+    const handleApplyResolvedToForm = (resolved: ResolvedLocationResult) => {
+        if (resolved.addressLine) setAddressLine(resolved.addressLine);
+        if (resolved.area) setArea(resolved.area);
+        if (resolved.city) setCity(resolved.city);
+        if (resolved.pinCode) setPinCode(resolved.pinCode);
+        if (resolved.state) setStateVal(resolved.state);
+        if (typeof resolved.latitude === "number") setLatitude(resolved.latitude);
+        if (typeof resolved.longitude === "number") setLongitude(resolved.longitude);
+        setShowModal(true);
+        showToast(`Address fields pre-filled for ${resolved.label}.`);
     };
 
     const getLabelIcon = (type: "Home" | "Office" | "Other") => {
@@ -106,26 +157,71 @@ export const SavedAddressesPage: React.FC = () => {
 
     return (
         <div className="space-y-6">
-            {/* Header & Add Button */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-xl sm:text-2xl font-black text-[#101F30] dark:text-[#F8F6F1] tracking-tight">
                         Saved Addresses
                     </h1>
                     <p className="text-xs sm:text-sm text-[#83918D] mt-0.5">
-                        Manage delivery and service locations for quick 1-click booking across Dinhata & Cooch Behar.
+                        Manage your service locations for quick 1-click booking.
                     </p>
                 </div>
-                <button
-                    type="button"
-                    onClick={() => setShowModal(true)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black bg-[#C6A56B] text-[#0A1420] hover:bg-[#E0C797] transition shadow-md self-start sm:self-auto"
-                >
-                    <Plus className="w-4 h-4" /> Add New Address
-                </button>
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                    <button
+                        type="button"
+                        onClick={() => setShowLocationTools((prev) => !prev)}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B] transition"
+                    >
+                        <Compass className="w-4 h-4 text-[#C6A56B]" />
+                        {showLocationTools ? "Hide Location Checker" : "Detect / Check Location"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setShowModal(true)}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black bg-[#C6A56B] text-[#0A1420] hover:bg-[#E0C797] transition shadow-md"
+                    >
+                        <Plus className="w-4 h-4" /> Add New Address
+                    </button>
+                </div>
             </div>
 
-            {/* Address Cards Grid */}
+            {showLocationTools && (
+                <div className="rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-5 shadow-sm space-y-3">
+                    <div>
+                        <h2 className="text-sm font-black text-[#101F30] dark:text-[#F8F6F1]">
+                            Check Service Coverage &amp; Auto-Fill Address
+                        </h2>
+                        <p className="text-[11px] text-[#83918D]">
+                            Use GPS, search, PIN code, interactive map pin, or manual entry to verify serviceability and pre-fill an address.
+                        </p>
+                    </div>
+                    <LocationManagerPanel
+                        locations={locations}
+                        initialAddressLine={profile.location.address}
+                        initialCity={profile.location.city}
+                        initialState={profile.location.state}
+                        initialPinCode={profile.location.pinCode}
+                        onApplyLocation={handleApplyResolvedToForm}
+                    />
+                </div>
+            )}
+
+            {error && (
+                <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs">
+                    <span className="flex items-center gap-2 font-semibold">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        {error}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => void loadAddresses()}
+                        className="inline-flex items-center gap-1 font-bold underline"
+                    >
+                        <RefreshCw className="w-3.5 h-3.5" /> Retry
+                    </button>
+                </div>
+            )}
+
             {loading ? (
                 <div className="text-center py-12 text-xs font-bold text-[#83918D]">
                     Loading saved addresses…
@@ -137,7 +233,7 @@ export const SavedAddressesPage: React.FC = () => {
                         No saved addresses yet
                     </h3>
                     <p className="text-xs text-[#83918D] max-w-sm mx-auto mt-1 mb-5">
-                        Save your home, office, or shop address so technicians can find you easily without phone directions.
+                        Save your home, office, or shop address so technicians can find you easily.
                     </p>
                     <button
                         type="button"
@@ -180,16 +276,24 @@ export const SavedAddressesPage: React.FC = () => {
                                     {addr.addressLine}
                                 </p>
                                 <p className="text-xs text-[#83918D] mt-1">
-                                    {addr.area}, {addr.city} - {addr.pinCode}
+                                    {[addr.area, addr.city].filter(Boolean).join(", ")} - {addr.pinCode}
                                 </p>
-                                <p className="text-[11px] text-[#83918D]">{addr.state}</p>
+                                {addr.state && (
+                                    <p className="text-[11px] text-[#83918D]">{addr.state}</p>
+                                )}
+                                {typeof addr.latitude === "number" &&
+                                    typeof addr.longitude === "number" && (
+                                        <p className="text-[10px] font-mono text-[#9E7F46] dark:text-[#C6A56B] mt-1">
+                                            Pin: {addr.latitude.toFixed(4)}, {addr.longitude.toFixed(4)}
+                                        </p>
+                                    )}
                             </div>
 
                             <div className="pt-4 mt-4 border-t border-[#E9E5DD] dark:border-[#1E344F] flex items-center justify-between text-xs">
                                 {!addr.isDefault ? (
                                     <button
                                         type="button"
-                                        onClick={() => handleSetDefault(addr)}
+                                        onClick={() => void handleSetDefault(addr)}
                                         className="text-[#C6A56B] hover:text-[#9E7F46] font-bold text-[11px]"
                                     >
                                         Set as Default
@@ -202,7 +306,7 @@ export const SavedAddressesPage: React.FC = () => {
 
                                 <button
                                     type="button"
-                                    onClick={() => handleDelete(addr.addressId || addr.id)}
+                                    onClick={() => void handleDelete(addr.addressId || addr.id)}
                                     className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition"
                                     title="Delete address"
                                 >
@@ -214,10 +318,9 @@ export const SavedAddressesPage: React.FC = () => {
                 </div>
             )}
 
-            {/* Modal Dialog: Add New Address */}
             {showModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-                    <div className="bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
                         <div className="flex items-center justify-between pb-3 border-b border-[#E9E5DD] dark:border-[#1E344F]">
                             <div className="flex items-center gap-2">
                                 <div className="p-2 rounded-xl bg-[#C6A56B]/15 text-[#C6A56B]">
@@ -228,7 +331,7 @@ export const SavedAddressesPage: React.FC = () => {
                                         Add New Address
                                     </h3>
                                     <p className="text-[11px] text-[#83918D]">
-                                        Save a recurring service location in Dinhata subdivision
+                                        Save a recurring service location
                                     </p>
                                 </div>
                             </div>
@@ -241,8 +344,19 @@ export const SavedAddressesPage: React.FC = () => {
                             </button>
                         </div>
 
+                        <div className="mb-2">
+                            <LocationManagerPanel
+                                compact
+                                locations={locations}
+                                initialAddressLine={addressLine || profile.location.address}
+                                initialCity={city || profile.location.city}
+                                initialState={stateVal || profile.location.state}
+                                initialPinCode={pinCode || profile.location.pinCode}
+                                onApplyLocation={handleApplyResolvedToForm}
+                            />
+                        </div>
+
                         <form onSubmit={handleAddSubmit} className="space-y-4">
-                            {/* Label Selector */}
                             <div>
                                 <label className="block text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wider mb-2">
                                     Address Type
@@ -266,7 +380,6 @@ export const SavedAddressesPage: React.FC = () => {
                                 </div>
                             </div>
 
-                            {/* Address Line */}
                             <div>
                                 <label className="block text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wider mb-1.5">
                                     House / Flat No, Building, Street
@@ -274,14 +387,14 @@ export const SavedAddressesPage: React.FC = () => {
                                 <input
                                     type="text"
                                     required
+                                    minLength={5}
                                     value={addressLine}
                                     onChange={(e) => setAddressLine(e.target.value)}
-                                    placeholder="E.g. Flat 3B, Ghosh Bhavan, Netaji Road"
+                                    placeholder="E.g. Flat 3B, Netaji Road"
                                     className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
                                 />
                             </div>
 
-                            {/* Area & Landmark */}
                             <div>
                                 <label className="block text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wider mb-1.5">
                                     Area / Neighborhood / Landmark
@@ -289,15 +402,15 @@ export const SavedAddressesPage: React.FC = () => {
                                 <input
                                     type="text"
                                     required
+                                    minLength={2}
                                     value={area}
                                     onChange={(e) => setArea(e.target.value)}
-                                    placeholder="E.g. Babupara, Near Main Post Office"
+                                    placeholder="E.g. Near Main Post Office"
                                     className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
                                 />
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">
-                                {/* City */}
                                 <div>
                                     <label className="block text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wider mb-1.5">
                                         Town / City
@@ -307,11 +420,11 @@ export const SavedAddressesPage: React.FC = () => {
                                         required
                                         value={city}
                                         onChange={(e) => setCity(e.target.value)}
+                                        placeholder="Town / City"
                                         className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
                                     />
                                 </div>
 
-                                {/* PIN Code */}
                                 <div>
                                     <label className="block text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wider mb-1.5">
                                         PIN Code
@@ -319,28 +432,30 @@ export const SavedAddressesPage: React.FC = () => {
                                     <input
                                         type="text"
                                         required
+                                        pattern="\d{6}"
                                         maxLength={6}
                                         value={pinCode}
                                         onChange={(e) => setPinCode(e.target.value)}
+                                        placeholder="6-digit PIN"
                                         className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
                                     />
                                 </div>
                             </div>
 
-                            {/* State */}
                             <div>
                                 <label className="block text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wider mb-1.5">
                                     State
                                 </label>
                                 <input
                                     type="text"
+                                    required
                                     value={stateVal}
                                     onChange={(e) => setStateVal(e.target.value)}
-                                    className="w-full px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#83918D]"
+                                    placeholder="State"
+                                    className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
                                 />
                             </div>
 
-                            {/* Default Checkbox */}
                             <label className="flex items-center gap-2.5 cursor-pointer pt-1">
                                 <input
                                     type="checkbox"
@@ -353,7 +468,6 @@ export const SavedAddressesPage: React.FC = () => {
                                 </span>
                             </label>
 
-                            {/* Submit & Cancel */}
                             <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E9E5DD] dark:border-[#1E344F]">
                                 <button
                                     type="button"

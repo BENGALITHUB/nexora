@@ -1,75 +1,354 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { useOutletContext, Link } from "react-router-dom";
 import {
     Star,
+    AlertCircle,
+    RefreshCw,
+    Clock,
+    CheckCircle2,
+    MessageSquarePlus,
 } from "lucide-react";
 import {
     getCustomerReviews,
+    getCustomerBookings,
+    submitReview,
+    formatDisplayDate,
     type CustomerReviewItem,
+    type CustomerBookingItem,
 } from "../../features/customer/customerApi";
-import { INITIAL_CUSTOMER_REVIEWS } from "../../features/customer/mockCustomerData";
+
+interface OutletContextType {
+    showToast?: (msg: string) => void;
+    refreshData?: () => Promise<void>;
+}
 
 export const CustomerReviewsPage: React.FC = () => {
-    const [reviews, setReviews] = useState<CustomerReviewItem[]>(INITIAL_CUSTOMER_REVIEWS);
+    const context = useOutletContext<OutletContextType | null>();
+    const [reviews, setReviews] = useState<CustomerReviewItem[]>([]);
+    const [eligibleBookings, setEligibleBookings] = useState<CustomerBookingItem[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    const [activeBooking, setActiveBooking] = useState<CustomerBookingItem | null>(null);
+    const [rating, setRating] = useState(5);
+    const [comment, setComment] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
+
+    const loadData = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const [reviewList, paidBookings] = await Promise.all([
+                getCustomerReviews(),
+                getCustomerBookings({ status: "PAYMENT_COMPLETED" }).catch(
+                    () => [] as CustomerBookingItem[]
+                ),
+            ]);
+            setReviews(reviewList);
+            const reviewedIds = new Set(reviewList.map((r) => r.bookingId));
+            setEligibleBookings(
+                paidBookings.filter(
+                    (b) =>
+                        b.status === "PAYMENT_COMPLETED" &&
+                        !b.hasReview &&
+                        !reviewedIds.has(b.bookingId)
+                )
+            );
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Failed to load your reviews."
+            );
+        } finally {
+            setLoading(false);
+        }
+    }, []);
 
     useEffect(() => {
-        getCustomerReviews().then(setReviews);
-    }, []);
+        void loadData();
+    }, [loadData]);
+
+    const openReviewForm = (booking: CustomerBookingItem) => {
+        setActiveBooking(booking);
+        setRating(5);
+        setComment("");
+        setSubmitError(null);
+    };
+
+    const handleSubmitReview = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!activeBooking || submitting) return;
+        setSubmitting(true);
+        setSubmitError(null);
+        try {
+            const created = await submitReview({
+                bookingId: activeBooking.bookingId,
+                rating,
+                comment: comment.trim(),
+            });
+            setReviews((prev) => [created, ...prev]);
+            setEligibleBookings((prev) =>
+                prev.filter((b) => b.bookingId !== activeBooking.bookingId)
+            );
+            setActiveBooking(null);
+            setComment("");
+            context?.showToast?.("Thank you! Your rating and review have been saved.");
+            await context?.refreshData?.();
+        } catch (err) {
+            setSubmitError(
+                err instanceof Error ? err.message : "Could not submit review."
+            );
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     return (
         <div className="space-y-6 max-w-4xl">
-            {/* Header */}
             <div>
                 <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">
                     My Reviews & Quality Feedback
                 </h2>
                 <p className="text-xs text-[#83918D]">
-                    Feedback you have submitted for verified local electricians, plumbers, and technicians in Dinhata
+                    Rate verified professionals (1–5 stars) with an optional written review after payment completion
                 </p>
             </div>
 
-            {/* Reviews List */}
-            <div className="space-y-4">
-                {reviews.map((rev) => (
-                    <div
-                        key={rev.id}
-                        className="p-5 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm space-y-3"
+            {error && (
+                <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs">
+                    <span className="flex items-center gap-2 font-semibold">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        {error}
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => void loadData()}
+                        className="inline-flex items-center gap-1 font-bold underline"
                     >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="space-y-0.5">
-                                <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
-                                    {rev.serviceName}
-                                </h3>
-                                <p className="text-xs text-[#C6A56B] font-semibold">
-                                    Technician: {rev.providerName} • Ref: {rev.bookingId}
-                                </p>
-                            </div>
+                        <RefreshCw className="w-3.5 h-3.5" /> Retry
+                    </button>
+                </div>
+            )}
 
-                            <div className="flex items-center gap-2">
-                                <div className="flex items-center gap-0.5">
-                                    {[...Array(rev.rating)].map((_, i) => (
-                                        <Star key={i} className="w-4 h-4 text-amber-500 fill-amber-500" />
-                                    ))}
-                                </div>
-                                <span className="text-[11px] text-[#83918D]">{rev.date}</span>
-                            </div>
-                        </div>
-
-                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] leading-relaxed">
-                            "{rev.comment}"
-                        </p>
-
-                        {/* Provider Reply if available */}
-                        {rev.providerReply && (
-                            <div className="p-3 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border-l-2 border-[#C6A56B] text-xs">
-                                <span className="font-bold text-[#101F30] dark:text-[#F8F6F1] block mb-0.5">
-                                    Response from {rev.providerName}:
-                                </span>
-                                <p className="text-[#576561] dark:text-[#83918D]">{rev.providerReply}</p>
-                            </div>
-                        )}
+            {/* Rating Reminder / Eligibility Section */}
+            {!loading && eligibleBookings.length > 0 ? (
+                <div
+                    className="p-5 rounded-2xl bg-[#C6A56B]/15 border border-[#C6A56B]/50 space-y-3"
+                    data-testid="rating-reminder-banner"
+                >
+                    <div className="flex items-center gap-2 text-xs font-black text-[#101F30] dark:text-[#F8F6F1]">
+                        <Clock className="w-4 h-4 text-[#C6A56B]" />
+                        <span>
+                            Rating Reminder: You have {eligibleBookings.length} paid booking
+                            {eligibleBookings.length > 1 ? "s" : ""} ready for feedback
+                        </span>
                     </div>
-                ))}
-            </div>
+
+                    <div className="space-y-2">
+                        {eligibleBookings.map((b) => (
+                            <div
+                                key={b.bookingId}
+                                className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs"
+                            >
+                                <div>
+                                    <p className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                        {b.serviceName}
+                                    </p>
+                                    <p className="text-[11px] text-[#83918D]">
+                                        Provider: {b.providerName} · {b.bookingId}
+                                    </p>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => openReviewForm(b)}
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] text-[#0A1420] text-xs font-black transition-colors"
+                                >
+                                    <MessageSquarePlus className="w-3.5 h-3.5" />
+                                    <span>Rate & Review</span>
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            ) : !loading ? (
+                <div
+                    className="p-4 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] flex flex-wrap items-center justify-between gap-3 text-xs"
+                    data-testid="no-eligible-bookings-notice"
+                >
+                    <div className="flex items-center gap-2 text-[#576561] dark:text-[#83918D]">
+                        <CheckCircle2 className="w-4 h-4 text-[#C6A56B] shrink-0" />
+                        <span>
+                            No paid bookings (<code>PAYMENT_COMPLETED</code>) are awaiting a review right now.
+                            Reviews unlock once payment for a completed booking is recorded.
+                        </span>
+                    </div>
+                    <Link
+                        to="/customer/bookings"
+                        className="font-bold text-[#C6A56B] hover:underline"
+                    >
+                        View Bookings
+                    </Link>
+                </div>
+            ) : null}
+
+            {activeBooking && (
+                <form
+                    onSubmit={handleSubmitReview}
+                    className="p-6 rounded-2xl bg-white dark:bg-[#101F30] border-2 border-[#C6A56B] space-y-4 shadow-sm"
+                    data-testid="review-submission-form"
+                >
+                    <div className="flex items-center justify-between pb-2 border-b border-[#E9E5DD] dark:border-[#1E344F]">
+                        <div>
+                            <h3 className="text-sm font-black text-[#101F30] dark:text-[#F8F6F1]">
+                                Rate {activeBooking.providerName}
+                            </h3>
+                            <p className="text-[11px] text-[#83918D]">
+                                {activeBooking.serviceName} · {activeBooking.bookingId}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setActiveBooking(null)}
+                            className="text-xs font-bold text-[#83918D]"
+                        >
+                            Close
+                        </button>
+                    </div>
+
+                    <div>
+                        <p className="text-[11px] font-bold uppercase text-[#83918D] mb-2">
+                            Select Rating (1–5 Stars) *
+                        </p>
+                        <div className="flex items-center gap-2">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                                <button
+                                    key={s}
+                                    type="button"
+                                    aria-label={`Rate ${s} star${s > 1 ? "s" : ""}`}
+                                    onClick={() => setRating(s)}
+                                    className="p-1 text-amber-500 focus:outline-none"
+                                >
+                                    <Star
+                                        className={`w-7 h-7 ${
+                                            s <= rating
+                                                ? "fill-amber-500"
+                                                : "text-slate-300 dark:text-slate-700"
+                                        }`}
+                                    />
+                                </button>
+                            ))}
+                            <span className="ml-2 text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                {rating} / 5
+                            </span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label
+                            htmlFor="optional-review-comment"
+                            className="block text-[11px] font-bold uppercase text-[#83918D] mb-1"
+                        >
+                            Written Review (Optional)
+                        </label>
+                        <textarea
+                            id="optional-review-comment"
+                            rows={3}
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                            placeholder="Share feedback on punctuality, workmanship, and pricing (optional)…"
+                            className="w-full px-3 py-2 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs focus:outline-none focus:border-[#C6A56B]"
+                        />
+                    </div>
+
+                    {submitError && (
+                        <p className="text-xs font-semibold text-rose-600">{submitError}</p>
+                    )}
+
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="px-5 py-2.5 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] disabled:opacity-50 text-[#0A1420] text-xs font-black"
+                        >
+                            {submitting ? "Submitting…" : "Submit Review"}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveBooking(null)}
+                            className="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold"
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            )}
+
+            {loading ? (
+                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#83918D]">
+                    Loading your reviews…
+                </div>
+            ) : reviews.length === 0 ? (
+                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-2">
+                    <Star className="w-10 h-10 mx-auto text-[#C6A56B] opacity-70" />
+                    <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                        No Reviews Submitted Yet
+                    </h3>
+                    <p className="text-xs text-[#83918D]">
+                        Once a booking completes payment (<code>PAYMENT_COMPLETED</code>), your submitted ratings and reviews will appear here.
+                    </p>
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {reviews.map((rev) => (
+                        <div
+                            key={rev.id}
+                            className="p-5 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm space-y-3"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="space-y-0.5">
+                                    <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                        {rev.serviceName}
+                                    </h3>
+                                    <p className="text-xs text-[#C6A56B] font-semibold">
+                                        Technician: {rev.providerName} • Ref: {rev.bookingId}
+                                    </p>
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-0.5">
+                                        {[...Array(rev.rating)].map((_, i) => (
+                                            <Star key={i} className="w-4 h-4 text-amber-500 fill-amber-500" />
+                                        ))}
+                                    </div>
+                                    <span className="text-[11px] text-[#83918D]">
+                                        {formatDisplayDate(rev.date)}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {rev.comment ? (
+                                <p className="text-xs text-[#576561] dark:text-[#B3C1BD] leading-relaxed">
+                                    "{rev.comment}"
+                                </p>
+                            ) : (
+                                <p className="text-xs italic text-[#83918D]">
+                                    Rated {rev.rating}/5 stars (no written comment added).
+                                </p>
+                            )}
+
+                            {rev.providerReply && (
+                                <div className="p-3 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border-l-2 border-[#C6A56B] text-xs">
+                                    <span className="font-bold text-[#101F30] dark:text-[#F8F6F1] block mb-0.5">
+                                        Response from {rev.providerName}:
+                                    </span>
+                                    <p className="text-[#576561] dark:text-[#83918D]">{rev.providerReply}</p>
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            )}
         </div>
     );
 };

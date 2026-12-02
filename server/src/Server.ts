@@ -4,6 +4,7 @@ import { app } from "./App.js";
 import { env } from "./config/environment.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
 import { retryPendingEmailOutbox } from "./services/email/email.service.js";
+import { attachChatSocket } from "./socket/chatSocket.js";
 
 const server = http.createServer(app);
 let outboxTimer: NodeJS.Timeout | undefined;
@@ -19,21 +20,13 @@ function pollEmailOutbox(): void {
 // Initialize Socket.IO with CORS settings aligned with env configuration
 export const io = new SocketIOServer(server, {
     cors: {
-        origin: env.CORS_ORIGIN,
+        origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
         methods: ["GET", "POST"],
         credentials: true,
     },
 });
 
-io.on("connection", (socket) => {
-    console.log(`⚡ [Socket.IO] Client connected: ${socket.id}`);
-
-    socket.on("disconnect", (reason) => {
-        console.log(
-            `🔌 [Socket.IO] Client disconnected: ${socket.id} (${reason})`
-        );
-    });
-});
+attachChatSocket(io);
 
 /**
  * Starts the HTTP server and establishes the database connection.

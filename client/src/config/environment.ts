@@ -3,6 +3,7 @@ import { z } from "zod";
 const clientEnvSchema = z.object({
     VITE_API_BASE_URL: z.string().default("http://localhost:5000/api/v1"),
     VITE_SOCKET_URL: z.string().default("http://localhost:5000"),
+    VITE_GOOGLE_MAPS_API_KEY: z.string().optional(),
     MODE: z.string().default("development"),
     DEV: z.boolean().default(true),
     PROD: z.boolean().default(false),
@@ -14,6 +15,7 @@ function loadClientEnv(): ClientEnvironment {
     const rawEnv = {
         VITE_API_BASE_URL: import.meta.env.VITE_API_BASE_URL,
         VITE_SOCKET_URL: import.meta.env.VITE_SOCKET_URL,
+        VITE_GOOGLE_MAPS_API_KEY: import.meta.env.VITE_GOOGLE_MAPS_API_KEY,
         MODE: import.meta.env.MODE,
         DEV: import.meta.env.DEV,
         PROD: import.meta.env.PROD,

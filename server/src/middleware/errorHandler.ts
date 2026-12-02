@@ -30,6 +30,22 @@ export function errorHandler(
         return;
     }
 
+    const maybeMulterError = error as { name?: string; code?: string; message?: string };
+    if (maybeMulterError?.name === "MulterError") {
+        const message =
+            maybeMulterError.code === "LIMIT_FILE_SIZE"
+                ? `Uploaded file exceeds the maximum allowed size (${env.MAX_FILE_SIZE_MB} MB).`
+                : maybeMulterError.message || "File upload failed.";
+        res.status(400).json({
+            success: false,
+            error: {
+                code: maybeMulterError.code || "UPLOAD_ERROR",
+                message,
+            },
+        });
+        return;
+    }
+
     const maybeMongoError = error as { code?: number; name?: string };
     if (maybeMongoError?.code === 11000) {
         res.status(409).json({

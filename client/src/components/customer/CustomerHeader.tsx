@@ -15,17 +15,21 @@ import {
 } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 import { useAccountSignOut } from "../../features/auth/useAccountSignOut";
+import { LocationSelectorModal } from "./LocationSelectorModal";
 import {
-    AVAILABLE_REGIONS,
+    getInitials,
     type CustomerProfileData,
     type CustomerNotificationItem,
-} from "../../features/customer/mockCustomerData";
+    type ResolvedLocationResult,
+    type ServiceLocationRegion,
+} from "../../features/customer/customerApi";
 
 interface CustomerHeaderProps {
     profile: CustomerProfileData;
     notifications: CustomerNotificationItem[];
+    locations: ServiceLocationRegion[];
     selectedLocation: string;
-    onSelectLocation: (loc: string) => void;
+    onSelectLocation: (loc: string, resolved?: ResolvedLocationResult) => void;
     searchQuery: string;
     onSearchChange: (q: string) => void;
     onOpenMobileMenu: () => void;
@@ -35,6 +39,7 @@ interface CustomerHeaderProps {
 export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
     profile,
     notifications,
+    locations,
     selectedLocation,
     onSelectLocation,
     searchQuery,
@@ -47,6 +52,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
     const { signOut, signingOut, signOutError } = useAccountSignOut();
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [locationMenuOpen, setLocationMenuOpen] = useState(false);
+    const [locationModalOpen, setLocationModalOpen] = useState(false);
 
     const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -56,6 +62,8 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
             navigate(`/customer/services?q=${encodeURIComponent(searchQuery)}`);
         }
     };
+
+    const firstName = profile.fullName.trim().split(" ")[0] || "Account";
 
     return (
         <header className="sticky top-0 z-30 flex items-center justify-between h-16 px-4 md:px-6 bg-[#F8F6F1] dark:bg-[#101F30] border-b border-[#E9E5DD] dark:border-[#1E344F] transition-colors">
@@ -79,7 +87,9 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                         aria-expanded={locationMenuOpen}
                     >
                         <MapPin className="w-3.5 h-3.5 text-[#C6A56B] shrink-0" />
-                        <span className="max-w-[130px] sm:max-w-[180px] truncate">{selectedLocation}</span>
+                        <span className="max-w-[130px] sm:max-w-[180px] truncate">
+                            {selectedLocation || "Select Location"}
+                        </span>
                         <ChevronDown className="w-3.5 h-3.5 text-[#83918D]" />
                     </button>
 
@@ -93,33 +103,66 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                             />
                             <div className="absolute left-0 z-50 w-64 mt-2 py-2 origin-top-left rounded-xl shadow-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-['Manrope',sans-serif]">
                                 <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#83918D] border-b border-[#E9E5DD] dark:border-[#1E344F]">
-                                    Select Service Area (Cooch Behar Dist.)
+                                    Select Service Area
                                 </div>
-                                <div className="py-1">
-                                    {AVAILABLE_REGIONS.map((reg) => {
-                                        const isSelected = selectedLocation.includes(reg.pinCode);
-                                        return (
-                                            <button
-                                                key={reg.pinCode}
-                                                type="button"
-                                                onClick={() => {
-                                                    onSelectLocation(`${reg.label} (${reg.pinCode})`);
-                                                    setLocationMenuOpen(false);
-                                                }}
-                                                className={`w-full flex items-center justify-between px-3 py-2 text-left hover:bg-[#F8F6F1] dark:hover:bg-[#182C43] transition-colors ${
-                                                    isSelected ? "text-[#C6A56B] font-bold" : "text-[#101F30] dark:text-[#F8F6F1]"
-                                                }`}
-                                            >
-                                                <span>{reg.label}</span>
-                                                {isSelected && <Check className="w-3.5 h-3.5 text-[#C6A56B]" />}
-                                            </button>
-                                        );
-                                    })}
+                                <div className="py-1 max-h-64 overflow-y-auto">
+                                    {locations.length === 0 ? (
+                                        <p className="px-3 py-2 text-[11px] text-[#83918D]">
+                                            {profile.location.city
+                                                ? `${profile.location.city}${profile.location.pinCode ? ` (${profile.location.pinCode})` : ""}`
+                                                : "No configured service regions"}
+                                        </p>
+                                    ) : (
+                                        locations.map((reg) => {
+                                            const isSelected =
+                                                selectedLocation === reg.label ||
+                                                (reg.primaryPinCode && selectedLocation.includes(reg.primaryPinCode));
+                                            return (
+                                                <button
+                                                    key={reg.id}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        onSelectLocation(reg.label);
+                                                        setLocationMenuOpen(false);
+                                                    }}
+                                                    className={`w-full flex items-center justify-between px-3 py-2 text-left hover:bg-[#F8F6F1] dark:hover:bg-[#182C43] transition-colors ${
+                                                        isSelected ? "text-[#C6A56B] font-bold" : "text-[#101F30] dark:text-[#F8F6F1]"
+                                                    }`}
+                                                >
+                                                    <span>{reg.label}</span>
+                                                    {isSelected && <Check className="w-3.5 h-3.5 text-[#C6A56B]" />}
+                                                </button>
+                                            );
+                                        })
+                                    )}
+                                </div>
+                                <div className="pt-1.5 mt-1 border-t border-[#E9E5DD] dark:border-[#1E344F] px-2">
+                                    <button
+                                        type="button"
+                                        data-testid="open-location-manager-btn"
+                                        onClick={() => {
+                                            setLocationMenuOpen(false);
+                                            setLocationModalOpen(true);
+                                        }}
+                                        className="w-full py-2 px-2.5 rounded-lg bg-[#C6A56B]/15 hover:bg-[#C6A56B]/25 text-[#9E7F46] dark:text-[#C6A56B] font-bold text-[11px] text-center transition"
+                                    >
+                                        GPS / Map Pin / PIN / Manual Entry
+                                    </button>
                                 </div>
                             </div>
                         </>
                     )}
                 </div>
+
+                <LocationSelectorModal
+                    open={locationModalOpen}
+                    onClose={() => setLocationModalOpen(false)}
+                    profile={profile}
+                    locations={locations}
+                    onApplyLocation={(resolved) =>
+                        onSelectLocation(resolved.label, resolved)
+                    }
+                />
 
                 <div className="hidden lg:flex flex-col ml-2">
                     <span className="text-[10px] uppercase font-bold tracking-wider text-[#83918D]">
@@ -150,7 +193,6 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
 
             {/* Right: Theme Toggle, Notifications, Avatar */}
             <div className="flex items-center gap-2 sm:gap-3">
-                {/* Theme Toggle Button */}
                 <button
                     type="button"
                     onClick={toggleTheme}
@@ -165,7 +207,6 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                     )}
                 </button>
 
-                {/* Notifications Bell */}
                 <Link
                     to="/customer/notifications"
                     className="relative p-2 rounded-lg text-[#576561] dark:text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1] hover:bg-[#E9E5DD]/60 dark:hover:bg-[#182C43] transition-colors focus:outline-none"
@@ -187,20 +228,22 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                         className="flex items-center gap-2 p-1 rounded-xl hover:bg-[#E9E5DD]/60 dark:hover:bg-[#182C43] transition-colors focus:outline-none"
                         aria-expanded={userMenuOpen}
                     >
-                        <img
-                            src={profile.profilePhoto || "/provider-avatar.jpg"}
-                            alt={profile.fullName}
-                            className="object-cover w-8 h-8 rounded-lg border border-[#C6A56B]/60 bg-[#182C43]"
-                            onError={(e) => {
-                                (e.target as HTMLElement).style.display = "none";
-                            }}
-                        />
+                        {profile.profilePhoto ? (
+                            <img
+                                src={profile.profilePhoto}
+                                alt={profile.fullName}
+                                className="object-cover w-8 h-8 rounded-lg border border-[#C6A56B]/60 bg-[#182C43]"
+                            />
+                        ) : (
+                            <div className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#C6A56B]/60 bg-[#182C43] text-[#C6A56B] text-[11px] font-black">
+                                {getInitials(profile.fullName)}
+                            </div>
+                        )}
                         <span className="hidden font-bold text-xs text-[#101F30] dark:text-[#F8F6F1] sm:inline max-w-[110px] truncate">
-                            {profile.fullName.split(" ")[0]}
+                            {firstName}
                         </span>
                     </button>
 
-                    {/* Dropdown Menu */}
                     {userMenuOpen && (
                         <>
                             <div
@@ -214,7 +257,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                                         {profile.fullName}
                                     </p>
                                     <p className="text-[11px] text-[#C6A56B] truncate font-medium">
-                                        {profile.mobile}
+                                        {profile.mobile || profile.email}
                                     </p>
                                 </div>
 
@@ -257,7 +300,11 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                                         <LogOut className="w-3.5 h-3.5" />
                                         {signingOut ? "Signing out…" : "Sign Out Portal"}
                                     </button>
-                                    {signOutError && <p role="alert" className="px-4 py-2 text-xs text-rose-600 dark:text-rose-400">{signOutError}</p>}
+                                    {signOutError && (
+                                        <p role="alert" className="px-4 py-2 text-xs text-rose-600 dark:text-rose-400">
+                                            {signOutError}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </>

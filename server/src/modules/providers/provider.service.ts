@@ -6,6 +6,7 @@ import {
     ProviderNotificationModel,
     SupportTicketModel,
 } from "./provider.model.js";
+import { createCustomerNotification } from "../customers/notificationDispatcher.js";
 import {
     PLATFORM_COMMISSION_PERCENT,
     type BookingStatus,
@@ -329,36 +330,70 @@ export class ProviderService {
         offer.status = "ACCEPTED";
         await offer.save();
 
-        const amount = offer.budget;
+        const existingBooking =
+            (offer.bookingId
+                ? await BookingModel.findOne({ bookingId: offer.bookingId })
+                : null) ||
+            (await BookingModel.findOne({ offerId: offer.offerId }));
+
+        const amount = offer.budget ?? existingBooking?.amount ?? 350;
         const prefs = await getPlatformPreferences().catch(() => null);
-        const commissionRate = prefs?.commission?.standardCommissionPercent ?? PLATFORM_COMMISSION_PERCENT;
+        const commissionRate =
+            prefs?.commission?.standardCommissionPercent ?? PLATFORM_COMMISSION_PERCENT;
         const commission = Math.round((amount * commissionRate) / 100);
         const providerNet = amount - commission;
 
-        const booking = await BookingModel.create({
-            bookingId: `BK-${Math.floor(1000 + Math.random() * 9000)}`,
-            providerId: user._id,
-            customerId: offer.customerId,
-            customerName: offer.customerName,
-            customerPhone: offer.customerPhone,
-            serviceName: offer.serviceName,
-            category: offer.category,
-            address: offer.address,
-            scheduledDate: offer.requestedDate,
-            scheduledTime: offer.preferredTime,
-            amount,
-            commission,
-            providerNet,
-            paymentMethod: "CASH",
-            paymentStatus: "PENDING",
-            status: "PROVIDER_ACCEPTED",
-            serviceOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
-            timeline: [
-                { status: "REQUESTED", note: "Customer placed request" },
-                { status: "PROVIDER_ASSIGNED", note: "Matched with nearest certified technician" },
-                { status: "PROVIDER_ACCEPTED", note: `Accepted by ${user.fullName}` },
-            ],
-        });
+        let booking;
+        if (existingBooking) {
+            existingBooking.providerId = user._id;
+            existingBooking.amount = amount;
+            existingBooking.commission = commission;
+            existingBooking.providerNet = providerNet;
+            existingBooking.status = "PROVIDER_ACCEPTED";
+            if (!existingBooking.serviceOtp) {
+                existingBooking.serviceOtp = `${Math.floor(1000 + Math.random() * 9000)}`;
+            }
+            existingBooking.timeline.push(
+                {
+                    status: "PROVIDER_ASSIGNED",
+                    note: "Matched with nearest certified technician",
+                },
+                {
+                    status: "PROVIDER_ACCEPTED",
+                    note: `Accepted by ${user.fullName}`,
+                }
+            );
+            booking = await existingBooking.save();
+        } else {
+            booking = await BookingModel.create({
+                bookingId: `BK-${Math.floor(1000 + Math.random() * 9000)}`,
+                offerId: offer.offerId,
+                providerId: user._id,
+                customerId: offer.customerId,
+                customerName: offer.customerName,
+                customerPhone: offer.customerPhone,
+                serviceName: offer.serviceName,
+                category: offer.category,
+                address: offer.address,
+                scheduledDate: offer.requestedDate,
+                scheduledTime: offer.preferredTime,
+                amount,
+                commission,
+                providerNet,
+                paymentMethod: "CASH",
+                paymentStatus: "PENDING",
+                status: "PROVIDER_ACCEPTED",
+                serviceOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
+                timeline: [
+                    { status: "REQUESTED", note: "Customer placed request" },
+                    {
+                        status: "PROVIDER_ASSIGNED",
+                        note: "Matched with nearest certified technician",
+                    },
+                    { status: "PROVIDER_ACCEPTED", note: `Accepted by ${user.fullName}` },
+                ],
+            });
+        }
 
         // Add notification
         await ProviderNotificationModel.create({
@@ -369,6 +404,20 @@ export class ProviderService {
             link: "/provider/bookings",
             read: false,
         });
+
+        if (offer.customerId) {
+            await createCustomerNotification(
+                offer.customerId,
+                "BOOKING",
+                `Booking Confirmed: ${booking.bookingId}`,
+                `${user.fullName} accepted your ${booking.serviceName} request for ${booking.scheduledDate} at ${booking.scheduledTime}.`,
+                `/customer/bookings/${booking.bookingId}`,
+                {
+                    emailEventType: "BOOKING_ACCEPTED",
+                    idempotencyKey: `booking-accept-${booking.bookingId}`,
+                }
+            );
+        }
 
         return {
             offerId,
@@ -427,6 +476,38 @@ export class ProviderService {
         }
 
         await booking.save();
+
+        if (booking.customerId) {
+            const eventMap: Record<
+                string,
+                | "PROVIDER_ARRIVED"
+                | "SERVICE_COMPLETED"
+                | "PAYMENT_COMPLETED"
+                | "BOOKING_CANCELLED"
+                | undefined
+            > = {
+                PROVIDER_ARRIVED: "PROVIDER_ARRIVED",
+                SERVICE_COMPLETED: "SERVICE_COMPLETED",
+                PAYMENT_COMPLETED: "PAYMENT_COMPLETED",
+                CANCELLED: "BOOKING_CANCELLED",
+            };
+            const emailEventType = eventMap[nextStatus];
+            await createCustomerNotification(
+                booking.customerId,
+                nextStatus === "PAYMENT_COMPLETED" ? "PAYMENT" : "BOOKING",
+                `Booking ${booking.bookingId}: ${nextStatus.replace(/_/g, " ")}`,
+                note ||
+                    `Status for ${booking.serviceName} updated to ${nextStatus.replace(/_/g, " ")}.`,
+                `/customer/bookings/${booking.bookingId}`,
+                emailEventType
+                    ? {
+                          emailEventType,
+                          idempotencyKey: `booking-${booking.bookingId}-${nextStatus}`,
+                      }
+                    : undefined
+            );
+        }
+
         return booking;
     }
 

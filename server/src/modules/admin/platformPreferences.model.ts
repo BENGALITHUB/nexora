@@ -43,6 +43,9 @@ export interface PlatformPreferences {
         smsAlertsEnabled: boolean;
         operationalAlertsEnabled: boolean;
     };
+    chat?: {
+        readOnlyHoursAfterClosure: number;
+    };
     updatedBy?: Schema.Types.ObjectId;
 }
 
@@ -152,6 +155,9 @@ const platformPreferencesSchema = new Schema<PlatformPreferencesDocument>(
             emailAlertsEnabled: { type: Boolean, default: true },
             smsAlertsEnabled: { type: Boolean, default: true },
             operationalAlertsEnabled: { type: Boolean, default: true },
+        },
+        chat: {
+            readOnlyHoursAfterClosure: { type: Number, default: 24, min: 0, max: 720 },
         },
         updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
     },

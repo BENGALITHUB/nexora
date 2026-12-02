@@ -32,6 +32,17 @@ export const ALLOWED_DOC_MIMES = new Set([
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
 
+export const ALLOWED_VIDEO_MIMES = new Set([
+    "video/mp4",
+    "video/webm",
+    "video/quicktime",
+]);
+
+export const ALLOWED_REQUEST_MEDIA_MIMES = new Set([
+    ...ALLOWED_IMAGE_MIMES,
+    ...ALLOWED_VIDEO_MIMES,
+]);
+
 export const ALL_ALLOWED_MIMES = new Set([
     ...ALLOWED_IMAGE_MIMES,
     ...ALLOWED_DOC_MIMES,
@@ -101,6 +112,22 @@ export function validateMagicBytes(buffer: Buffer, mimetype: string): boolean {
         return true;
     }
 
+    // MP4 / MOV: 'ftyp' at byte offset 4..8
+    if (mimetype === "video/mp4" || mimetype === "video/quicktime") {
+        if (buffer.length < 12) return false;
+        return buffer.subarray(4, 8).toString("ascii") === "ftyp";
+    }
+
+    // WebM: EBML magic bytes 1A 45 DF A3
+    if (mimetype === "video/webm") {
+        return (
+            buffer[0] === 0x1a &&
+            buffer[1] === 0x45 &&
+            buffer[2] === 0xdf &&
+            buffer[3] === 0xa3
+        );
+    }
+
     return true;
 }
 
@@ -148,6 +175,28 @@ function mediaAndDocFilter(
     }
 }
 
+/**
+ * Filter to allow images and videos for service request attachments.
+ */
+function requestMediaFilter(
+    _req: Request,
+    file: Express.Multer.File,
+    cb: FileFilterCallback
+): void {
+    if (ALLOWED_REQUEST_MEDIA_MIMES.has(file.mimetype)) {
+        cb(null, true);
+    } else {
+        cb(
+            new ApiError(
+                400,
+                "INVALID_FILE_TYPE",
+                `Unsupported attachment type: ${file.mimetype}. Allowed: JPEG, PNG, WEBP, GIF images and MP4, WEBM, MOV videos.`
+            ) as unknown as null,
+            false
+        );
+    }
+}
+
 // 1. Memory Storage (Standard for streaming directly to Cloudinary)
 export const memoryUpload = multer({
     storage: multer.memoryStorage(),
@@ -155,6 +204,15 @@ export const memoryUpload = multer({
         fileSize: env.MAX_FILE_SIZE_MB * 1024 * 1024,
     },
     fileFilter: imageOnlyFilter,
+});
+
+export const requestMediaUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+        fileSize: env.MAX_FILE_SIZE_MB * 1024 * 1024,
+        files: 3,
+    },
+    fileFilter: requestMediaFilter,
 });
 
 export const memoryDocumentUpload = multer({
