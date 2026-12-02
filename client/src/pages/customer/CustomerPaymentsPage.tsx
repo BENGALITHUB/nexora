@@ -36,7 +36,7 @@ const UPCOMING_PAYMENT_OPTIONS = [
 
 export const CustomerPaymentsPage: React.FC = () => {
     return (
-        <div className="space-y-6 max-w-4xl" data-testid="payments-coming-soon-page">
+        <div className="w-full space-y-6" data-testid="payments-coming-soon-page">
             <div className="rounded-3xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-6 sm:p-10 shadow-sm overflow-hidden relative">
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-8 items-center">
                     <div className="md:col-span-3 space-y-4">
@@ -127,7 +127,7 @@ export const CustomerPaymentsPage: React.FC = () => {
                     </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     {UPCOMING_PAYMENT_OPTIONS.map((option) => {
                         const Icon = option.icon;
                         return (

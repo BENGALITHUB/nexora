@@ -269,7 +269,7 @@ export const CustomerLayout: React.FC = () => {
                 setMobileOpen={setMobileOpen}
             />
 
-            <div className="flex flex-col flex-1 min-w-0 overflow-y-auto">
+            <div className="flex flex-col flex-1 min-w-0 overflow-y-auto overflow-x-hidden">
                 <CustomerHeader
                     profile={profile}
                     notifications={notifications}
@@ -308,7 +308,7 @@ export const CustomerLayout: React.FC = () => {
                     </div>
                 )}
 
-                <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+                <main className="flex-1 w-full p-4 md:p-6 lg:p-8">
                     <Outlet
                         context={{
                             profile,

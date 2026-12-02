@@ -275,7 +275,7 @@ export const CustomerMessagesPage: React.FC = () => {
     );
 
     return (
-        <div className="space-y-6 max-w-5xl">
+        <div className="w-full space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">
@@ -355,9 +355,9 @@ export const CustomerMessagesPage: React.FC = () => {
                     </Link>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {/* Conversations List */}
-                    <div className="rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-3 space-y-2 max-h-[540px] overflow-y-auto">
+                    <div className="rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-3 space-y-2 max-h-[320px] lg:max-h-[calc(100vh-15rem)] overflow-y-auto">
                         <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#83918D]">
                             Booking Threads ({conversations.length})
                         </p>
@@ -423,7 +423,7 @@ export const CustomerMessagesPage: React.FC = () => {
                     </div>
 
                     {/* Chat Box Container */}
-                    <div className="lg:col-span-2 flex flex-col h-[540px] rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm overflow-hidden">
+                    <div className="lg:col-span-2 xl:col-span-3 flex flex-col h-[calc(100vh-15rem)] min-h-[420px] rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm overflow-hidden">
                         <div className="flex items-center justify-between p-4 border-b border-[#E9E5DD] dark:border-[#1E344F] bg-[#F8F6F1] dark:bg-[#0A1420]">
                             <div className="flex items-center gap-3">
                                 {activeConversation.providerPhoto ? (

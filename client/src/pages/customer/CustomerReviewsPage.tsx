@@ -104,7 +104,7 @@ export const CustomerReviewsPage: React.FC = () => {
     };
 
     return (
-        <div className="space-y-6 max-w-4xl">
+        <div className="w-full space-y-6">
             <div>
                 <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">
                     My Reviews & Quality Feedback
@@ -195,7 +195,7 @@ export const CustomerReviewsPage: React.FC = () => {
             {activeBooking && (
                 <form
                     onSubmit={handleSubmitReview}
-                    className="p-6 rounded-2xl bg-white dark:bg-[#101F30] border-2 border-[#C6A56B] space-y-4 shadow-sm"
+                    className="max-w-2xl p-6 rounded-2xl bg-white dark:bg-[#101F30] border-2 border-[#C6A56B] space-y-4 shadow-sm"
                     data-testid="review-submission-form"
                 >
                     <div className="flex items-center justify-between pb-2 border-b border-[#E9E5DD] dark:border-[#1E344F]">
@@ -299,7 +299,7 @@ export const CustomerReviewsPage: React.FC = () => {
                     </p>
                 </div>
             ) : (
-                <div className="space-y-4">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     {reviews.map((rev) => (
                         <div
                             key={rev.id}
