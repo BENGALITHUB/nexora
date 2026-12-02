@@ -3,8 +3,8 @@ import { ShieldCheck, PhoneCall, Heart } from "lucide-react";
 
 export const CustomerFooter: React.FC = () => {
     return (
-        <footer className="mt-auto border-t border-[#E9E5DD] dark:border-[#1E344F] bg-[#F8F6F1] dark:bg-[#0A1420] text-[#576561] dark:text-[#83918D] text-xs py-5 px-6 transition-colors">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4 max-w-7xl mx-auto">
+        <footer className="mt-auto border-t border-[#E9E5DD] dark:border-[#1E344F] bg-[#F8F6F1] dark:bg-[#0A1420] text-[#576561] dark:text-[#83918D] text-xs py-5 px-4 md:px-6 lg:px-8 transition-colors">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4 w-full">
                 <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-[#C6A56B]" />
                     <span className="font-semibold text-[#101F30] dark:text-[#F8F6F1]">

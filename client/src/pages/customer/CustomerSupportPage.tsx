@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
 import {
     HelpCircle,
@@ -12,21 +12,25 @@ import {
     ChevronDown,
     ChevronUp,
     ShieldAlert,
+    RefreshCw,
 } from "lucide-react";
 import {
     getCustomerSupportTickets,
     createComplaint,
+    formatDisplayDateTime,
     type CustomerComplaintItem,
 } from "../../features/customer/customerApi";
 
 interface OutletContextType {
+    refreshData: () => Promise<void>;
     showToast: (msg: string) => void;
 }
 
 export const CustomerSupportPage: React.FC = () => {
-    const { showToast } = useOutletContext<OutletContextType>();
+    const { refreshData, showToast } = useOutletContext<OutletContextType>();
     const [tickets, setTickets] = useState<CustomerComplaintItem[]>([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     // Form fields
     const [category, setCategory] = useState<CustomerComplaintItem["category"]>("CUSTOMER_ISSUE");
@@ -36,11 +40,24 @@ export const CustomerSupportPage: React.FC = () => {
     const [submitting, setSubmitting] = useState(false);
     const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
 
-    useEffect(() => {
-        getCustomerSupportTickets()
-            .then(setTickets)
-            .finally(() => setLoading(false));
+    const loadTickets = useCallback(async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const list = await getCustomerSupportTickets();
+            setTickets(list);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Failed to load support tickets."
+            );
+        } finally {
+            setLoading(false);
+        }
     }, []);
+
+    useEffect(() => {
+        void loadTickets();
+    }, [loadTickets]);
 
     const handleSubmitTicket = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -53,12 +70,17 @@ export const CustomerSupportPage: React.FC = () => {
                 bookingId: bookingId.trim() || undefined,
             });
             setTickets((prev) => [newTicket, ...prev]);
+            await refreshData();
             showToast(`Support Ticket #${newTicket.ticketId} registered! Our team will contact you shortly.`);
             setSubject("");
             setDescription("");
             setBookingId("");
-        } catch {
-            showToast("Failed to submit support request. Please call our helpline directly.");
+        } catch (err) {
+            showToast(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to submit support request. Please call our helpline directly."
+            );
         } finally {
             setSubmitting(false);
         }
@@ -319,6 +341,19 @@ export const CustomerSupportPage: React.FC = () => {
                     </span>
                 </div>
 
+                {error && (
+                    <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs">
+                        <span>{error}</span>
+                        <button
+                            type="button"
+                            onClick={() => void loadTickets()}
+                            className="inline-flex items-center gap-1 font-bold underline"
+                        >
+                            <RefreshCw className="w-3.5 h-3.5" /> Retry
+                        </button>
+                    </div>
+                )}
+
                 {loading ? (
                     <div className="text-center py-8 text-xs font-bold text-[#83918D]">
                         Loading tickets…
@@ -360,7 +395,7 @@ export const CustomerSupportPage: React.FC = () => {
                                     <div className="flex items-center gap-4 text-[11px] text-[#83918D] mt-2">
                                         <span>Category: {getCategoryLabel(t.category)}</span>
                                         {t.bookingId && <span>Booking: {t.bookingId}</span>}
-                                        <span>Filed: {t.createdAt}</span>
+                                        <span>Filed: {formatDisplayDateTime(t.createdAt)}</span>
                                     </div>
 
                                     {isExpanded && (

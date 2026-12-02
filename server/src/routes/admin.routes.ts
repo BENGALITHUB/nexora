@@ -28,6 +28,15 @@ import {
     getAdminServiceCategories,
     createAdminServiceCategory,
     updateAdminServiceCategory,
+    getAdminServiceRequests,
+    getAdminServiceRequestDetails,
+    reviewAdminServiceRequest,
+    matchAdminServiceRequest,
+    getAdminEligibleProvidersForRequest,
+    assignAdminServiceRequestProvider,
+    cancelAdminServiceRequest,
+    actionAdminServiceRequest,
+    getAdminSidebarCounts,
 } from "../modules/admin/adminManagement.controller.js";
 
 export const adminRouter = express.Router();
@@ -176,6 +185,78 @@ adminRouter.patch(
     authenticate,
     authorize("admin"),
     asyncHandler(updateAdminServiceCategory)
+);
+
+/* -------------------------------------------------------------------------- */
+/*                     6. LIVE SERVICE REQUESTS ENDPOINTS                     */
+/* -------------------------------------------------------------------------- */
+
+adminRouter.get(
+    "/service-requests",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminServiceRequests)
+);
+
+adminRouter.get(
+    "/service-requests/:offerId",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminServiceRequestDetails)
+);
+
+adminRouter.patch(
+    "/service-requests/:offerId/review",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(reviewAdminServiceRequest)
+);
+
+adminRouter.post(
+    "/service-requests/:offerId/match",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(matchAdminServiceRequest)
+);
+
+adminRouter.get(
+    "/service-requests/:offerId/eligible-providers",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminEligibleProvidersForRequest)
+);
+
+adminRouter.post(
+    "/service-requests/:offerId/assign",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(assignAdminServiceRequestProvider)
+);
+
+adminRouter.post(
+    "/service-requests/:offerId/cancel",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(cancelAdminServiceRequest)
+);
+
+adminRouter.patch(
+    "/service-requests/:offerId/action",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(actionAdminServiceRequest)
+);
+
+adminRouter.get(
+    "/sidebar-counts",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminSidebarCounts)
 );
 
 export default adminRouter;

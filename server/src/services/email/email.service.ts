@@ -17,6 +17,11 @@ import {
     type PasswordResetEmailParams,
 } from "./passwordResetEmailTemplate.js";
 import {
+    renderCustomerEventEmail,
+    type CustomerEmailEventType,
+} from "./customerEventEmailTemplate.js";
+import { CustomerNotificationModel } from "../../modules/customers/customer.model.js";
+import {
     EmailNotificationModel,
     type EmailNotificationDocument,
     type EmailNotificationFilter,
@@ -610,10 +615,20 @@ async function dispatchNotification(
             const rejected = infoObj && Array.isArray(infoObj.rejected) ? infoObj.rejected.length > 0 : false;
             delivered = accepted && !rejected;
         }
-    } catch {
+    } catch (err) {
+        console.error(
+            `[EmailService] Customer/outbox email delivery failed for ${claimed.recipient}:`,
+            err instanceof Error ? err.message : "Unknown SMTP error"
+        );
         await EmailNotificationModel.updateOne(claim, {
             $set: { status: "failed", error: "Email delivery attempt failed" },
         });
+        if (claimed.metadata?.customerNotificationId) {
+            await CustomerNotificationModel.updateOne(
+                { _id: claimed.metadata.customerNotificationId },
+                { $set: { emailStatus: "FAILED" } }
+            ).catch(() => {});
+        }
         return false;
     }
 
@@ -632,6 +647,12 @@ async function dispatchNotification(
                   },
               }
     );
+    if (claimed.metadata?.customerNotificationId) {
+        await CustomerNotificationModel.updateOne(
+            { _id: claimed.metadata.customerNotificationId },
+            { $set: { emailStatus: delivered ? "SENT" : "FAILED" } }
+        ).catch(() => {});
+    }
     return delivered;
 }
 
@@ -667,7 +688,94 @@ export async function retryPendingEmailOutbox(batchSize = 10): Promise<number> {
     return sent;
 }
 
+export async function queueCustomerEventEmail(params: {
+    customerId: Types.ObjectId | string;
+    eventType: CustomerEmailEventType;
+    title: string;
+    summary: string;
+    link: string;
+    idempotencyKey: string;
+    customerNotificationId?: string;
+}): Promise<{ queued: boolean; outboxId?: string; reason?: string }> {
+    const user = await UserModel.findById(params.customerId).select(
+        "email fullName emailVerified"
+    );
+    if (!user || !user.email || user.emailVerified !== true) {
+        if (params.customerNotificationId) {
+            await CustomerNotificationModel.updateOne(
+                { _id: params.customerNotificationId },
+                { $set: { emailStatus: "NOT_APPLICABLE" } }
+            ).catch(() => {});
+        }
+        return { queued: false, reason: "UNVERIFIED_OR_MISSING_EMAIL" };
+    }
+
+    const baseClient = env.CLIENT_URL.replace(/\/$/, "");
+    const actionUrl = params.link.startsWith("http")
+        ? params.link
+        : `${baseClient}${params.link.startsWith("/") ? "" : "/"}${params.link}`;
+
+    const content = renderCustomerEventEmail({
+        customerName: user.fullName,
+        eventType: params.eventType,
+        title: params.title,
+        summary: params.summary,
+        actionUrl,
+    });
+
+    let outboxDoc: EmailNotificationDocument | null = null;
+    try {
+        outboxDoc = await EmailNotificationModel.create({
+            recipient: user.email,
+            recipientId: user._id,
+            recipientName: user.fullName,
+            template: "CUSTOMER_EVENT",
+            subject: content.subject,
+            bodyText: content.text,
+            bodyHtml: content.html,
+            status: "pending",
+            idempotencyKey: params.idempotencyKey,
+            metadata: {
+                kind: "CUSTOMER_EVENT",
+                eventType: params.eventType,
+                customerNotificationId: params.customerNotificationId,
+            },
+        });
+    } catch (err: any) {
+        if (err?.code === 11000) {
+            return { queued: false, reason: "DUPLICATE_EVENT" };
+        }
+        console.error(
+            "[EmailService] Failed to persist customer event email outbox:",
+            err instanceof Error ? err.message : "Unknown error"
+        );
+        return { queued: false, reason: "OUTBOX_WRITE_FAILED" };
+    }
+
+    if (params.customerNotificationId && outboxDoc) {
+        await CustomerNotificationModel.updateOne(
+            { _id: params.customerNotificationId },
+            {
+                $set: {
+                    emailStatus: "PENDING",
+                    emailOutboxId: String(outboxDoc._id),
+                },
+            }
+        ).catch(() => {});
+    }
+
+    if (outboxDoc) {
+        void dispatchNotification(outboxDoc).catch(() => {});
+    }
+
+    return {
+        queued: true,
+        outboxId: outboxDoc ? String(outboxDoc._id) : undefined,
+    };
+}
+
 export type { KycStatusType } from "./kycEmailTemplate.js";
+export type { CustomerEmailEventType } from "./customerEventEmailTemplate.js";
 export type OtpMailer = (recipient: string, otp: string) => Promise<void>;
 export type KycMailer = (
     recipient: string,

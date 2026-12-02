@@ -242,3 +242,194 @@ export function updateAdminServiceCategory(
         body: JSON.stringify(data),
     });
 }
+
+export interface AdminServiceRequestItem {
+    id: string;
+    offerId: string;
+    customerId?: string;
+    customer: string;
+    customerPhone: string;
+    customerEmail?: string;
+    category: string;
+    subcategory?: string;
+    service: string;
+    description: string;
+    urgency: string;
+    location: string;
+    date: string;
+    budget: string;
+    reviewStatus: string;
+    matchingStatus: string;
+    assignedProvider: string;
+    bookingId?: string;
+    bookingStatus?: string;
+    radiusTierKm: number;
+    noMatchReason?: string;
+    rejectionReason?: string;
+    clarificationNote?: string;
+    offersCount?: number;
+    createdAt: string;
+}
+
+export interface AdminEligibleProviderItem {
+    id: string;
+    name: string;
+    mobile: string;
+    category: string;
+    skills: string[];
+    area: string;
+    yearsExperience: number;
+    averageRating: number;
+    isAvailable: boolean;
+    hasConflict: boolean;
+    categoryMatch: boolean;
+    distanceKm: number | null;
+}
+
+export interface AdminServiceRequestsResponse {
+    items: AdminServiceRequestItem[];
+    pagination: {
+        page: number;
+        limit: number;
+        totalCount: number;
+        totalPages: number;
+    };
+    stats: {
+        totalRequests: number;
+        pendingReview: number;
+        activeMatching: number;
+        providerAccepted: number;
+        assignedRequests: number;
+        noMatch: number;
+        cancelledOrExpired: number;
+        emergencyCount: number;
+        autoMatchRatio: number;
+    };
+}
+
+export interface AdminServiceRequestDetailsResponse {
+    request: Record<string, any>;
+    booking: Record<string, any> | null;
+    eligibleProviders: AdminEligibleProviderItem[];
+}
+
+export function getAdminServiceRequests(params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+    urgency?: string;
+}): Promise<AdminServiceRequestsResponse> {
+    const qs = new URLSearchParams();
+    if (params.page) qs.set("page", String(params.page));
+    if (params.limit) qs.set("limit", String(params.limit));
+    if (params.search) qs.set("search", params.search);
+    if (params.status) qs.set("status", params.status);
+    if (params.urgency) qs.set("urgency", params.urgency);
+    return requestAdmin<AdminServiceRequestsResponse>(
+        `/admin/service-requests?${qs.toString()}`
+    );
+}
+
+export function getAdminServiceRequestDetails(
+    offerId: string
+): Promise<AdminServiceRequestDetailsResponse> {
+    return requestAdmin<AdminServiceRequestDetailsResponse>(
+        `/admin/service-requests/${encodeURIComponent(offerId)}`
+    );
+}
+
+export function reviewAdminServiceRequest(
+    offerId: string,
+    body: {
+        decision: "APPROVED" | "REJECTED" | "NEEDS_CLARIFICATION";
+        reason?: string;
+        remarks?: string;
+    }
+): Promise<unknown> {
+    return requestAdmin(
+        `/admin/service-requests/${encodeURIComponent(offerId)}/review`,
+        {
+            method: "PATCH",
+            body: JSON.stringify(body),
+        }
+    );
+}
+
+export function matchAdminServiceRequest(
+    offerId: string,
+    round?: number
+): Promise<unknown> {
+    return requestAdmin(
+        `/admin/service-requests/${encodeURIComponent(offerId)}/match`,
+        {
+            method: "POST",
+            body: JSON.stringify(round ? { round } : {}),
+        }
+    );
+}
+
+export function getAdminEligibleProvidersForRequest(
+    offerId: string,
+    params?: { search?: string; availableOnly?: boolean }
+): Promise<AdminEligibleProviderItem[]> {
+    const qs = new URLSearchParams();
+    if (params?.search) qs.set("search", params.search);
+    if (params?.availableOnly) qs.set("availableOnly", "true");
+    return requestAdmin<AdminEligibleProviderItem[]>(
+        `/admin/service-requests/${encodeURIComponent(offerId)}/eligible-providers?${qs.toString()}`
+    );
+}
+
+export function assignAdminServiceRequestProvider(
+    offerId: string,
+    body: { providerId: string; mode: "OFFER" | "ASSIGN" }
+): Promise<unknown> {
+    return requestAdmin(
+        `/admin/service-requests/${encodeURIComponent(offerId)}/assign`,
+        {
+            method: "POST",
+            body: JSON.stringify(body),
+        }
+    );
+}
+
+export function cancelAdminServiceRequest(
+    offerId: string,
+    reason: string
+): Promise<unknown> {
+    return requestAdmin(
+        `/admin/service-requests/${encodeURIComponent(offerId)}/cancel`,
+        {
+            method: "POST",
+            body: JSON.stringify({ reason }),
+        }
+    );
+}
+
+export function actionAdminServiceRequest(
+    offerId: string,
+    body: {
+        action: "ASSIGN_PROVIDER" | "APPROVE_VERIFY" | "REJECT" | "EXPAND_RADIUS";
+        providerId?: string;
+        reason?: string;
+    }
+): Promise<unknown> {
+    return requestAdmin(`/admin/service-requests/${encodeURIComponent(offerId)}/action`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+    });
+}
+
+export interface AdminSidebarCounts {
+    customers: number;
+    providers: number;
+    kycPending: number;
+    liveServiceRequests: number;
+    pendingManpower: number;
+    openComplaints: number;
+}
+
+export function getAdminSidebarCounts(): Promise<AdminSidebarCounts> {
+    return requestAdmin<AdminSidebarCounts>("/admin/sidebar-counts");
+}

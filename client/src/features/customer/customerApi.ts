@@ -1,334 +1,962 @@
-import {
-    INITIAL_CUSTOMER_PROFILE,
-    INITIAL_CATEGORIES,
-    INITIAL_PROFESSIONALS,
-    INITIAL_CUSTOMER_REQUESTS,
-    INITIAL_CUSTOMER_BOOKINGS,
-    INITIAL_MANPOWER_REQUIREMENTS,
-    INITIAL_CUSTOMER_MESSAGES,
-    INITIAL_CUSTOMER_PAYMENTS,
-    INITIAL_CUSTOMER_REVIEWS,
-    INITIAL_SAVED_ADDRESSES,
-    INITIAL_CUSTOMER_NOTIFICATIONS,
-    INITIAL_CUSTOMER_COMPLAINTS,
-    type CustomerProfileData,
-    type ServiceCategoryItem,
-    type ServiceProfessionalItem,
-    type CustomerServiceRequestItem,
-    type CustomerBookingItem,
-    type ManpowerRequirementItem,
-    type CustomerMessageItem,
-    type CustomerPaymentItem,
-    type CustomerReviewItem,
-    type CustomerSavedAddressItem,
-    type CustomerNotificationItem,
-    type CustomerComplaintItem,
-} from "./mockCustomerData";
+import { env } from "../../config/environment";
 
-export type {
-    CustomerProfileData,
-    ServiceCategoryItem,
-    ServiceProfessionalItem,
-    CustomerServiceRequestItem,
-    CustomerBookingItem,
-    ManpowerRequirementItem,
-    CustomerMessageItem,
-    CustomerPaymentItem,
-    CustomerReviewItem,
-    CustomerSavedAddressItem,
-    CustomerNotificationItem,
-    CustomerComplaintItem,
-};
+export interface CustomerPreferences {
+    smsUpdates: boolean;
+    otpAlerts: boolean;
+    promoNotifications: boolean;
+    language: "en" | "bn";
+    preferredLocation: string;
+}
 
-const STORAGE_KEYS = {
-    PROFILE: "nexora_customer_profile_v1",
-    REQUESTS: "nexora_customer_requests_v1",
-    BOOKINGS: "nexora_customer_bookings_v1",
-    MANPOWER: "nexora_customer_manpower_v1",
-    MESSAGES: "nexora_customer_messages_v1",
-    PAYMENTS: "nexora_customer_payments_v1",
-    REVIEWS: "nexora_customer_reviews_v1",
-    ADDRESSES: "nexora_customer_addresses_v1",
-    NOTIFICATIONS: "nexora_customer_notifications_v1",
-    COMPLAINTS: "nexora_customer_complaints_v1",
-};
+export interface CustomerProfileData {
+    id: string;
+    fullName: string;
+    email: string;
+    mobile: string;
+    role: "customer" | "provider" | "admin";
+    status: string;
+    emailVerified?: boolean;
+    phoneVerified?: boolean;
+    profilePhoto: string;
+    location: {
+        address: string;
+        city: string;
+        district: string;
+        state: string;
+        pinCode: string;
+    };
+    createdAt?: string;
+    stats: {
+        totalBookings: number;
+        activeBookings: number;
+        completedServices: number;
+        pendingRequests: number;
+    };
+    preferences?: CustomerPreferences;
+}
 
-function getStorage<T>(key: string, fallback: T): T {
-    try {
-        const item = localStorage.getItem(key);
-        return item ? JSON.parse(item) : fallback;
-    } catch {
-        return fallback;
+export interface CustomerOverviewResponse {
+    customer: CustomerProfileData;
+    stats: CustomerProfileData["stats"];
+    upcomingBookings: CustomerBookingItem[];
+    recentBookings?: CustomerBookingItem[];
+    recentRequests: CustomerServiceRequestItem[];
+    manpowerSummary: {
+        totalRequirements: number;
+        activeRequirements: number;
+    };
+}
+
+export interface GeoCoordinates {
+    lat: number;
+    lng: number;
+}
+
+export interface ServiceLocationRegion {
+    id: string;
+    name: string;
+    state: string;
+    pincodes: string[];
+    primaryPinCode: string;
+    label: string;
+    serviceRadiusKm: number;
+    coordinates?: GeoCoordinates | null;
+}
+
+export interface LocationSearchResponse {
+    query: string;
+    supported: boolean;
+    results: ServiceLocationRegion[];
+    supportedAreasSummary: string;
+    message: string;
+}
+
+export interface ResolvedLocationResult {
+    mode: "gps" | "search" | "pin" | "map" | "manual";
+    supported: boolean;
+    label: string;
+    addressLine: string;
+    area: string;
+    city: string;
+    state: string;
+    pinCode: string;
+    latitude: number | null;
+    longitude: number | null;
+    matchedRegion: ServiceLocationRegion | null;
+    nearestSupported: {
+        name: string;
+        label: string;
+        distanceKm: number;
+    } | null;
+    mapsConfigured: boolean;
+    mapsUnavailable: boolean;
+    mapsWarning?: string;
+    supportedAreasSummary: string;
+    message: string;
+}
+
+export interface LocationResolvePayload {
+    mode: "gps" | "search" | "pin" | "map" | "manual";
+    latitude?: number;
+    longitude?: number;
+    pinCode?: string;
+    query?: string;
+    addressLine?: string;
+    area?: string;
+    city?: string;
+    state?: string;
+}
+
+export interface ServiceCatalogueServiceItem {
+    id: string;
+    name: string;
+    slug: string;
+    description: string;
+    basePrice: number;
+    estimatedDuration: string;
+    active: boolean;
+    keywords?: string[];
+}
+
+export interface ServiceCatalogueSubcategoryItem {
+    id: string;
+    name: string;
+    slug: string;
+    description: string;
+    active: boolean;
+    services: ServiceCatalogueServiceItem[];
+}
+
+export interface CategoryQuestionItem {
+    id: string;
+    prompt: string;
+    type: "select" | "text" | "boolean";
+    options?: string[];
+    required?: boolean;
+    placeholder?: string;
+}
+
+export interface ServiceCategoryItem {
+    id: string;
+    name: string;
+    slug: string;
+    icon: string;
+    description: string;
+    startingPrice: number;
+    image?: string;
+    active?: boolean;
+    subcategories: string[];
+    subcategoryDetails?: ServiceCatalogueSubcategoryItem[];
+    questions?: CategoryQuestionItem[];
+}
+
+export interface ServiceSearchMatch {
+    id: string;
+    name: string;
+    slug: string;
+    description: string;
+    basePrice: number;
+    estimatedDuration: string;
+    categoryId: string;
+    categoryName: string;
+    categorySlug: string;
+    categoryIcon: string;
+    subcategoryId: string;
+    subcategoryName: string;
+    subcategorySlug: string;
+    questions?: CategoryQuestionItem[];
+}
+
+export interface ServiceCategorySearchResponse {
+    query: string;
+    categories: ServiceCategoryItem[];
+    services: ServiceSearchMatch[];
+}
+
+export interface ServiceProfessionalItem {
+    id: string;
+    fullName: string;
+    mobile?: string;
+    profilePhoto: string;
+    mainCategory: string;
+    additionalCategories: string[];
+    skills: string[];
+    yearsExperience: number;
+    averageRating: number;
+    reviewCount?: number;
+    completedJobsCount: number;
+    expectedCharges: number;
+    serviceArea: string;
+    availability?: string;
+    isAvailable: boolean;
+    workingStart?: string;
+    workingEnd?: string;
+    kycVerified: boolean;
+    distanceKm?: number | null;
+    bio?: string;
+    location?: {
+        city: string;
+        district: string;
+        state: string;
+        pinCode: string;
+    };
+}
+
+export interface ProviderPublicReviewItem {
+    id: string;
+    reviewId: string;
+    bookingId: string;
+    customerName: string;
+    serviceName: string;
+    rating: number;
+    comment: string;
+    verifiedBooking: boolean;
+    providerReply?: string;
+    date: string;
+}
+
+export interface ProviderDetailData extends ServiceProfessionalItem {
+    joinedAt?: string;
+    reviews: ProviderPublicReviewItem[];
+}
+
+export interface ProfessionalsQueryFilter {
+    category?: string;
+    serviceType?: string;
+    search?: string;
+    maxDistanceKm?: number;
+    minRating?: number;
+    minExperience?: number;
+    availability?: "all" | "available" | "unavailable";
+    maxPrice?: number;
+    sortBy?: "distance" | "rating" | "experience" | "charges";
+    city?: string;
+    pinCode?: string;
+    location?: string;
+    latitude?: number;
+    longitude?: number;
+    page?: number;
+    limit?: number;
+}
+
+export interface ProfessionalsPagination {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+}
+
+export interface PaginatedProfessionalsResponse {
+    items: ServiceProfessionalItem[];
+    pagination: ProfessionalsPagination;
+}
+
+export interface ServiceRequestAttachment {
+    publicId: string;
+    secureUrl: string;
+    resourceType: string;
+    format?: string;
+    originalName?: string;
+}
+
+export interface ServiceRequestQuestionAnswer {
+    questionId: string;
+    prompt: string;
+    answer: string;
+}
+
+export interface CustomerServiceRequestItem {
+    id: string;
+    offerId: string;
+    bookingId?: string;
+    bookingStatus?: string;
+    serviceName: string;
+    category: string;
+    subcategory?: string;
+    description: string;
+    address: string;
+    city?: string;
+    pinCode?: string;
+    distanceKm?: number | null;
+    urgency: "IMMEDIATE" | "TODAY" | "SCHEDULED" | "STANDARD" | "HIGH" | "EMERGENCY";
+    requestedDate: string;
+    preferredTime: string;
+    budget?: number;
+    createdAt: string;
+    status:
+        | "PENDING"
+        | "MATCHING"
+        | "NO_MATCH"
+        | "ACCEPTED"
+        | "REJECTED"
+        | "EXPIRED"
+        | "CANCELLED";
+    canCancel?: boolean;
+    mediaAttachments?: ServiceRequestAttachment[];
+    questionResponses?: ServiceRequestQuestionAnswer[];
+    matchingMeta?: {
+        candidatesEvaluated: number;
+        radiusTierKm: number;
+        providerAssignedName?: string;
+        noMatchReason?: string;
+    };
+    matchedProvider?: {
+        id: string;
+        name: string;
+        phone: string;
+        rating: number;
+    };
+}
+
+export interface CustomerBookingCancellationDetails {
+    reason: string;
+    cancelledBy: "customer" | "provider" | "admin" | string;
+    cancelledAt?: string;
+}
+
+export interface CustomerBookingItem {
+    id: string;
+    bookingId: string;
+    offerId?: string;
+    serviceName: string;
+    category: string;
+    subcategory?: string;
+    description?: string;
+    providerId?: string;
+    providerName: string;
+    providerPhone: string;
+    providerPhoto?: string;
+    providerCategory?: string;
+    providerRating?: number;
+    providerExperience?: number;
+    providerServiceArea?: string;
+    scheduledDate: string;
+    scheduledTime: string;
+    address: string;
+    amount: number;
+    commission?: number;
+    providerNet?: number;
+    paymentMethod: "CASH" | "ONLINE" | "UPI";
+    paymentStatus: "PENDING" | "PAID" | "REFUNDED";
+    settlementStatus?: "PENDING" | "SETTLED" | "RECONCILED";
+    paidAt?: string;
+    transactionRef?: string;
+    confirmedAt?: string;
+    serviceOtp: string;
+    hasReview?: boolean;
+    canCancel?: boolean;
+    requiresAdminCancellation?: boolean;
+    cancellationPolicyNote?: string;
+    cancellationDetails?: CustomerBookingCancellationDetails;
+    createdAt?: string;
+    status:
+        | "REQUESTED"
+        | "PROVIDER_ASSIGNED"
+        | "PROVIDER_ACCEPTED"
+        | "PROVIDER_EN_ROUTE"
+        | "PROVIDER_ARRIVED"
+        | "SERVICE_STARTED"
+        | "SERVICE_COMPLETED"
+        | "CUSTOMER_CONFIRMED"
+        | "PAYMENT_COMPLETED"
+        | "RATING_COMPLETED"
+        | "CANCELLED";
+    timeline: {
+        status: string;
+        timestamp: string;
+        note: string;
+    }[];
+}
+
+export interface ManpowerRequirementItem {
+    id: string;
+    requirementId: string;
+    workType: string;
+    numWorkers: number;
+    description: string;
+    address: string;
+    city: string;
+    pinCode: string;
+    requiredDate: string;
+    durationDays: number;
+    budgetEstimated: number;
+    status: "SUBMITTED" | "UNDER_REVIEW" | "IN_PROGRESS" | "FULFILLED" | "REJECTED" | "CANCELLED";
+    adminRemarks?: string;
+    assignedSupervisor?: string;
+    createdAt: string;
+}
+
+export interface CustomerConversationItem {
+    conversationId: string;
+    bookingId: string;
+    serviceName: string;
+    bookingStatus: string;
+    providerId: string;
+    providerName: string;
+    providerRole: string;
+    providerPhone: string;
+    providerPhoto: string;
+    lastMessage: string;
+    lastMessageAt: string;
+    unreadCount: number;
+    isReadOnly?: boolean;
+    canSend?: boolean;
+    readOnlyAt?: string;
+    readOnlyReason?: string;
+}
+
+export interface CustomerMessageItem {
+    id: string;
+    messageId: string;
+    conversationId: string;
+    bookingId?: string;
+    senderId: string;
+    senderRole: "customer" | "provider" | "admin";
+    senderName: string;
+    recipientId: string;
+    text: string;
+    sentAt: string;
+    read: boolean;
+}
+
+export interface CustomerPaymentItem {
+    id: string;
+    bookingId: string;
+    serviceName: string;
+    providerName?: string;
+    amount: number;
+    method: "CASH" | "UPI" | "CARD";
+    status: "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED";
+    date: string;
+    paidAt?: string;
+    transactionRef?: string;
+}
+
+export interface CustomerReviewItem {
+    id: string;
+    reviewId: string;
+    bookingId: string;
+    serviceName: string;
+    providerName: string;
+    rating: number;
+    comment: string;
+    date: string;
+    verifiedBooking: boolean;
+    providerReply?: string;
+}
+
+export interface CustomerSavedAddressItem {
+    id: string;
+    addressId: string;
+    label: "Home" | "Office" | "Other";
+    addressLine: string;
+    area: string;
+    city: string;
+    pinCode: string;
+    state: string;
+    latitude?: number;
+    longitude?: number;
+    isDefault: boolean;
+}
+
+export interface CustomerNotificationItem {
+    id: string;
+    type: "BOOKING" | "MATCH" | "PAYMENT" | "SYSTEM" | "MANPOWER";
+    title: string;
+    message: string;
+    link: string;
+    read: boolean;
+    emailEventType?: string;
+    emailStatus?: "NOT_APPLICABLE" | "PENDING" | "SENT" | "FAILED";
+    createdAt: string;
+}
+
+export interface PaginatedCustomerNotifications {
+    items: CustomerNotificationItem[];
+    total: number;
+    unreadCount: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+}
+
+export interface CustomerComplaintItem {
+    id: string;
+    ticketId: string;
+    category: "PAYMENT_DISPUTE" | "CUSTOMER_ISSUE" | "KYC_INQUIRY" | "APP_ISSUE" | "SAFETY_REPORT";
+    subject: string;
+    description: string;
+    bookingId?: string;
+    status: "OPEN" | "UNDER_REVIEW" | "RESOLVED" | "REJECTED";
+    createdAt: string;
+    resolutionNote?: string;
+}
+
+export class CustomerApiError extends Error {
+    public readonly code: string;
+    public readonly status: number;
+
+    constructor(code: string, message: string, status: number) {
+        super(message);
+        this.code = code;
+        this.status = status;
     }
 }
 
-function setStorage<T>(key: string, data: T): void {
-    try {
-        localStorage.setItem(key, JSON.stringify(data));
-    } catch {
-        // Ignore quota limits
-    }
+type ApiEnvelope<T> = { success: true; data: T; message?: string };
+type ErrorEnvelope = {
+    success: false;
+    error: { code: string; message: string };
+};
+
+function csrfToken(): string | undefined {
+    if (typeof document === "undefined") return undefined;
+    return document.cookie
+        .split("; ")
+        .find((value) => value.startsWith("nexora_csrf="))
+        ?.split("=")
+        .slice(1)
+        .join("=");
 }
 
-// 1. Get Customer Profile
-export async function getCustomerProfile(): Promise<CustomerProfileData> {
+let refreshing: Promise<unknown> | undefined;
+
+async function customerApi<T>(
+    path: string,
+    init: RequestInit = {},
+    allowRefresh = true
+): Promise<T> {
+    const csrf = csrfToken();
+    const isFormData = init.body instanceof FormData;
+    let response: Response;
     try {
-        const res = await fetch("/api/v1/customers/overview", { credentials: "include" });
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data?.customer) {
-                const combined: CustomerProfileData = {
-                    ...INITIAL_CUSTOMER_PROFILE,
-                    ...json.data.customer,
-                    stats: json.data.stats || INITIAL_CUSTOMER_PROFILE.stats,
-                };
-                setStorage(STORAGE_KEYS.PROFILE, combined);
-                return combined;
-            }
+        response = await fetch(`${env.VITE_API_BASE_URL}${path}`, {
+            ...init,
+            credentials: "include",
+            headers: {
+                ...(isFormData ? {} : { "Content-Type": "application/json" }),
+                ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}),
+                ...init.headers,
+            },
+        });
+    } catch {
+        throw new CustomerApiError(
+            "NETWORK_ERROR",
+            "Unable to reach NEXORA services. Check your connection and try again.",
+            0
+        );
+    }
+
+    const payload = (await response.json().catch(() => null)) as
+        | ApiEnvelope<T>
+        | ErrorEnvelope
+        | null;
+
+    if (!response.ok || !payload || !payload.success) {
+        const error = payload && !payload.success ? payload.error : undefined;
+        if (
+            allowRefresh &&
+            response.status === 401 &&
+            (error?.code === "SESSION_EXPIRED" || error?.code === "UNAUTHENTICATED")
+        ) {
+            refreshing ??= customerApi("/auth/refresh", { method: "POST" }, false).finally(
+                () => {
+                    refreshing = undefined;
+                }
+            );
+            await refreshing;
+            return customerApi<T>(path, init, false);
         }
-    } catch {
-        // Fallback
+        throw new CustomerApiError(
+            error?.code ?? "REQUEST_FAILED",
+            error?.message ?? "The request could not be completed.",
+            response.status
+        );
     }
-    return getStorage<CustomerProfileData>(STORAGE_KEYS.PROFILE, INITIAL_CUSTOMER_PROFILE);
+
+    return payload.data;
 }
 
-// 2. Update Profile
-export async function updateCustomerProfile(data: {
+export function getInitials(name?: string): string {
+    const parts = (name || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    if (parts.length === 0) return "CU";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function formatDisplayDate(value?: string): string {
+    if (!value) return "—";
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime()) || value.length < 10) {
+        return value;
+    }
+    return new Intl.DateTimeFormat("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+    }).format(parsed);
+}
+
+export function formatDisplayDateTime(value?: string): string {
+    if (!value) return "—";
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime()) || value.length < 10) {
+        return value;
+    }
+    return new Intl.DateTimeFormat("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    }).format(parsed);
+}
+
+// 1. Overview & Profile
+export function getCustomerOverview(): Promise<CustomerOverviewResponse> {
+    return customerApi<CustomerOverviewResponse>("/customers/overview");
+}
+
+export async function getCustomerProfile(): Promise<CustomerProfileData> {
+    const overview = await getCustomerOverview();
+    return overview.customer;
+}
+
+export function updateCustomerProfile(data: {
     fullName?: string;
     mobile?: string;
     address?: string;
     city?: string;
+    district?: string;
+    state?: string;
     pinCode?: string;
 }): Promise<CustomerProfileData> {
-    const current = getStorage<CustomerProfileData>(STORAGE_KEYS.PROFILE, INITIAL_CUSTOMER_PROFILE);
-    const updated: CustomerProfileData = {
-        ...current,
-        fullName: data.fullName || current.fullName,
-        mobile: data.mobile || current.mobile,
-        location: {
-            ...current.location,
-            address: data.address || current.location.address,
-            city: data.city || current.location.city,
-            pinCode: data.pinCode || current.location.pinCode,
-        },
-    };
-    setStorage(STORAGE_KEYS.PROFILE, updated);
-    return updated;
+    return customerApi<CustomerProfileData>("/customers/profile", {
+        method: "PATCH",
+        body: JSON.stringify(data),
+    });
 }
 
-// 3. Service Categories
-export async function getServiceCategories(): Promise<ServiceCategoryItem[]> {
-    try {
-        const res = await fetch("/api/v1/customers/categories");
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data && Array.isArray(json.data) && json.data.length > 0) {
-                return json.data;
-            }
-        }
-    } catch {
-        // Fallback
-    }
-    return INITIAL_CATEGORIES;
+export function uploadCustomerAvatar(file: File): Promise<{
+    avatarUrl: string;
+    publicId: string;
+    customer: CustomerProfileData;
+}> {
+    const formData = new FormData();
+    formData.append("avatar", file);
+    return customerApi<{
+        avatarUrl: string;
+        publicId: string;
+        customer: CustomerProfileData;
+    }>("/customers/profile/avatar", {
+        method: "POST",
+        body: formData,
+    });
 }
 
-// 4. Professionals
-export async function getServiceProfessionals(filter?: {
-    category?: string;
-    search?: string;
-}): Promise<ServiceProfessionalItem[]> {
-    try {
-        const params = new URLSearchParams();
-        if (filter?.category && filter.category !== "All") params.append("category", filter.category);
-        if (filter?.search) params.append("search", filter.search);
-
-        const res = await fetch(`/api/v1/customers/professionals?${params.toString()}`);
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data && Array.isArray(json.data) && json.data.length > 0) {
-                return json.data;
-            }
-        }
-    } catch {
-        // Fallback
-    }
-
-    let list = INITIAL_PROFESSIONALS;
-    if (filter?.category && filter.category !== "All") {
-        list = list.filter((p) => p.mainCategory.toLowerCase() === filter.category?.toLowerCase());
-    }
-    if (filter?.search) {
-        const s = filter.search.toLowerCase();
-        list = list.filter(
-            (p) =>
-                p.fullName.toLowerCase().includes(s) ||
-                p.mainCategory.toLowerCase().includes(s) ||
-                p.skills.some((sk) => sk.toLowerCase().includes(s))
-        );
-    }
-    return list;
+export function updateCustomerSettings(
+    data: Partial<CustomerPreferences>
+): Promise<CustomerPreferences> {
+    return customerApi<CustomerPreferences>("/customers/settings", {
+        method: "PATCH",
+        body: JSON.stringify(data),
+    });
 }
 
-// 5. Create Service Request
-export async function createServiceRequest(data: {
+export function getServiceLocations(): Promise<ServiceLocationRegion[]> {
+    return customerApi<ServiceLocationRegion[]>("/customers/locations");
+}
+
+export function searchSupportedLocations(query: string): Promise<LocationSearchResponse> {
+    return customerApi<LocationSearchResponse>(
+        `/customers/locations/search?q=${encodeURIComponent(query)}`
+    );
+}
+
+export function checkPinCodeAvailability(pinCode: string): Promise<ResolvedLocationResult> {
+    return customerApi<ResolvedLocationResult>(
+        `/customers/locations/check-pincode?pinCode=${encodeURIComponent(pinCode)}`
+    );
+}
+
+export function resolveCustomerLocation(
+    payload: LocationResolvePayload
+): Promise<ResolvedLocationResult> {
+    return customerApi<ResolvedLocationResult>("/customers/locations/resolve", {
+        method: "POST",
+        body: JSON.stringify(payload),
+    });
+}
+
+// 2. Service Categories, Subcategories, Services & Professionals
+export function getServiceCategories(query?: string): Promise<ServiceCategoryItem[]> {
+    const qs = query?.trim() ? `?q=${encodeURIComponent(query.trim())}` : "";
+    return customerApi<ServiceCategoryItem[]>(`/customers/categories${qs}`);
+}
+
+export function getServiceCategoryBySlug(slug: string): Promise<ServiceCategoryItem> {
+    return customerApi<ServiceCategoryItem>(
+        `/customers/categories/${encodeURIComponent(slug)}`
+    );
+}
+
+export function searchServiceCatalogue(
+    query: string
+): Promise<ServiceCategorySearchResponse> {
+    return customerApi<ServiceCategorySearchResponse>(
+        `/customers/categories/search?q=${encodeURIComponent(query)}`
+    );
+}
+
+function appendLocationParams(
+    params: URLSearchParams,
+    loc?: {
+        city?: string;
+        pinCode?: string;
+        location?: string;
+        latitude?: number;
+        longitude?: number;
+    }
+) {
+    if (!loc) return;
+    if (loc.city?.trim()) params.append("city", loc.city.trim());
+    if (loc.pinCode?.trim()) params.append("pinCode", loc.pinCode.trim());
+    if (loc.location?.trim()) params.append("location", loc.location.trim());
+    if (typeof loc.latitude === "number" && Number.isFinite(loc.latitude)) {
+        params.append("latitude", String(loc.latitude));
+    }
+    if (typeof loc.longitude === "number" && Number.isFinite(loc.longitude)) {
+        params.append("longitude", String(loc.longitude));
+    }
+}
+
+export function getServiceProfessionals(
+    filter?: ProfessionalsQueryFilter
+): Promise<PaginatedProfessionalsResponse | ServiceProfessionalItem[]> {
+    const params = new URLSearchParams();
+    params.append("paginated", "true");
+
+    const cat = filter?.serviceType || filter?.category;
+    if (cat && cat !== "All") {
+        params.append("category", cat);
+    }
+    if (filter?.search?.trim()) {
+        params.append("search", filter.search.trim());
+    }
+    if (typeof filter?.maxDistanceKm === "number" && filter.maxDistanceKm > 0) {
+        params.append("maxDistanceKm", String(filter.maxDistanceKm));
+    }
+    if (typeof filter?.minRating === "number" && filter.minRating > 0) {
+        params.append("minRating", String(filter.minRating));
+    }
+    if (typeof filter?.minExperience === "number" && filter.minExperience > 0) {
+        params.append("minExperience", String(filter.minExperience));
+    }
+    if (filter?.availability && filter.availability !== "all") {
+        params.append("availability", filter.availability);
+    }
+    if (typeof filter?.maxPrice === "number" && filter.maxPrice > 0) {
+        params.append("maxPrice", String(filter.maxPrice));
+    }
+    if (filter?.sortBy) {
+        params.append("sortBy", filter.sortBy);
+    }
+    if (typeof filter?.page === "number" && filter.page > 0) {
+        params.append("page", String(filter.page));
+    }
+    if (typeof filter?.limit === "number" && filter.limit > 0) {
+        params.append("limit", String(filter.limit));
+    }
+    appendLocationParams(params, filter);
+
+    const qs = params.toString();
+    return customerApi<PaginatedProfessionalsResponse | ServiceProfessionalItem[]>(
+        `/customers/professionals${qs ? `?${qs}` : ""}`
+    );
+}
+
+export function getServiceProfessionalById(
+    providerId: string,
+    locationCtx?: {
+        city?: string;
+        pinCode?: string;
+        location?: string;
+        latitude?: number;
+        longitude?: number;
+    }
+): Promise<ProviderDetailData> {
+    const params = new URLSearchParams();
+    appendLocationParams(params, locationCtx);
+    const qs = params.toString();
+    return customerApi<ProviderDetailData>(
+        `/customers/professionals/${encodeURIComponent(providerId)}${qs ? `?${qs}` : ""}`
+    );
+}
+
+// 3. Service Requests
+export interface CreateServiceRequestInput {
     category: string;
     subcategory?: string;
     serviceName: string;
     description: string;
     address: string;
-    city?: string;
+    city: string;
     pinCode: string;
+    latitude?: number;
+    longitude?: number;
     preferredDate: string;
     preferredTime: string;
-    urgency?: "STANDARD" | "HIGH" | "EMERGENCY";
+    urgency?: "IMMEDIATE" | "TODAY" | "SCHEDULED" | "STANDARD" | "HIGH" | "EMERGENCY";
     budget?: number;
-}): Promise<{ success: boolean; message: string; request?: CustomerServiceRequestItem }> {
-    try {
-        const res = await fetch("/api/v1/customers/requests", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify(data),
-        });
-        if (res.ok) {
-            const json = await res.json();
-            return { success: true, message: "Request placed successfully! Matching nearest technicians.", request: json.data };
+    preferredProviderId?: string;
+    questionResponses?: ServiceRequestQuestionAnswer[];
+    attachments?: File[];
+}
+
+export async function createServiceRequest(
+    data: CreateServiceRequestInput
+): Promise<{ success: boolean; message: string; request: CustomerServiceRequestItem }> {
+    const hasFiles = Array.isArray(data.attachments) && data.attachments.length > 0;
+    let request: CustomerServiceRequestItem;
+
+    if (hasFiles) {
+        const formData = new FormData();
+        formData.append("category", data.category);
+        if (data.subcategory) formData.append("subcategory", data.subcategory);
+        formData.append("serviceName", data.serviceName);
+        formData.append("description", data.description);
+        formData.append("address", data.address);
+        formData.append("city", data.city);
+        formData.append("pinCode", data.pinCode);
+        if (typeof data.latitude === "number") formData.append("latitude", String(data.latitude));
+        if (typeof data.longitude === "number") formData.append("longitude", String(data.longitude));
+        formData.append("preferredDate", data.preferredDate);
+        formData.append("preferredTime", data.preferredTime);
+        formData.append("urgency", data.urgency || "TODAY");
+        if (typeof data.budget === "number" && Number.isFinite(data.budget)) {
+            formData.append("budget", String(data.budget));
         }
-    } catch {
-        // Fallback
+        if (data.preferredProviderId) {
+            formData.append("preferredProviderId", data.preferredProviderId);
+        }
+        if (data.questionResponses && data.questionResponses.length > 0) {
+            formData.append("questionResponses", JSON.stringify(data.questionResponses));
+        }
+        for (const file of data.attachments || []) {
+            formData.append("attachments", file);
+        }
+        request = await customerApi<CustomerServiceRequestItem>("/customers/requests", {
+            method: "POST",
+            body: formData,
+        });
+    } else {
+        const payload = { ...data };
+        delete payload.attachments;
+        request = await customerApi<CustomerServiceRequestItem>("/customers/requests", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
     }
-
-    const requests = getStorage<CustomerServiceRequestItem[]>(STORAGE_KEYS.REQUESTS, INITIAL_CUSTOMER_REQUESTS);
-    const newReq: CustomerServiceRequestItem = {
-        id: `REQ-${Math.floor(100 + Math.random() * 900)}`,
-        offerId: `REQ-${Math.floor(100 + Math.random() * 900)}`,
-        serviceName: data.serviceName,
-        category: data.category,
-        subcategory: data.subcategory,
-        description: data.description,
-        address: `${data.address}, ${data.city || "Dinhata"} - ${data.pinCode}`,
-        distanceKm: 1.6,
-        urgency: data.urgency || "STANDARD",
-        requestedDate: data.preferredDate,
-        preferredTime: data.preferredTime,
-        budget: data.budget || 500,
-        createdAt: "Just now",
-        status: "MATCHING",
-    };
-
-    requests.unshift(newReq);
-    setStorage(STORAGE_KEYS.REQUESTS, requests);
 
     return {
         success: true,
-        message: "Service request submitted! Searching for nearby verified professionals in Dinhata.",
-        request: newReq,
+        message:
+            request.status === "NO_MATCH"
+                ? `Request ${request.offerId} saved (status: NO_MATCH — no eligible nearby provider found).`
+                : `Request ${request.offerId} submitted and booking ${request.bookingId || ""} created in REQUESTED status.`,
+        request,
     };
 }
 
-// 6. Get Requests
-export async function getCustomerRequests(): Promise<CustomerServiceRequestItem[]> {
-    try {
-        const res = await fetch("/api/v1/customers/requests", { credentials: "include" });
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data && Array.isArray(json.data)) return json.data;
-        }
-    } catch {
-        // Fallback
-    }
-    return getStorage<CustomerServiceRequestItem[]>(STORAGE_KEYS.REQUESTS, INITIAL_CUSTOMER_REQUESTS);
+export function getCustomerRequests(): Promise<CustomerServiceRequestItem[]> {
+    return customerApi<CustomerServiceRequestItem[]>("/customers/requests");
 }
 
-// 7. Get Bookings
-export async function getCustomerBookings(filter = "ALL"): Promise<CustomerBookingItem[]> {
-    try {
-        const res = await fetch(`/api/v1/customers/bookings?filter=${filter}`, { credentials: "include" });
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data && Array.isArray(json.data) && json.data.length > 0) return json.data;
-        }
-    } catch {
-        // Fallback
-    }
-
-    const all = getStorage<CustomerBookingItem[]>(STORAGE_KEYS.BOOKINGS, INITIAL_CUSTOMER_BOOKINGS);
-    if (filter === "UPCOMING") {
-        return all.filter((b) => ["REQUESTED", "PROVIDER_ASSIGNED", "PROVIDER_ACCEPTED"].includes(b.status));
-    }
-    if (filter === "IN_PROGRESS") {
-        return all.filter((b) => ["PROVIDER_EN_ROUTE", "PROVIDER_ARRIVED", "SERVICE_STARTED"].includes(b.status));
-    }
-    if (filter === "COMPLETED") {
-        return all.filter((b) =>
-            ["SERVICE_COMPLETED", "CUSTOMER_CONFIRMED", "PAYMENT_COMPLETED", "RATING_COMPLETED"].includes(b.status)
-        );
-    }
-    if (filter === "CANCELLED") {
-        return all.filter((b) => b.status === "CANCELLED");
-    }
-    return all;
-}
-
-// 8. Confirm Booking Completion
-export async function confirmBooking(bookingId: string): Promise<{ success: boolean; message: string }> {
-    try {
-        const res = await fetch(`/api/v1/customers/bookings/${bookingId}/confirm`, {
-            method: "PUT",
-            credentials: "include",
-        });
-        if (res.ok) return { success: true, message: "Thank you for confirming service completion!" };
-    } catch {
-        // Fallback
-    }
-
-    const bookings = getStorage<CustomerBookingItem[]>(STORAGE_KEYS.BOOKINGS, INITIAL_CUSTOMER_BOOKINGS);
-    const idx = bookings.findIndex((b) => b.bookingId === bookingId || b.id === bookingId);
-    if (idx !== -1) {
-        bookings[idx].status = "CUSTOMER_CONFIRMED";
-        bookings[idx].paymentStatus = "PAID";
-        bookings[idx].timeline.push({
-            status: "CUSTOMER_CONFIRMED",
-            timestamp: "Just now",
-            note: "Customer confirmed satisfactory service completion.",
-        });
-        setStorage(STORAGE_KEYS.BOOKINGS, bookings);
-        return { success: true, message: "Service confirmed! You can now leave a rating and review." };
-    }
-    return { success: false, message: "Booking not found." };
-}
-
-// 9. Cancel Booking
-export async function cancelBooking(bookingId: string, reason?: string): Promise<{ success: boolean; message: string }> {
-    try {
-        const res = await fetch(`/api/v1/customers/bookings/${bookingId}/cancel`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
+export function cancelServiceRequest(
+    offerId: string,
+    reason?: string
+): Promise<CustomerServiceRequestItem> {
+    return customerApi<CustomerServiceRequestItem>(
+        `/customers/requests/${encodeURIComponent(offerId)}/cancel`,
+        {
+            method: "PATCH",
             body: JSON.stringify({ reason }),
-        });
-        if (res.ok) return { success: true, message: "Booking cancelled." };
-    } catch {
-        // Fallback
-    }
-
-    const bookings = getStorage<CustomerBookingItem[]>(STORAGE_KEYS.BOOKINGS, INITIAL_CUSTOMER_BOOKINGS);
-    const idx = bookings.findIndex((b) => b.bookingId === bookingId || b.id === bookingId);
-    if (idx !== -1) {
-        bookings[idx].status = "CANCELLED";
-        bookings[idx].timeline.push({
-            status: "CANCELLED",
-            timestamp: "Just now",
-            note: reason || "Cancelled by customer.",
-        });
-        setStorage(STORAGE_KEYS.BOOKINGS, bookings);
-        return { success: true, message: "Booking cancelled successfully." };
-    }
-    return { success: false, message: "Booking not found." };
+        }
+    );
 }
 
-// 10. Manpower Requirements
-export async function createManpowerRequirement(data: {
+// 4. Bookings
+export interface CustomerBookingsFilterOptions {
+    filter?: string;
+    status?: string;
+    date?: string;
+    dateFrom?: string;
+    dateTo?: string;
+}
+
+export function getCustomerBookings(
+    filterOrOptions: string | CustomerBookingsFilterOptions = "ALL"
+): Promise<CustomerBookingItem[]> {
+    const opts =
+        typeof filterOrOptions === "string"
+            ? { filter: filterOrOptions }
+            : filterOrOptions;
+    const params = new URLSearchParams();
+    params.set("filter", opts.filter || "ALL");
+    if (opts.status && opts.status !== "ALL") params.set("status", opts.status);
+    if (opts.date) params.set("date", opts.date);
+    if (opts.dateFrom) params.set("dateFrom", opts.dateFrom);
+    if (opts.dateTo) params.set("dateTo", opts.dateTo);
+    return customerApi<CustomerBookingItem[]>(
+        `/customers/bookings?${params.toString()}`
+    );
+}
+
+export function getCustomerBookingById(bookingId: string): Promise<CustomerBookingItem> {
+    return customerApi<CustomerBookingItem>(
+        `/customers/bookings/${encodeURIComponent(bookingId)}`
+    );
+}
+
+export async function confirmBooking(
+    bookingId: string
+): Promise<{ success: boolean; message: string; booking: CustomerBookingItem }> {
+    const booking = await customerApi<CustomerBookingItem>(
+        `/customers/bookings/${encodeURIComponent(bookingId)}/confirm`,
+        { method: "PUT" }
+    );
+    return {
+        success: true,
+        message: "Thank you for confirming service completion!",
+        booking,
+    };
+}
+
+export async function cancelBooking(
+    bookingId: string,
+    reason?: string
+): Promise<{ success: boolean; message: string; booking: CustomerBookingItem }> {
+    const booking = await customerApi<CustomerBookingItem>(
+        `/customers/bookings/${encodeURIComponent(bookingId)}/cancel`,
+        {
+            method: "PUT",
+            body: JSON.stringify({ reason }),
+        }
+    );
+    return {
+        success: true,
+        message: "Booking cancelled successfully.",
+        booking,
+    };
+}
+
+// 5. Manpower Requirements
+export function createManpowerRequirement(data: {
     workType: string;
     numWorkers: number;
     description: string;
@@ -339,159 +967,137 @@ export async function createManpowerRequirement(data: {
     durationDays?: number;
     budgetEstimated?: number;
 }): Promise<ManpowerRequirementItem> {
-    const list = getStorage<ManpowerRequirementItem[]>(STORAGE_KEYS.MANPOWER, INITIAL_MANPOWER_REQUIREMENTS);
-    const newReq: ManpowerRequirementItem = {
-        id: `MAN-${Math.floor(1000 + Math.random() * 9000)}`,
-        requirementId: `MAN-${Math.floor(1000 + Math.random() * 9000)}`,
-        workType: data.workType,
-        numWorkers: data.numWorkers,
-        description: data.description,
-        address: data.address,
-        city: data.city || "Dinhata",
-        pinCode: data.pinCode,
-        requiredDate: data.requiredDate,
-        durationDays: data.durationDays || 1,
-        budgetEstimated: data.budgetEstimated || 1500,
-        status: "SUBMITTED",
-        createdAt: "Just now",
-    };
-    list.unshift(newReq);
-    setStorage(STORAGE_KEYS.MANPOWER, list);
-    return newReq;
+    return customerApi<ManpowerRequirementItem>("/customers/manpower", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
 }
 
-export async function getManpowerRequirements(): Promise<ManpowerRequirementItem[]> {
-    return getStorage<ManpowerRequirementItem[]>(STORAGE_KEYS.MANPOWER, INITIAL_MANPOWER_REQUIREMENTS);
+export function getManpowerRequirements(): Promise<ManpowerRequirementItem[]> {
+    return customerApi<ManpowerRequirementItem[]>("/customers/manpower");
 }
 
-// 11. Payments
-export async function getCustomerPayments(): Promise<CustomerPaymentItem[]> {
-    return getStorage<CustomerPaymentItem[]>(STORAGE_KEYS.PAYMENTS, INITIAL_CUSTOMER_PAYMENTS);
+// 6. Payments
+export function getCustomerPayments(): Promise<CustomerPaymentItem[]> {
+    return customerApi<CustomerPaymentItem[]>("/customers/payments");
 }
 
-// 12. Reviews
-export async function submitReview(data: {
+// 7. Reviews
+export function submitReview(data: {
     bookingId: string;
-    serviceName: string;
-    providerName: string;
     rating: number;
     comment: string;
 }): Promise<CustomerReviewItem> {
-    const list = getStorage<CustomerReviewItem[]>(STORAGE_KEYS.REVIEWS, INITIAL_CUSTOMER_REVIEWS);
-    const newRev: CustomerReviewItem = {
-        id: `REV-${Date.now()}`,
-        reviewId: `REV-${Math.floor(1000 + Math.random() * 9000)}`,
-        bookingId: data.bookingId,
-        serviceName: data.serviceName,
-        providerName: data.providerName,
-        rating: data.rating,
-        comment: data.comment,
-        date: "Today",
-        verifiedBooking: true,
-    };
-    list.unshift(newRev);
-    setStorage(STORAGE_KEYS.REVIEWS, list);
-    return newRev;
+    return customerApi<CustomerReviewItem>("/customers/reviews", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
 }
 
-export async function getCustomerReviews(): Promise<CustomerReviewItem[]> {
-    return getStorage<CustomerReviewItem[]>(STORAGE_KEYS.REVIEWS, INITIAL_CUSTOMER_REVIEWS);
+export function getCustomerReviews(): Promise<CustomerReviewItem[]> {
+    return customerApi<CustomerReviewItem[]>("/customers/reviews");
 }
 
-// 13. Messages
-export async function getCustomerMessages(conversationId?: string): Promise<CustomerMessageItem[]> {
-    const msgs = getStorage<CustomerMessageItem[]>(STORAGE_KEYS.MESSAGES, INITIAL_CUSTOMER_MESSAGES);
-    if (conversationId) return msgs.filter((m) => m.conversationId === conversationId);
-    return msgs;
+// 8. Messages & Conversations
+export function getCustomerConversations(): Promise<CustomerConversationItem[]> {
+    return customerApi<CustomerConversationItem[]>("/customers/conversations");
 }
 
-export async function sendCustomerMessage(data: {
+export function getCustomerMessages(conversationId?: string): Promise<CustomerMessageItem[]> {
+    const qs = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : "";
+    return customerApi<CustomerMessageItem[]>(`/customers/messages${qs}`);
+}
+
+export function sendCustomerMessage(data: {
     conversationId: string;
     bookingId?: string;
-    recipientId: string;
+    recipientId?: string;
     text: string;
 }): Promise<CustomerMessageItem> {
-    const msgs = getStorage<CustomerMessageItem[]>(STORAGE_KEYS.MESSAGES, INITIAL_CUSTOMER_MESSAGES);
-    const newMsg: CustomerMessageItem = {
-        id: `MSG-${Date.now()}`,
-        messageId: `MSG-${Date.now()}`,
-        conversationId: data.conversationId,
-        bookingId: data.bookingId,
-        senderId: "CUST-DIN-4912",
-        senderRole: "customer",
-        senderName: "Ananya Ghosh",
-        recipientId: data.recipientId,
-        text: data.text,
-        sentAt: "Just now",
-        read: true,
-    };
-    msgs.push(newMsg);
-    setStorage(STORAGE_KEYS.MESSAGES, msgs);
-    return newMsg;
+    return customerApi<CustomerMessageItem>("/customers/messages", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
 }
 
-// 14. Saved Addresses
-export async function getSavedAddresses(): Promise<CustomerSavedAddressItem[]> {
-    return getStorage<CustomerSavedAddressItem[]>(STORAGE_KEYS.ADDRESSES, INITIAL_SAVED_ADDRESSES);
-}
-
-export async function saveAddress(data: Omit<CustomerSavedAddressItem, "id" | "addressId">): Promise<CustomerSavedAddressItem> {
-    const list = getStorage<CustomerSavedAddressItem[]>(STORAGE_KEYS.ADDRESSES, INITIAL_SAVED_ADDRESSES);
-    const newAddr: CustomerSavedAddressItem = {
-        id: `ADDR-${Date.now()}`,
-        addressId: `ADDR-${Date.now()}`,
-        ...data,
-    };
-    if (data.isDefault) {
-        list.forEach((a) => (a.isDefault = false));
-    }
-    list.push(newAddr);
-    setStorage(STORAGE_KEYS.ADDRESSES, list);
-    return newAddr;
-}
-
-export async function deleteAddress(addressId: string): Promise<void> {
-    const list = getStorage<CustomerSavedAddressItem[]>(STORAGE_KEYS.ADDRESSES, INITIAL_SAVED_ADDRESSES);
-    setStorage(
-        STORAGE_KEYS.ADDRESSES,
-        list.filter((a) => a.addressId !== addressId && a.id !== addressId)
+export function markCustomerConversationRead(
+    conversationId: string
+): Promise<{ updated: number }> {
+    return customerApi<{ updated: number }>(
+        `/customers/messages/${encodeURIComponent(conversationId)}/read`,
+        { method: "PATCH" }
     );
 }
 
-// 15. Notifications
-export async function getCustomerNotifications(): Promise<CustomerNotificationItem[]> {
-    return getStorage<CustomerNotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, INITIAL_CUSTOMER_NOTIFICATIONS);
+// 9. Saved Addresses
+export function getSavedAddresses(): Promise<CustomerSavedAddressItem[]> {
+    return customerApi<CustomerSavedAddressItem[]>("/customers/addresses");
+}
+
+export function saveAddress(
+    data: Omit<CustomerSavedAddressItem, "id" | "addressId">
+): Promise<CustomerSavedAddressItem> {
+    return customerApi<CustomerSavedAddressItem>("/customers/addresses", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
+}
+
+export function setDefaultAddress(addressId: string): Promise<CustomerSavedAddressItem[]> {
+    return customerApi<CustomerSavedAddressItem[]>(
+        `/customers/addresses/${encodeURIComponent(addressId)}/default`,
+        { method: "PATCH" }
+    );
+}
+
+export async function deleteAddress(addressId: string): Promise<void> {
+    await customerApi(`/customers/addresses/${encodeURIComponent(addressId)}`, {
+        method: "DELETE",
+    });
+}
+
+// 10. Notifications
+export function getCustomerNotifications(): Promise<CustomerNotificationItem[]> {
+    return customerApi<CustomerNotificationItem[]>("/customers/notifications");
+}
+
+export function getCustomerNotificationsPaginated(options: {
+    page?: number;
+    limit?: number;
+    type?: string;
+    unreadOnly?: boolean;
+} = {}): Promise<PaginatedCustomerNotifications> {
+    const params = new URLSearchParams();
+    params.set("paginated", "true");
+    if (options.page) params.set("page", String(options.page));
+    if (options.limit) params.set("limit", String(options.limit));
+    if (options.type && options.type !== "ALL") params.set("type", options.type);
+    if (options.unreadOnly) params.set("unreadOnly", "true");
+    return customerApi<PaginatedCustomerNotifications>(
+        `/customers/notifications?${params.toString()}`
+    );
 }
 
 export async function markNotificationRead(id?: string): Promise<void> {
-    const list = getStorage<CustomerNotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, INITIAL_CUSTOMER_NOTIFICATIONS);
-    const updated = list.map((n) => (id ? (n.id === id ? { ...n, read: true } : n) : { ...n, read: true }));
-    setStorage(STORAGE_KEYS.NOTIFICATIONS, updated);
+    const path = id
+        ? `/customers/notifications/${encodeURIComponent(id)}/read`
+        : "/customers/notifications/read";
+    await customerApi(path, { method: "PUT" });
 }
 
-// 16. Support Complaints
-export async function getCustomerSupportTickets(): Promise<CustomerComplaintItem[]> {
-    return getStorage<CustomerComplaintItem[]>(STORAGE_KEYS.COMPLAINTS, INITIAL_CUSTOMER_COMPLAINTS);
+// 11. Support Tickets
+export function getCustomerSupportTickets(): Promise<CustomerComplaintItem[]> {
+    return customerApi<CustomerComplaintItem[]>("/customers/support");
 }
 
-export async function createComplaint(data: {
+export function createComplaint(data: {
     category: CustomerComplaintItem["category"];
     subject: string;
     description: string;
     bookingId?: string;
 }): Promise<CustomerComplaintItem> {
-    const list = getStorage<CustomerComplaintItem[]>(STORAGE_KEYS.COMPLAINTS, INITIAL_CUSTOMER_COMPLAINTS);
-    const newTicket: CustomerComplaintItem = {
-        id: `TKT-${Date.now()}`,
-        ticketId: `TKT-${Math.floor(1000 + Math.random() * 9000)}`,
-        category: data.category,
-        subject: data.subject,
-        description: data.description,
-        bookingId: data.bookingId,
-        status: "OPEN",
-        createdAt: "Today",
-    };
-    list.unshift(newTicket);
-    setStorage(STORAGE_KEYS.COMPLAINTS, list);
-    return newTicket;
+    return customerApi<CustomerComplaintItem>("/customers/support", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
 }

@@ -5,6 +5,7 @@ import {
     CustomerOverviewPage,
     ExploreServicesPage,
     FindProfessionalsPage,
+    ProviderProfileDetailPage,
     ServiceRequestsPage,
     CustomerBookingsPage,
     ManpowerRequirementsPage,
@@ -40,8 +41,13 @@ export const customerRoutes = (
             <Route path="overview" element={<CustomerOverviewPage />} />
             <Route path="services" element={<ExploreServicesPage />} />
             <Route path="professionals" element={<FindProfessionalsPage />} />
+            <Route
+                path="professionals/:providerId"
+                element={<ProviderProfileDetailPage />}
+            />
             <Route path="requests" element={<ServiceRequestsPage />} />
             <Route path="bookings" element={<CustomerBookingsPage />} />
+            <Route path="bookings/:bookingId" element={<CustomerBookingsPage />} />
             <Route path="manpower" element={<ManpowerRequirementsPage />} />
             <Route path="messages" element={<CustomerMessagesPage />} />
             <Route

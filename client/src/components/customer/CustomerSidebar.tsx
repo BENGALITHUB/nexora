@@ -20,7 +20,10 @@ import {
     X,
     ExternalLink,
 } from "lucide-react";
-import type { CustomerProfileData } from "../../features/customer/mockCustomerData";
+import {
+    getInitials,
+    type CustomerProfileData,
+} from "../../features/customer/customerApi";
 
 interface CustomerSidebarProps {
     profile: CustomerProfileData;
@@ -170,33 +173,44 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
                 {/* Customer Mini Profile Card */}
                 {(!collapsed || mobileOpen) ? (
                     <div className="p-3 mx-3 mt-3 rounded-xl bg-[#0A1420]/60 border border-[#1E344F] flex items-center gap-3">
-                        <img
-                            src={profile.profilePhoto || "/provider-avatar.jpg"}
-                            alt={profile.fullName}
-                            className="object-cover w-10 h-10 rounded-xl border border-[#C6A56B]/40 bg-[#182C43] shrink-0"
-                            onError={(e) => {
-                                (e.target as HTMLElement).style.display = "none";
-                            }}
-                        />
+                        {profile.profilePhoto ? (
+                            <img
+                                src={profile.profilePhoto}
+                                alt={profile.fullName}
+                                className="object-cover w-10 h-10 rounded-xl border border-[#C6A56B]/40 bg-[#182C43] shrink-0"
+                            />
+                        ) : (
+                            <div className="flex items-center justify-center w-10 h-10 rounded-xl border border-[#C6A56B]/40 bg-[#182C43] text-[#C6A56B] text-xs font-black shrink-0">
+                                {getInitials(profile.fullName)}
+                            </div>
+                        )}
                         <div className="min-w-0 flex-1">
                             <h4 className="text-xs font-bold text-[#F8F6F1] truncate">
                                 {profile.fullName}
                             </h4>
                             <p className="text-[11px] text-[#C6A56B] truncate font-medium">
-                                {profile.location.city} • Cooch Behar
+                                {[profile.location?.city, profile.location?.district].filter(Boolean).join(" • ") ||
+                                    "Location not set"}
                             </p>
                             <p className="text-[10px] text-[#83918D] truncate">
-                                {profile.stats.activeBookings} active booking
+                                {profile.stats?.activeBookings ?? 0} active{" "}
+                                {(profile.stats?.activeBookings ?? 0) === 1 ? "booking" : "bookings"}
                             </p>
                         </div>
                     </div>
                 ) : (
                     <div className="flex justify-center mt-3">
-                        <img
-                            src={profile.profilePhoto || "/provider-avatar.jpg"}
-                            alt={profile.fullName}
-                            className="object-cover w-9 h-9 rounded-xl border border-[#C6A56B]/40 bg-[#182C43]"
-                        />
+                        {profile.profilePhoto ? (
+                            <img
+                                src={profile.profilePhoto}
+                                alt={profile.fullName}
+                                className="object-cover w-9 h-9 rounded-xl border border-[#C6A56B]/40 bg-[#182C43]"
+                            />
+                        ) : (
+                            <div className="flex items-center justify-center w-9 h-9 rounded-xl border border-[#C6A56B]/40 bg-[#182C43] text-[#C6A56B] text-[11px] font-black">
+                                {getInitials(profile.fullName)}
+                            </div>
+                        )}
                     </div>
                 )}
 

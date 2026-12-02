@@ -1,176 +1,161 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
+import { Link } from "react-router-dom";
 import {
+    CreditCard,
+    Smartphone,
+    Landmark,
+    ReceiptText,
     ShieldCheck,
+    Clock,
+    Lock,
+    ArrowRight,
 } from "lucide-react";
-import {
-    getCustomerPayments,
-    type CustomerPaymentItem,
-} from "../../features/customer/customerApi";
-import { INITIAL_CUSTOMER_PAYMENTS } from "../../features/customer/mockCustomerData";
+
+const UPCOMING_PAYMENT_OPTIONS = [
+    {
+        title: "UPI & Instant QR",
+        description: "Pay directly via BHIM, GPay, PhonePe, or Paytm QR at checkout.",
+        icon: Smartphone,
+    },
+    {
+        title: "Credit & Debit Cards",
+        description: "Tokenized RuPay, Visa, and Mastercard support with 3DS security.",
+        icon: CreditCard,
+    },
+    {
+        title: "NetBanking & Wallets",
+        description: "Direct bank transfers across major Indian commercial banks.",
+        icon: Landmark,
+    },
+    {
+        title: "Automated Digital Receipts",
+        description: "Downloadable tax-compliant invoices linked to completed bookings.",
+        icon: ReceiptText,
+    },
+];
 
 export const CustomerPaymentsPage: React.FC = () => {
-    const [payments, setPayments] = useState<CustomerPaymentItem[]>(INITIAL_CUSTOMER_PAYMENTS);
-    const [selectedInvoice, setSelectedInvoice] = useState<CustomerPaymentItem | null>(null);
-
-    useEffect(() => {
-        getCustomerPayments().then(setPayments);
-    }, []);
-
-    const totalPaid = payments
-        .filter((p) => p.status === "COMPLETED")
-        .reduce((sum, p) => sum + p.amount, 0);
-
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div>
-                <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">
-                    Payment History & Invoices
-                </h2>
-                <p className="text-xs text-[#83918D]">
-                    All transactions are protected by NEXORA transparent billing with official service receipts
-                </p>
-            </div>
+        <div className="w-full space-y-6" data-testid="payments-coming-soon-page">
+            <div className="rounded-3xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-6 sm:p-10 shadow-sm overflow-hidden relative">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-8 items-center">
+                    <div className="md:col-span-3 space-y-4">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-[#C6A56B]/20 text-[#8F6F36] dark:text-[#C6A56B] border border-[#C6A56B]/40">
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>Under Development</span>
+                        </span>
 
-            {/* Summary Metrics */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm">
-                    <span className="text-xs font-bold text-[#83918D] uppercase">Total Paid</span>
-                    <div className="text-2xl font-black text-[#101F30] dark:text-[#F8F6F1] mt-1">
-                        ₹{totalPaid.toLocaleString("en-IN")}
-                    </div>
-                    <p className="text-[11px] text-[#83918D] mt-1">For all completed jobs</p>
-                </div>
+                        <h2 className="text-2xl sm:text-3xl font-black text-[#101F30] dark:text-[#F8F6F1] tracking-tight">
+                            Payments Coming Soon
+                        </h2>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm">
-                    <span className="text-xs font-bold text-[#83918D] uppercase">Supported Methods</span>
-                    <div className="text-sm font-black text-[#101F30] dark:text-[#F8F6F1] mt-1">
-                        Cash on Delivery & Instant UPI
-                    </div>
-                    <p className="text-[11px] text-[#83918D] mt-1">Direct to verified provider</p>
-                </div>
+                        <p className="text-xs sm:text-sm text-[#576561] dark:text-[#B3C1BD] leading-relaxed">
+                            Online payment functionality is currently under active development.
+                            NEXORA is integrating secure payment gateway infrastructure so you
+                            will soon be able to settle service bills and download verified digital
+                            receipts directly inside your Customer Portal.
+                        </p>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm">
-                    <span className="text-xs font-bold text-[#83918D] uppercase">Platform Guarantee</span>
-                    <div className="text-sm font-black text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1">
-                        <ShieldCheck className="w-4 h-4" /> 100% Transparent
-                    </div>
-                    <p className="text-[11px] text-[#83918D] mt-1">Zero customer convenience fee</p>
-                </div>
-            </div>
-
-            {/* Transactions Table */}
-            <div className="rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm overflow-hidden">
-                <div className="p-5 border-b border-[#E9E5DD] dark:border-[#1E344F]">
-                    <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
-                        Transaction History
-                    </h3>
-                </div>
-
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                        <thead className="bg-[#F8F6F1] dark:bg-[#0A1420] text-[#83918D] uppercase font-bold text-[10px] tracking-wider border-b border-[#E9E5DD] dark:border-[#1E344F]">
-                            <tr>
-                                <th className="px-5 py-3.5">Booking / Date</th>
-                                <th className="px-5 py-3.5">Service Name</th>
-                                <th className="px-5 py-3.5">Payment Method</th>
-                                <th className="px-5 py-3.5 text-right">Amount</th>
-                                <th className="px-5 py-3.5 text-center">Status</th>
-                                <th className="px-5 py-3.5 text-right">Receipt</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#E9E5DD] dark:divide-[#1E344F]">
-                            {payments.map((p) => (
-                                <tr key={p.id} className="hover:bg-[#F8F6F1]/50 dark:hover:bg-[#182C43]/40 transition-colors">
-                                    <td className="px-5 py-4">
-                                        <span className="font-mono font-bold text-[#C6A56B] block">
-                                            {p.bookingId}
-                                        </span>
-                                        <span className="text-[11px] text-[#83918D]">{p.date}</span>
-                                    </td>
-                                    <td className="px-5 py-4 font-bold text-[#101F30] dark:text-[#F8F6F1]">
-                                        {p.serviceName}
-                                    </td>
-                                    <td className="px-5 py-4 font-semibold text-[#83918D]">
-                                        {p.method}
-                                    </td>
-                                    <td className="px-5 py-4 text-right font-black text-sm text-[#101F30] dark:text-[#F8F6F1]">
-                                        ₹{p.amount}
-                                    </td>
-                                    <td className="px-5 py-4 text-center">
-                                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-                                            {p.status}
-                                        </span>
-                                    </td>
-                                    <td className="px-5 py-4 text-right">
-                                        <button
-                                            type="button"
-                                            onClick={() => setSelectedInvoice(p)}
-                                            className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-[#C6A56B] hover:bg-[#C6A56B]/10 transition-colors"
-                                        >
-                                            View Invoice
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            {/* Invoice Modal */}
-            {selectedInvoice && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/75 backdrop-blur-sm">
-                    <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
-                        <div className="flex items-center justify-between pb-3 border-b border-[#E9E5DD] dark:border-[#1E344F]">
-                            <div>
-                                <span className="text-[10px] uppercase font-bold text-[#83918D]">Official Invoice</span>
-                                <h3 className="text-base font-black text-[#101F30] dark:text-[#F8F6F1]">
-                                    NEXORA #{selectedInvoice.bookingId}
-                                </h3>
-                            </div>
+                        <div className="flex flex-wrap items-center gap-3 pt-2">
                             <button
                                 type="button"
-                                onClick={() => setSelectedInvoice(null)}
-                                className="text-[#83918D]"
+                                disabled
+                                aria-disabled="true"
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-[#182C43] text-slate-500 dark:text-[#83918D] text-xs font-black cursor-not-allowed border border-[#E9E5DD] dark:border-[#1E344F]"
                             >
-                                ✕
+                                <Lock className="w-3.5 h-3.5" />
+                                <span>Online Payments Unavailable</span>
                             </button>
-                        </div>
 
-                        <div className="p-4 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] space-y-2 text-xs">
-                            <div className="flex justify-between">
-                                <span className="text-[#83918D]">Service:</span>
-                                <span className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
-                                    {selectedInvoice.serviceName}
-                                </span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-[#83918D]">Date of Execution:</span>
-                                <span>{selectedInvoice.date}</span>
-                            </div>
-                            <div className="flex justify-between">
-                                <span className="text-[#83918D]">Transaction Ref:</span>
-                                <span className="font-mono">{selectedInvoice.transactionRef || "NEXORA-CASH-REC"}</span>
-                            </div>
-                            <div className="flex justify-between pt-2 border-t border-[#E9E5DD] dark:border-[#1E344F] font-black text-sm">
-                                <span>Total Paid:</span>
-                                <span className="text-emerald-600 dark:text-emerald-400">
-                                    ₹{selectedInvoice.amount}
-                                </span>
-                            </div>
+                            <Link
+                                to="/customer/bookings"
+                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#C6A56B] text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#C6A56B]/15 text-xs font-bold transition-colors"
+                            >
+                                <span>View My Bookings</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                            </Link>
                         </div>
+                    </div>
 
-                        <button
-                            type="button"
-                            onClick={() => setSelectedInvoice(null)}
-                            className="w-full py-2.5 rounded-xl bg-[#C6A56B] text-[#0A1420] text-xs font-black shadow-md"
+                    {/* Payment Illustration */}
+                    <div className="md:col-span-2 flex justify-center">
+                        <div
+                            className="w-full max-w-[240px] p-5 rounded-2xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] flex flex-col items-center justify-center space-y-3"
+                            aria-hidden="true"
                         >
-                            Close Receipt
-                        </button>
+                            <svg
+                                viewBox="0 0 180 120"
+                                className="w-full h-28"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                            >
+                                <rect
+                                    x="16"
+                                    y="20"
+                                    width="136"
+                                    height="84"
+                                    rx="12"
+                                    fill="#101F30"
+                                    stroke="#C6A56B"
+                                    strokeWidth="2.5"
+                                />
+                                <rect x="28" y="38" width="28" height="20" rx="4" fill="#C6A56B" />
+                                <rect x="28" y="72" width="64" height="7" rx="3.5" fill="#334E68" />
+                                <rect x="28" y="84" width="42" height="6" rx="3" fill="#243B53" />
+                                <circle cx="144" cy="28" r="18" fill="#C6A56B" />
+                                <path
+                                    d="M144 19L151 22.5V28.5C151 32.8 148 36.7 144 38C140 36.7 137 32.8 137 28.5V22.5L144 19Z"
+                                    fill="#0A1420"
+                                />
+                            </svg>
+                            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#576561] dark:text-[#83918D]">
+                                <ShieldCheck className="w-4 h-4 text-[#C6A56B]" />
+                                <span>Gateway Integration Planned</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            )}
+            </div>
+
+            <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-[#101F30] dark:text-[#F8F6F1]">
+                        Upcoming Payment Options
+                    </h3>
+                    <span className="text-[11px] font-semibold text-[#83918D]">
+                        Planned for future release
+                    </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    {UPCOMING_PAYMENT_OPTIONS.map((option) => {
+                        const Icon = option.icon;
+                        return (
+                            <div
+                                key={option.title}
+                                className="p-5 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] flex items-start gap-4 opacity-90"
+                            >
+                                <div className="p-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-[#C6A56B] shrink-0">
+                                    <Icon className="w-5 h-5" />
+                                </div>
+                                <div className="space-y-1 flex-1">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <h4 className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                            {option.title}
+                                        </h4>
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F8F6F1] dark:bg-[#0A1420] text-[#83918D] border border-[#E9E5DD] dark:border-[#1E344F]">
+                                            Coming Soon
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-[#576561] dark:text-[#83918D] leading-relaxed">
+                                        {option.description}
+                                    </p>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
         </div>
     );
 };

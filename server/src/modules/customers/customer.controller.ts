@@ -2,6 +2,26 @@ import type { Request, Response, NextFunction } from "express";
 import { customerService } from "./customer.service.js";
 import { ApiError } from "../../utils/apiError.js";
 
+function parseQueryStr(v: unknown): string | undefined {
+    return typeof v === "string" && v.trim() ? v.trim() : undefined;
+}
+
+function parseQueryNum(v: unknown): number | undefined {
+    if (typeof v !== "string" || !v.trim()) return undefined;
+    const parsed = Number(v);
+    return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function parseLocationContext(q: Record<string, unknown>) {
+    return {
+        city: parseQueryStr(q.city),
+        pinCode: parseQueryStr(q.pinCode),
+        location: parseQueryStr(q.location),
+        latitude: parseQueryNum(q.latitude),
+        longitude: parseQueryNum(q.longitude),
+    };
+}
+
 function getUserId(req: Request): string {
     const auth = (req as any).auth;
     const id = auth?.user?.id || auth?.user?._id?.toString();
@@ -22,9 +42,73 @@ export class CustomerController {
         }
     }
 
-    async getCategories(_req: Request, res: Response, next: NextFunction): Promise<void> {
+    async getProfile(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const data = await customerService.getCategories();
+            const userId = getUserId(req);
+            const overview = await customerService.getCustomerOverview(userId);
+            res.status(200).json({ success: true, data: overview.customer });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async updateProfile(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const data = await customerService.updateCustomerProfile(userId, req.body);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async uploadAvatar(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const file = req.file;
+            if (!file) {
+                throw new ApiError(400, "MISSING_FILE", "Please provide an avatar image file.");
+            }
+            const data = await customerService.uploadCustomerAvatar(userId, file);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getSettings(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const overview = await customerService.getCustomerOverview(userId);
+            res.status(200).json({ success: true, data: overview.customer.preferences });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async updateSettings(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const data = await customerService.updateCustomerSettings(userId, req.body);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getAvailableLocations(_req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const data = await customerService.getAvailableLocations();
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getCategories(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const q = typeof req.query?.q === "string" ? req.query.q : undefined;
+            const data = await customerService.getCategories(q);
             res.status(200).json({ success: true, data });
         } catch (error) {
             next(error);
@@ -33,9 +117,62 @@ export class CustomerController {
 
     async getProfessionals(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
-            const category = (req.query as any)?.category;
-            const search = (req.query as any)?.search;
-            const data = await customerService.getProfessionals({ category, search });
+            const q = (req.query || {}) as Record<string, unknown>;
+            const availabilityRaw = parseQueryStr(q.availability);
+            const availability: "all" | "available" | "unavailable" | undefined =
+                availabilityRaw === "available" ||
+                availabilityRaw === "unavailable" ||
+                availabilityRaw === "all"
+                    ? availabilityRaw
+                    : undefined;
+
+            const sortRaw = parseQueryStr(q.sortBy);
+            const sortBy: "distance" | "rating" | "experience" | "charges" | undefined =
+                sortRaw === "distance" ||
+                sortRaw === "rating" ||
+                sortRaw === "experience" ||
+                sortRaw === "charges"
+                    ? sortRaw
+                    : undefined;
+
+            const filter = {
+                category: parseQueryStr(q.category),
+                serviceType: parseQueryStr(q.serviceType),
+                search: parseQueryStr(q.search) || parseQueryStr(q.q),
+                maxDistanceKm: parseQueryNum(q.maxDistanceKm),
+                minRating: parseQueryNum(q.minRating),
+                minExperience: parseQueryNum(q.minExperience),
+                availability,
+                maxPrice: parseQueryNum(q.maxPrice),
+                sortBy,
+                ...parseLocationContext(q),
+                page: parseQueryNum(q.page),
+                limit: parseQueryNum(q.limit),
+            };
+
+            const wantsPaginated =
+                q.paginated === "true" || q.page !== undefined || q.limit !== undefined;
+            const data = wantsPaginated
+                ? await customerService.discoverProfessionals(filter)
+                : await customerService.getProfessionals(filter);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getProfessionalDetail(
+        req: Request,
+        res: Response,
+        next: NextFunction
+    ): Promise<void> {
+        try {
+            const providerId = String((req.params as Record<string, string>)?.providerId || "");
+            const q = (req.query || {}) as Record<string, unknown>;
+            const data = await customerService.getProfessionalById(
+                providerId,
+                parseLocationContext(q)
+            );
             res.status(200).json({ success: true, data });
         } catch (error) {
             next(error);
@@ -45,7 +182,10 @@ export class CustomerController {
     async createServiceRequest(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);
-            const data = await customerService.createServiceRequest(userId, req.body);
+            const files = Array.isArray(req.files)
+                ? (req.files as Express.Multer.File[])
+                : [];
+            const data = await customerService.createServiceRequest(userId, req.body, files);
             res.status(201).json({ success: true, data });
         } catch (error) {
             next(error);
@@ -62,11 +202,43 @@ export class CustomerController {
         }
     }
 
+    async cancelServiceRequest(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const offerId = String((req.params as Record<string, string>)?.offerId || "");
+            const reason =
+                typeof (req.body as any)?.reason === "string"
+                    ? (req.body as any).reason
+                    : undefined;
+            const data = await customerService.cancelServiceRequest(userId, offerId, reason);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     async getBookings(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);
-            const filter = String((req.query as any)?.filter || "ALL");
-            const data = await customerService.getBookings(userId, filter);
+            const q = (req.query || {}) as Record<string, unknown>;
+            const data = await customerService.getBookings(userId, {
+                filter: parseQueryStr(q.filter) || "ALL",
+                status: parseQueryStr(q.status),
+                date: parseQueryStr(q.date),
+                dateFrom: parseQueryStr(q.dateFrom),
+                dateTo: parseQueryStr(q.dateTo),
+            });
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getBookingById(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const bookingId = String((req.params as any)?.bookingId || "");
+            const data = await customerService.getBookingById(userId, bookingId);
             res.status(200).json({ success: true, data });
         } catch (error) {
             next(error);
@@ -146,6 +318,16 @@ export class CustomerController {
         }
     }
 
+    async getConversations(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const data = await customerService.getConversations(userId);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     async getMessages(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);
@@ -162,6 +344,17 @@ export class CustomerController {
             const userId = getUserId(req);
             const data = await customerService.sendMessage(userId, req.body);
             res.status(201).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async markConversationRead(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const conversationId = String((req.params as any)?.conversationId || "");
+            const data = await customerService.markConversationRead(userId, conversationId);
+            res.status(200).json({ success: true, data });
         } catch (error) {
             next(error);
         }
@@ -187,12 +380,60 @@ export class CustomerController {
         }
     }
 
+    async setDefaultAddress(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const addressId = (req.params as any)?.addressId;
+            const data = await customerService.setDefaultAddress(userId, addressId);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     async deleteAddress(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);
             const addressId = (req.params as any)?.addressId;
             await customerService.deleteAddress(userId, addressId);
             res.status(200).json({ success: true, message: "Address deleted successfully." });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getNotifications(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const q = (req.query || {}) as Record<string, unknown>;
+            const wantsPaginated =
+                q.paginated === "true" ||
+                q.page !== undefined ||
+                q.limit !== undefined;
+            const data = await customerService.getNotifications(
+                userId,
+                wantsPaginated
+                    ? {
+                          paginated: true,
+                          page: parseQueryNum(q.page),
+                          limit: parseQueryNum(q.limit),
+                          type: parseQueryStr(q.type),
+                          unreadOnly: q.unreadOnly === "true",
+                      }
+                    : undefined
+            );
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async markNotificationRead(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const notificationId = (req.params as any)?.id;
+            const data = await customerService.markNotificationRead(userId, notificationId);
+            res.status(200).json({ success: true, data });
         } catch (error) {
             next(error);
         }

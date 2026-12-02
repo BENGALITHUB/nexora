@@ -1,6 +1,7 @@
 export { CustomerOverviewPage } from "./CustomerOverviewPage";
 export { ExploreServicesPage } from "./ExploreServicesPage";
 export { FindProfessionalsPage } from "./FindProfessionalsPage";
+export { ProviderProfileDetailPage } from "./ProviderProfileDetailPage";
 export { ServiceRequestsPage } from "./ServiceRequestsPage";
 export { CustomerBookingsPage } from "./CustomerBookingsPage";
 export { ManpowerRequirementsPage } from "./ManpowerRequirementsPage";
