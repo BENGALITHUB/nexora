@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { AdminSidebar } from "../components/admin/AdminSidebar";
 import { AdminHeader } from "../components/admin/AdminHeader";
@@ -6,8 +6,15 @@ import { AdminFooter } from "../components/admin/AdminFooter";
 import { Toast, type ToastMessage } from "../components/admin/Toast";
 import { ConfirmationModal } from "../components/admin/ConfirmationModal";
 import { ADMIN_NAVIGATION } from "../data/mockAdminData";
-import { adminLogout } from "../features/admin/adminAuthApi";
+import {
+    adminLogout,
+    refreshAdminSession,
+} from "../features/admin/adminAuthApi";
+import { ADMIN_ACTIVITY_EVENT } from "../features/admin/adminApiClient";
 import { useAdmin } from "../context/AdminContext";
+
+const ADMIN_IDLE_TIMEOUT_MS = 30 * 60_000; // 30 minutes
+const ADMIN_IDLE_WARNING_MS = 25 * 60_000; // Warn 5 minutes before timeout
 
 export const AdminLayout: React.FC = () => {
     const location = useLocation();
@@ -18,6 +25,11 @@ export const AdminLayout: React.FC = () => {
     const [isMobileOpen, setIsMobileOpen] = useState(false);
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
     const [isQuickActionModalOpen, setIsQuickActionModalOpen] = useState(false);
+    const [isIdleWarningOpen, setIsIdleWarningOpen] = useState(false);
+    const [idleSecondsLeft, setIdleSecondsLeft] = useState(300);
+    const [isExtendingSession, setIsExtendingSession] = useState(false);
+    const lastActivityRef = useRef<number>(Date.now());
+    const idleWarningOpenRef = useRef<boolean>(false);
 
     // Find active navigation item and section
     let currentTitle = "Overview";
@@ -52,7 +64,7 @@ export const AdminLayout: React.FC = () => {
 
     const outletContext = useMemo(() => ({ showToast }), [showToast]);
 
-    const handleSignOut = async () => {
+    const handleSignOut = useCallback(async () => {
         try {
             await adminLogout();
         } catch {
@@ -63,6 +75,70 @@ export const AdminLayout: React.FC = () => {
             "info"
         );
         navigate("/admin/login", { replace: true });
+    }, [navigate, showToast]);
+
+    useEffect(() => {
+        idleWarningOpenRef.current = isIdleWarningOpen;
+    }, [isIdleWarningOpen]);
+
+    useEffect(() => {
+        const recordActivity = () => {
+            // Once the warning modal is open, require explicit "Stay Signed In" click
+            if (idleWarningOpenRef.current) return;
+            lastActivityRef.current = Date.now();
+        };
+
+        const events: Array<keyof WindowEventMap> = [
+            "mousedown",
+            "keydown",
+            "scroll",
+            "touchstart",
+        ];
+        events.forEach((evt) =>
+            window.addEventListener(evt, recordActivity, { passive: true })
+        );
+        window.addEventListener(ADMIN_ACTIVITY_EVENT, recordActivity);
+
+        const intervalId = window.setInterval(() => {
+            const elapsed = Date.now() - lastActivityRef.current;
+            if (elapsed >= ADMIN_IDLE_TIMEOUT_MS) {
+                window.clearInterval(intervalId);
+                setIsIdleWarningOpen(false);
+                void handleSignOut();
+                return;
+            }
+            if (elapsed >= ADMIN_IDLE_WARNING_MS) {
+                const remainingSec = Math.max(
+                    0,
+                    Math.ceil((ADMIN_IDLE_TIMEOUT_MS - elapsed) / 1000)
+                );
+                setIdleSecondsLeft(remainingSec);
+                setIsIdleWarningOpen(true);
+            }
+        }, 1000);
+
+        return () => {
+            window.clearInterval(intervalId);
+            events.forEach((evt) =>
+                window.removeEventListener(evt, recordActivity)
+            );
+            window.removeEventListener(ADMIN_ACTIVITY_EVENT, recordActivity);
+        };
+    }, [handleSignOut]);
+
+    const handleStaySignedIn = async () => {
+        setIsExtendingSession(true);
+        try {
+            await refreshAdminSession();
+            lastActivityRef.current = Date.now();
+            setIsIdleWarningOpen(false);
+            showToast("Administrative session extended.", "success");
+        } catch {
+            setIsIdleWarningOpen(false);
+            navigate("/admin/login", { replace: true });
+        } finally {
+            setIsExtendingSession(false);
+        }
     };
 
     const handleSearch = (query: string) => {
@@ -116,6 +192,19 @@ export const AdminLayout: React.FC = () => {
                 confirmType="primary"
                 onConfirm={handleQuickActionConfirm}
                 onClose={() => setIsQuickActionModalOpen(false)}
+            />
+
+            {/* Inactivity Session Expiry Warning Modal */}
+            <ConfirmationModal
+                isOpen={isIdleWarningOpen}
+                title="Administrative Session Expiring Soon"
+                message={`Due to inactivity, your administrative session will automatically sign out in ${Math.floor(idleSecondsLeft / 60)}:${String(idleSecondsLeft % 60).padStart(2, "0")}. Choose "Stay Signed In" to continue working.`}
+                confirmText={isExtendingSession ? "Extending..." : "Stay Signed In"}
+                cancelText="Sign Out"
+                confirmType="primary"
+                confirmDisabled={isExtendingSession}
+                onConfirm={handleStaySignedIn}
+                onClose={handleSignOut}
             />
 
             {/* Global Toast Notifications */}

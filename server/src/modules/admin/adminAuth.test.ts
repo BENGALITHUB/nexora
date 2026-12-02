@@ -223,8 +223,12 @@ describe("Admin Authentication and Bootstrap", () => {
 
             vi.spyOn(UserModel, "findOne").mockResolvedValue(mockAdmin as never);
             const sessionSpy = vi
-                .spyOn(sessionService, "createAuthSession")
-                .mockResolvedValue("test-csrf-token");
+                .spyOn(sessionService, "createAdminAuthSession")
+                .mockResolvedValue({
+                    expiresAt: new Date(Date.now() + 8 * 3_600_000).toISOString(),
+                    idleTimeoutMs: 30 * 60_000,
+                    absoluteTimeoutMs: 8 * 3_600_000,
+                });
 
             const req = {
                 body: {
@@ -349,9 +353,9 @@ describe("Admin Authentication and Bootstrap", () => {
 
         it("logs out and clears cookies", async () => {
             const revokeSpy = vi
-                .spyOn(sessionService, "revokeSession")
+                .spyOn(sessionService, "revokeAdminSessionFromRequest")
                 .mockResolvedValue();
-            const clearSpy = vi.spyOn(sessionService, "clearAuthCookies");
+            const clearSpy = vi.spyOn(sessionService, "clearAdminAuthCookies");
 
             const req = {
                 auth: {
@@ -366,7 +370,7 @@ describe("Admin Authentication and Bootstrap", () => {
 
             await adminLogout(req, res);
 
-            expect(revokeSpy).toHaveBeenCalled();
+            expect(revokeSpy).toHaveBeenCalledWith(req);
             expect(clearSpy).toHaveBeenCalledWith(res);
             expect(res.clearCookie).toHaveBeenCalled();
             expect(res.status).toHaveBeenCalledWith(200);

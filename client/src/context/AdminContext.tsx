@@ -33,7 +33,17 @@ export const AdminProvider: React.FC<{ children: ReactNode; initialAdmin?: Admin
     }, []);
 
     useEffect(() => {
-        if (!initialAdmin) {
+        if (initialAdmin) {
+            setAdmin((prev) => ({
+                ...(prev || {}),
+                ...initialAdmin,
+                profilePhoto:
+                    initialAdmin.profilePhoto?.secureUrl
+                        ? initialAdmin.profilePhoto
+                        : prev?.profilePhoto,
+            }));
+            setIsLoading(false);
+        } else {
             refreshAdmin();
         }
     }, [initialAdmin, refreshAdmin]);

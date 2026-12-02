@@ -295,6 +295,10 @@ export const KYCPage: React.FC = () => {
               docNumber: selectedApp.providerProfile?.panLast4
                   ? `PAN-***${selectedApp.providerProfile.panLast4}`
                   : "Verified Government ID",
+              identityDocument:
+                  selectedApp.providerProfile?.identityDocument || null,
+              professionalCertificate:
+                  selectedApp.providerProfile?.professionalCertificate || null,
               location: selectedApp.locationDisplay || "Cooch Behar Sadar",
               submitted: new Date(
                   selectedApp.providerProfile?.kycSubmittedAt ||

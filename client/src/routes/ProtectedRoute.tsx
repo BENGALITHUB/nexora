@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { LoaderCircle } from "lucide-react";
 import { getAdminMe, type AdminUser } from "../features/admin/adminAuthApi";
+import { ADMIN_SESSION_EXPIRED_EVENT } from "../features/admin/adminApiClient";
 import { AdminProvider } from "../context/AdminContext";
 
 export interface AdminProtectedRouteProps {
@@ -62,6 +63,23 @@ export function AdminProtectedRoute({ children }: AdminProtectedRouteProps) {
             isMounted = false;
         };
     }, [location.pathname]);
+
+    useEffect(() => {
+        const handleSessionExpired = () => {
+            setState({
+                isLoading: false,
+                isAuthenticated: false,
+                admin: null,
+            });
+        };
+        window.addEventListener(ADMIN_SESSION_EXPIRED_EVENT, handleSessionExpired);
+        return () => {
+            window.removeEventListener(
+                ADMIN_SESSION_EXPIRED_EVENT,
+                handleSessionExpired
+            );
+        };
+    }, []);
 
     if (state.isLoading) {
         return (

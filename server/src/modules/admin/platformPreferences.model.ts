@@ -43,6 +43,16 @@ export interface PlatformPreferences {
         smsAlertsEnabled: boolean;
         operationalAlertsEnabled: boolean;
     };
+    passwordPolicy?: {
+        customerMinLength: number;
+        providerMinLength: number;
+        maxLength: number;
+        tempPasswordLength: number;
+        requireUppercase: boolean;
+        requireNumber: boolean;
+        requireSpecialChar: boolean;
+        forceChangeOnFirstLogin: boolean;
+    };
     updatedBy?: Schema.Types.ObjectId;
 }
 
@@ -152,6 +162,16 @@ const platformPreferencesSchema = new Schema<PlatformPreferencesDocument>(
             emailAlertsEnabled: { type: Boolean, default: true },
             smsAlertsEnabled: { type: Boolean, default: true },
             operationalAlertsEnabled: { type: Boolean, default: true },
+        },
+        passwordPolicy: {
+            customerMinLength: { type: Number, default: 8, min: 6, max: 32 },
+            providerMinLength: { type: Number, default: 8, min: 6, max: 32 },
+            maxLength: { type: Number, default: 72, min: 16, max: 128 },
+            tempPasswordLength: { type: Number, default: 12, min: 8, max: 32 },
+            requireUppercase: { type: Boolean, default: true },
+            requireNumber: { type: Boolean, default: true },
+            requireSpecialChar: { type: Boolean, default: true },
+            forceChangeOnFirstLogin: { type: Boolean, default: true },
         },
         updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
     },

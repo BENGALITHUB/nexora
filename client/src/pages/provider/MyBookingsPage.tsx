@@ -17,6 +17,12 @@ import {
     type ProviderBookingItem,
     type ProviderProfileData,
 } from "../../features/provider/providerApi";
+import {
+    fetchProviderManpowerAssignments,
+    recordProviderManpowerAttendance,
+    downloadManpowerPdf,
+    type ManpowerAssignmentRecord,
+} from "../../features/manpower/manpowerApi";
 
 interface OutletContextType {
     profile: ProviderProfileData;
@@ -38,14 +44,19 @@ export const MyBookingsPage: React.FC = () => {
     const activeTab = searchParams.get("tab") || "ALL";
 
     const [bookings, setBookings] = useState<ProviderBookingItem[]>([]);
+    const [manpowerAssignments, setManpowerAssignments] = useState<ManpowerAssignmentRecord[]>([]);
     const [otpModalBooking, setOtpModalBooking] = useState<ProviderBookingItem | null>(null);
     const [enteredOtp, setEnteredOtp] = useState("");
     const [selectedBookingDetails, setSelectedBookingDetails] = useState<ProviderBookingItem | null>(null);
 
     const loadBookings = async (filter: string) => {
         try {
-            const data = await getProviderBookings(filter);
+            const [data, assignments] = await Promise.all([
+                getProviderBookings(filter),
+                fetchProviderManpowerAssignments().catch(() => []),
+            ]);
             setBookings(data);
+            setManpowerAssignments(assignments);
         } finally {
         }
     };
@@ -440,6 +451,118 @@ export const MyBookingsPage: React.FC = () => {
                     </div>
                 </div>
             )}
+
+            {/* Assigned Manpower Contracts Section */}
+            <div className="pt-6 border-t border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
+                <div>
+                    <h3 className="text-base font-black text-[#101F30] dark:text-[#F8F6F1]">
+                        Assigned Manpower Contracts ({manpowerAssignments.length})
+                    </h3>
+                    <p className="text-xs text-[#83918D]">
+                        Confirm arrival, start work, log daily attendance, and submit completion
+                    </p>
+                </div>
+
+                {manpowerAssignments.length === 0 ? (
+                    <div className="p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs text-[#83918D] text-center">
+                        No active manpower crew assignments yet.
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {manpowerAssignments.map((a) => (
+                            <div
+                                key={a.assignmentId}
+                                className="p-5 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm space-y-3"
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span className="font-mono text-xs font-bold text-[#C6A56B]">
+                                        {a.requirementId} • {a.assignmentId}
+                                    </span>
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#C6A56B]/20 text-[#9E7F46] dark:text-[#E0C797]">
+                                        {a.status}
+                                    </span>
+                                </div>
+                                <div className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                    {a.requirement?.workTitle || a.category}
+                                </div>
+                                <div className="text-xs text-[#576561] dark:text-[#83918D] space-y-1">
+                                    <div>Site: {a.requirement?.address || "Assigned Site"}, {a.requirement?.city || ""}</div>
+                                    <div>
+                                        Dates: {a.startDate} to {a.endDate} • {a.workingHours}
+                                    </div>
+                                    <div className="font-bold text-[#9E7F46] dark:text-[#E0C797]">
+                                        Daily Wage: ₹{a.dailyWage}/day
+                                    </div>
+                                </div>
+                                <div className="flex flex-wrap gap-2 pt-2">
+                                    {a.status === "DISPATCHED" || a.status === "CONFIRMED" ? (
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                try {
+                                                    await recordProviderManpowerAttendance(a.assignmentId, "ARRIVED", "Arrived at work site.");
+                                                    showToast("Arrival confirmed.");
+                                                    await loadBookings(activeTab);
+                                                } catch (e) {
+                                                    showToast(e instanceof Error ? e.message : "Failed");
+                                                }
+                                            }}
+                                            className="px-3 py-1.5 rounded-lg bg-[#101F30] dark:bg-[#C6A56B] text-white dark:text-[#101F30] text-xs font-bold"
+                                        >
+                                            Confirm Arrival
+                                        </button>
+                                    ) : null}
+                                    {a.status === "ARRIVED" ? (
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                try {
+                                                    await recordProviderManpowerAttendance(a.assignmentId, "START_WORK", "Work started on-site.");
+                                                    showToast("Work started.");
+                                                    await loadBookings(activeTab);
+                                                } catch (e) {
+                                                    showToast(e instanceof Error ? e.message : "Failed");
+                                                }
+                                            }}
+                                            className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold"
+                                        >
+                                            Start Work
+                                        </button>
+                                    ) : null}
+                                    {a.status === "IN_PROGRESS" ? (
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                try {
+                                                    await recordProviderManpowerAttendance(a.assignmentId, "COMPLETE_WORK", "Assigned manpower work completed.");
+                                                    showToast("Work marked completed.");
+                                                    await loadBookings(activeTab);
+                                                } catch (e) {
+                                                    showToast(e instanceof Error ? e.message : "Failed");
+                                                }
+                                            }}
+                                            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                                        >
+                                            Mark Work Completed
+                                        </button>
+                                    ) : null}
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            downloadManpowerPdf(a.requirementId, "wage-slip").catch((e) =>
+                                                showToast(e.message)
+                                            )
+                                        }
+                                        className="px-3 py-1.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#9E7F46] dark:text-[#E0C797]"
+                                    >
+                                        Wage Slip PDF
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

@@ -15,6 +15,11 @@ import {
     type IncomingRequestItem,
     type ProviderProfileData,
 } from "../../features/provider/providerApi";
+import {
+    fetchProviderManpowerOffers,
+    respondToManpowerOffer,
+    type ManpowerOfferRecord,
+} from "../../features/manpower/manpowerApi";
 
 interface OutletContextType {
     profile: ProviderProfileData;
@@ -25,13 +30,18 @@ interface OutletContextType {
 export const IncomingRequestsPage: React.FC = () => {
     const { profile, showToast, refreshData } = useOutletContext<OutletContextType>();
     const [requests, setRequests] = useState<IncomingRequestItem[]>([]);
+    const [manpowerOffers, setManpowerOffers] = useState<ManpowerOfferRecord[]>([]);
     const [decliningId, setDecliningId] = useState<string | null>(null);
     const [declineReason, setDeclineReason] = useState("");
 
     const loadRequests = async () => {
         try {
-            const data = await getIncomingRequests();
+            const [data, offers] = await Promise.all([
+                getIncomingRequests(),
+                fetchProviderManpowerOffers().catch(() => []),
+            ]);
             setRequests(data);
+            setManpowerOffers(offers);
         } finally {
         }
     };
@@ -313,6 +323,95 @@ export const IncomingRequestsPage: React.FC = () => {
                     </div>
                 </div>
             )}
+
+            {/* Manpower Crew Offers Section */}
+            <div className="pt-4 border-t border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
+                <div>
+                    <h3 className="text-base font-black text-[#101F30] dark:text-[#F8F6F1]">
+                        Manpower Crew Assignment Offers ({manpowerOffers.length})
+                    </h3>
+                    <p className="text-xs text-[#83918D]">
+                        Group labour and commercial site offers dispatched by NEXORA Operations
+                    </p>
+                </div>
+
+                {manpowerOffers.length === 0 ? (
+                    <div className="p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs text-[#83918D] text-center">
+                        No manpower crew offers pending right now.
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {manpowerOffers.map((offer) => (
+                            <div
+                                key={offer.offerId}
+                                className="p-5 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm space-y-3"
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span className="font-mono text-xs font-bold text-[#C6A56B]">
+                                        {offer.requirementId} • {offer.offerId}
+                                    </span>
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#C6A56B]/20 text-[#9E7F46] dark:text-[#E0C797]">
+                                        {offer.status}
+                                    </span>
+                                </div>
+                                <div>
+                                    <h4 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                        {offer.workTitle} ({offer.category})
+                                    </h4>
+                                    {offer.description && (
+                                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-1">
+                                            {offer.description}
+                                        </p>
+                                    )}
+                                </div>
+                                <div className="text-xs text-[#576561] dark:text-[#83918D] space-y-1">
+                                    <div>Location: {offer.workLocation}</div>
+                                    <div>
+                                        Schedule: {offer.startDate} ({offer.durationDays}d) • {offer.workingHours}
+                                    </div>
+                                    <div className="font-bold text-[#9E7F46] dark:text-[#E0C797]">
+                                        Offered Daily Wage: ₹{offer.offeredDailyWage}/day
+                                    </div>
+                                </div>
+                                {offer.status === "PENDING" && (
+                                    <div className="flex items-center gap-2 pt-2">
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                try {
+                                                    await respondToManpowerOffer(offer.offerId, "accept");
+                                                    showToast(`Accepted manpower offer ${offer.offerId}!`);
+                                                    await loadRequests();
+                                                } catch (e) {
+                                                    showToast(e instanceof Error ? e.message : "Accept failed");
+                                                }
+                                            }}
+                                            className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+                                        >
+                                            Accept Offer
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={async () => {
+                                                try {
+                                                    await respondToManpowerOffer(offer.offerId, "decline", "Unavailable on requested dates");
+                                                    showToast(`Declined offer ${offer.offerId}.`);
+                                                    await loadRequests();
+                                                } catch (e) {
+                                                    showToast(e instanceof Error ? e.message : "Decline failed");
+                                                }
+                                            }}
+                                            className="flex-1 py-2 rounded-xl border border-rose-500/40 text-rose-600 font-bold text-xs hover:bg-rose-500/10"
+                                        >
+                                            Decline
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

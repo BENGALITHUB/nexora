@@ -10,6 +10,11 @@ import {
     AdminAuditLogModel,
     recordAuditLog,
 } from "./adminAuditLog.model.js";
+import {
+    ServiceCategoryModel,
+    ensureSeededCategories,
+} from "./serviceCategory.model.js";
+import { BookingModel } from "../providers/provider.model.js";
 import { uploadAndPersistMedia } from "../media/media.service.js";
 import { CLOUDINARY_FOLDERS } from "../../utils/cloudinary.js";
 import { validateMagicBytes, cleanupTempFile } from "../../middleware/upload.js";
@@ -90,6 +95,18 @@ const updatePreferencesSchema = z.object({
             emailAlertsEnabled: z.boolean(),
             smsAlertsEnabled: z.boolean(),
             operationalAlertsEnabled: z.boolean(),
+        })
+        .optional(),
+    passwordPolicy: z
+        .object({
+            customerMinLength: z.number().min(6).max(32),
+            providerMinLength: z.number().min(6).max(32),
+            maxLength: z.number().min(16).max(128),
+            tempPasswordLength: z.number().min(8).max(32),
+            requireUppercase: z.boolean(),
+            requireNumber: z.boolean(),
+            requireSpecialChar: z.boolean(),
+            forceChangeOnFirstLogin: z.boolean(),
         })
         .optional(),
 });
@@ -314,6 +331,12 @@ export async function updateAdminPlatformPreferences(req: Request, res: Response
     if (updateData.notifications) {
         currentPrefs.notifications = { ...currentPrefs.notifications, ...updateData.notifications };
     }
+    if (updateData.passwordPolicy) {
+        currentPrefs.passwordPolicy = {
+            ...currentPrefs.passwordPolicy,
+            ...updateData.passwordPolicy,
+        };
+    }
 
     currentPrefs.updatedBy = adminUser.id;
     await currentPrefs.save();
@@ -373,5 +396,267 @@ export async function getAdminAuditLogs(req: Request, res: Response): Promise<vo
             details: log.details,
             ip: log.ip,
         })),
+    });
+}
+
+/* -------------------------------------------------------------------------- */
+/*                     SERVICE CATALOGUE & TRADES ENDPOINTS                   */
+/* -------------------------------------------------------------------------- */
+
+const createCategorySchema = z.object({
+    name: z.string().trim().min(2, "Category name must be at least 2 characters").max(80),
+    startingPrice: z.coerce.number().min(0, "Base tariff must be non-negative").max(100000),
+    description: z.string().trim().min(5, "Description must be at least 5 characters").max(500),
+    icon: z.string().trim().min(1).max(40).optional(),
+    subcategories: z.array(z.string().trim().min(1)).optional(),
+});
+
+const updateCategorySchema = z.object({
+    active: z.boolean().optional(),
+    name: z.string().trim().min(2).max(80).optional(),
+    startingPrice: z.coerce.number().min(0).max(100000).optional(),
+    description: z.string().trim().min(5).max(500).optional(),
+    subcategories: z.array(z.string().trim().min(1)).optional(),
+});
+
+export async function getAdminServiceCategories(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+    await ensureSeededCategories();
+
+    const [categories, providerAgg, bookingAgg] = await Promise.all([
+        ServiceCategoryModel.find().sort({ order: 1, createdAt: 1 }).lean(),
+        UserModel.aggregate([
+            {
+                $match: {
+                    role: "provider",
+                    status: "active",
+                    approvalStatus: "approved",
+                },
+            },
+            {
+                $group: {
+                    _id: "$providerProfile.mainCategory",
+                    count: { $sum: 1 },
+                },
+            },
+        ]),
+        BookingModel.aggregate([
+            {
+                $match: {
+                    status: { $ne: "CANCELLED" },
+                    amount: { $gt: 0 },
+                },
+            },
+            {
+                $group: {
+                    _id: null,
+                    avgAmount: { $avg: "$amount" },
+                    count: { $sum: 1 },
+                },
+            },
+        ]),
+    ]);
+
+    const providerCountByName = new Map<string, number>();
+    for (const row of providerAgg) {
+        if (row._id) {
+            providerCountByName.set(String(row._id).toLowerCase(), row.count);
+        }
+    }
+
+    const items = categories.map((cat) => {
+        const lowerName = cat.name.toLowerCase();
+        const lowerSlug = cat.slug.toLowerCase();
+        const providersCount =
+            providerCountByName.get(lowerName) ??
+            providerCountByName.get(lowerSlug) ??
+            0;
+
+        return {
+            id: cat.categoryId,
+            name: cat.name,
+            slug: cat.slug,
+            icon: cat.icon,
+            description: cat.description,
+            startingPrice: cat.startingPrice,
+            subcategories: cat.subcategories || [],
+            servicesCount: (cat.subcategories || []).length,
+            providersCount,
+            active: Boolean(cat.active),
+            order: cat.order,
+        };
+    });
+
+    const activeItems = items.filter((c) => c.active);
+    const totalMicroServices = activeItems.reduce(
+        (sum, c) => sum + c.servicesCount,
+        0
+    );
+    const minBaseTariff =
+        activeItems.length > 0
+            ? Math.min(...activeItems.map((c) => c.startingPrice))
+            : 0;
+    const minBaseTariffCategories = activeItems
+        .filter((c) => c.startingPrice === minBaseTariff)
+        .map((c) => c.name);
+
+    const bookingStats = bookingAgg[0] as
+        | { avgAmount: number; count: number }
+        | undefined;
+
+    res.status(200).json({
+        success: true,
+        data: {
+            items,
+            summary: {
+                activeCategoriesCount: activeItems.length,
+                totalCategoriesCount: items.length,
+                totalMicroServices,
+                minBaseTariff,
+                minBaseTariffCategories,
+                avgJobTicket: bookingStats ? Math.round(bookingStats.avgAmount) : 0,
+                bookingsCount: bookingStats?.count ?? 0,
+            },
+        },
+    });
+}
+
+export async function createAdminServiceCategory(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    await ensureSeededCategories();
+
+    const parsed = createCategorySchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid category details.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const { name, startingPrice, description, icon, subcategories } = parsed.data;
+    const slug = name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    const categoryId = `cat-${slug}-${Date.now().toString(36)}`;
+
+    const existing = await ServiceCategoryModel.findOne({ slug }).lean();
+    if (existing) {
+        throw new ApiError(
+            409,
+            "CATEGORY_EXISTS",
+            `A trade category matching "${name}" already exists.`
+        );
+    }
+
+    const lastOrder = await ServiceCategoryModel.findOne()
+        .sort({ order: -1 })
+        .select("order")
+        .lean();
+
+    const created = await ServiceCategoryModel.create({
+        categoryId,
+        name,
+        slug,
+        icon: icon || "Zap",
+        description,
+        startingPrice,
+        subcategories: subcategories && subcategories.length > 0 ? subcategories : [name],
+        active: true,
+        order: (lastOrder?.order ?? 0) + 1,
+    });
+
+    await recordAuditLog({
+        admin: {
+            id: adminUser.id,
+            fullName: adminUser.fullName,
+            email: adminUser.email,
+        },
+        action: "CREATE_SERVICE_CATEGORY",
+        module: "Service Catalogue",
+        recordId: created.categoryId,
+        reason: `Created new trade category "${created.name}" with base tariff ₹${created.startingPrice}`,
+        details: { startingPrice: created.startingPrice },
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(201).json({
+        success: true,
+        message: `Trade category "${created.name}" created.`,
+        data: {
+            id: created.categoryId,
+            name: created.name,
+            slug: created.slug,
+            icon: created.icon,
+            description: created.description,
+            startingPrice: created.startingPrice,
+            subcategories: created.subcategories,
+            servicesCount: created.subcategories.length,
+            providersCount: 0,
+            active: created.active,
+            order: created.order,
+        },
+    });
+}
+
+export async function updateAdminServiceCategory(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    await ensureSeededCategories();
+
+    const id = String((req.params as any)?.id || "");
+    const parsed = updateCategorySchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid category update.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const updated = await ServiceCategoryModel.findOneAndUpdate(
+        { categoryId: id },
+        { $set: parsed.data },
+        { new: true }
+    ).lean();
+
+    if (!updated) {
+        throw new ApiError(404, "CATEGORY_NOT_FOUND", "Service category not found.");
+    }
+
+    await recordAuditLog({
+        admin: {
+            id: adminUser.id,
+            fullName: adminUser.fullName,
+            email: adminUser.email,
+        },
+        action: "UPDATE_SERVICE_CATEGORY",
+        module: "Service Catalogue",
+        recordId: updated.categoryId,
+        reason: `Updated trade category "${updated.name}"`,
+        details: parsed.data,
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(200).json({
+        success: true,
+        message: `Category "${updated.name}" updated.`,
+        data: {
+            id: updated.categoryId,
+            name: updated.name,
+            slug: updated.slug,
+            icon: updated.icon,
+            description: updated.description,
+            startingPrice: updated.startingPrice,
+            subcategories: updated.subcategories,
+            servicesCount: updated.subcategories.length,
+            active: updated.active,
+            order: updated.order,
+        },
     });
 }

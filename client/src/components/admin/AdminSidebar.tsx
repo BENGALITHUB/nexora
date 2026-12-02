@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link, NavLink } from "react-router-dom";
 import {
     LayoutDashboard,
@@ -72,7 +72,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
     const admin = propAdmin !== undefined ? propAdmin : contextAdmin;
 
     const adminName = admin?.fullName || "NEXORA Admin";
-    const avatarUrl = admin?.profilePhoto?.secureUrl;
+    const avatarUrl = admin?.profilePhoto?.secureUrl || undefined;
+    const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
+
+    useEffect(() => {
+        setAvatarLoadFailed(false);
+    }, [avatarUrl]);
     const initials =
         adminName
             .trim()
@@ -228,10 +233,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                         className="flex items-center gap-2.5 overflow-hidden group hover:opacity-90 transition-opacity flex-1 min-w-0 mr-1"
                     >
                         <span className="grid size-9 place-items-center rounded-full border border-[#C6A56B]/40 bg-[#C6A56B]/20 text-[#E0C797] font-bold text-xs shrink-0 shadow-xs overflow-hidden">
-                            {avatarUrl ? (
+                            {avatarUrl && !avatarLoadFailed ? (
                                 <img
                                     src={avatarUrl}
                                     alt={adminName}
+                                    onError={() => setAvatarLoadFailed(true)}
                                     className="w-full h-full object-cover rounded-full"
                                 />
                             ) : (

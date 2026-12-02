@@ -398,6 +398,38 @@ export function getAvatarUrl(publicIdOrUrl: string, size = 250): string {
     });
 }
 
+/**
+ * Resolves a stored Cloudinary asset into a browser-accessible URL,
+ * generating a signed URL when the asset uses Cloudinary's `authenticated` delivery type.
+ */
+export function resolveAssetUrl(
+    asset?: {
+        publicId?: string | null;
+        secureUrl?: string | null;
+        resourceType?: string | null;
+    } | null
+): string | undefined {
+    if (!asset) return undefined;
+
+    const { publicId, secureUrl, resourceType } = asset;
+    if (
+        isCloudinaryConfigured &&
+        publicId &&
+        !publicId.startsWith("mock_") &&
+        (!secureUrl || secureUrl.includes("/authenticated/"))
+    ) {
+        return cloudinary.url(publicId, {
+            secure: true,
+            sign_url: true,
+            type: "authenticated",
+            resource_type:
+                (resourceType as "image" | "raw" | "video" | "auto") || "image",
+        });
+    }
+
+    return secureUrl ?? undefined;
+}
+
 /* -------------------------------------------------------------------------- */
 /*                    MULTER UPLOAD MIDDLEWARE INTEGRATION                    */
 /* -------------------------------------------------------------------------- */

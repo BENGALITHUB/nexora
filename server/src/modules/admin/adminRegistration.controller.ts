@@ -6,6 +6,7 @@ import { isEligiblePublicAccount } from "../auth/passwordPolicy.js";
 import { AuditLogModel } from "./audit.model.js";
 import { EmailNotificationModel } from "./emailNotification.model.js";
 import { ApiError } from "../../utils/apiError.js";
+import { resolveAssetUrl } from "../../utils/cloudinary.js";
 import {
     queueAndDispatchRegistrationEmail,
     sendAccountActivation,
@@ -211,8 +212,20 @@ export async function listRegistrations(
             availability: u.providerProfile.availability,
             isAvailable: Boolean(u.providerProfile.isAvailable),
             identityDocumentType: u.providerProfile.identityDocumentType,
-            identityDocument: u.providerProfile.identityDocument,
-            professionalCertificate: u.providerProfile.professionalCertificate,
+            identityDocument: u.providerProfile.identityDocument
+                ? {
+                      ...u.providerProfile.identityDocument,
+                      secureUrl: resolveAssetUrl(u.providerProfile.identityDocument),
+                  }
+                : undefined,
+            professionalCertificate: u.providerProfile.professionalCertificate
+                ? {
+                      ...u.providerProfile.professionalCertificate,
+                      secureUrl: resolveAssetUrl(
+                          u.providerProfile.professionalCertificate
+                      ),
+                  }
+                : undefined,
             kycStatus: u.providerProfile.kycStatus || "not_submitted",
             kycRemarks: u.providerProfile.kycRemarks,
             kycSubmittedAt: u.providerProfile.kycSubmittedAt,
@@ -261,6 +274,17 @@ export async function getRegistrationById(
 
     if (!user || user.role === "admin") {
         throw new ApiError(404, "REGISTRATION_NOT_FOUND", "Registration application not found.");
+    }
+
+    if (user.providerProfile?.identityDocument) {
+        user.providerProfile.identityDocument.secureUrl = resolveAssetUrl(
+            user.providerProfile.identityDocument
+        );
+    }
+    if (user.providerProfile?.professionalCertificate) {
+        user.providerProfile.professionalCertificate.secureUrl = resolveAssetUrl(
+            user.providerProfile.professionalCertificate
+        );
     }
 
     const [auditLogs, emailHistory] = await Promise.all([

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
     Menu,
@@ -42,7 +42,12 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
     const adminName = admin?.fullName || "NEXORA Admin";
     const adminEmail = admin?.email || "admin@nexora.in";
-    const avatarUrl = admin?.profilePhoto?.secureUrl;
+    const avatarUrl = admin?.profilePhoto?.secureUrl || undefined;
+    const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
+
+    useEffect(() => {
+        setAvatarLoadFailed(false);
+    }, [avatarUrl]);
     const initials =
         adminName
             .trim()
@@ -254,10 +259,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                         className="flex items-center gap-2 p-1 rounded-lg hover:bg-[#F2EFE9] dark:hover:bg-[#182C43] transition-colors"
                     >
                         <div className="w-8 h-8 rounded-full overflow-hidden bg-[#C6A56B] text-[#101F30] flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
-                            {avatarUrl ? (
+                            {avatarUrl && !avatarLoadFailed ? (
                                 <img
                                     src={avatarUrl}
                                     alt={adminName}
+                                    onError={() => setAvatarLoadFailed(true)}
                                     className="w-full h-full object-cover"
                                 />
                             ) : (

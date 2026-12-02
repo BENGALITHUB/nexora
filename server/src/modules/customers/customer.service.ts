@@ -14,6 +14,10 @@ import {
 import {
     CUSTOMER_SERVICE_CATEGORIES,
 } from "./customer.constants.js";
+import {
+    ServiceCategoryModel,
+    ensureSeededCategories,
+} from "../admin/serviceCategory.model.js";
 
 export class CustomerService {
     /**
@@ -69,7 +73,22 @@ export class CustomerService {
      * Get dynamic service catalog categories & subcategories
      */
     async getCategories() {
-        return CUSTOMER_SERVICE_CATEGORIES;
+        await ensureSeededCategories();
+        const categories = await ServiceCategoryModel.find({ active: true })
+            .sort({ order: 1, createdAt: 1 })
+            .lean();
+        if (categories.length === 0) {
+            return CUSTOMER_SERVICE_CATEGORIES;
+        }
+        return categories.map((cat) => ({
+            id: cat.categoryId,
+            name: cat.name,
+            slug: cat.slug,
+            icon: cat.icon,
+            description: cat.description,
+            startingPrice: cat.startingPrice,
+            subcategories: cat.subcategories || [],
+        }));
     }
 
     /**

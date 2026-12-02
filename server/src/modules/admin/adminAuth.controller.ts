@@ -6,9 +6,12 @@ import { normalizeEmail } from "../../utils/normalization.js";
 import { otpService } from "../auth/otp.service.js";
 import { consumeSharedRateLimit } from "../auth/rateLimit.service.js";
 import {
-    clearAuthCookies,
-    createAuthSession,
-    revokeSession,
+    ADMIN_ABSOLUTE_TIMEOUT_MS,
+    ADMIN_IDLE_TIMEOUT_MS,
+    clearAdminAuthCookies,
+    createAdminAuthSession,
+    refreshAdminAuthSession,
+    revokeAdminSessionFromRequest,
 } from "../auth/session.service.js";
 
 const ADMIN_LOGIN_LIMIT = 5;
@@ -126,7 +129,7 @@ export async function adminVerifyOtp(req: Request, res: Response): Promise<void>
         );
     }
 
-    await createAuthSession(user, req, res);
+    const sessionMeta = await createAdminAuthSession(user, req, res);
     user.lastLoginAt = new Date();
     await user.save();
 
@@ -136,6 +139,21 @@ export async function adminVerifyOtp(req: Request, res: Response): Promise<void>
         data: {
             user: toSafeUser(user),
             permissions: ADMIN_PERMISSIONS,
+            session: sessionMeta,
+        },
+    });
+}
+
+export async function adminRefresh(req: Request, res: Response): Promise<void> {
+    const { user, sessionMeta } = await refreshAdminAuthSession(req, res);
+
+    res.status(200).json({
+        success: true,
+        message: "Administrative session refreshed.",
+        data: {
+            user: toSafeUser(user),
+            permissions: ADMIN_PERMISSIONS,
+            session: sessionMeta,
         },
     });
 }
@@ -178,7 +196,7 @@ export async function adminResendOtp(req: Request, res: Response): Promise<void>
 }
 
 export async function getAdminMe(req: Request, res: Response): Promise<void> {
-    const auth = (req as Request & { auth?: { user: any } }).auth;
+    const auth = (req as Request & { auth?: { user: any; session?: any } }).auth;
     if (!auth || !auth.user || auth.user.role !== "admin") {
         throw new ApiError(
             403,
@@ -192,16 +210,20 @@ export async function getAdminMe(req: Request, res: Response): Promise<void> {
         data: {
             user: toSafeUser(auth.user),
             permissions: ADMIN_PERMISSIONS,
+            session: auth.session?.expiresAt
+                ? {
+                      expiresAt: new Date(auth.session.expiresAt).toISOString(),
+                      idleTimeoutMs: ADMIN_IDLE_TIMEOUT_MS,
+                      absoluteTimeoutMs: ADMIN_ABSOLUTE_TIMEOUT_MS,
+                  }
+                : undefined,
         },
     });
 }
 
 export async function adminLogout(req: Request, res: Response): Promise<void> {
-    const auth = (req as Request & { auth?: { session?: any } }).auth;
-    if (auth?.session) {
-        await revokeSession(auth.session);
-    }
-    clearAuthCookies(res);
+    await revokeAdminSessionFromRequest(req);
+    clearAdminAuthCookies(res);
 
     res.status(200).json({
         success: true,

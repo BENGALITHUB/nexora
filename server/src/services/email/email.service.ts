@@ -141,6 +141,70 @@ export async function sendSmtpSmokeEmail(recipient: string): Promise<void> {
     });
 }
 
+export async function sendManpowerEventEmail(params: {
+    recipient: string;
+    recipientId: Types.ObjectId;
+    recipientName: string;
+    subject: string;
+    text: string;
+    html?: string;
+    idempotencyKey: string;
+    metadata?: Record<string, unknown>;
+}): Promise<void> {
+    if (!params.recipient) return;
+    try {
+        const existing = await EmailNotificationModel.findOne({
+            idempotencyKey: params.idempotencyKey,
+        }).lean();
+        if (existing?.status === "sent") return;
+
+        const record = await EmailNotificationModel.findOneAndUpdate(
+            { idempotencyKey: params.idempotencyKey },
+            {
+                $setOnInsert: {
+                    recipient: params.recipient,
+                    recipientId: params.recipientId,
+                    recipientName: params.recipientName,
+                    template: "MANPOWER_UPDATE",
+                    idempotencyKey: params.idempotencyKey,
+                    subject: params.subject,
+                    bodyText: params.text,
+                    bodyHtml:
+                        params.html ||
+                        `<div style="font-family:sans-serif;line-height:1.5;color:#101F30"><h2>${params.subject}</h2><p>${params.text}</p></div>`,
+                    metadata: params.metadata,
+                },
+            },
+            { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
+        );
+
+        await getTransporter().sendMail({
+            from: { name: "NEXORA", address: env.SMTP_USER },
+            to: params.recipient,
+            subject: params.subject,
+            text: params.text,
+            html: record?.bodyHtml,
+        });
+
+        await EmailNotificationModel.updateOne(
+            { idempotencyKey: params.idempotencyKey },
+            { $set: { status: "sent", sentAt: new Date() } }
+        );
+    } catch (error) {
+        await EmailNotificationModel.updateOne(
+            { idempotencyKey: params.idempotencyKey },
+            {
+                $set: {
+                    status: "failed",
+                    lastError:
+                        error instanceof Error ? error.message : "Email dispatch failed",
+                },
+                $inc: { attempts: 1 },
+            }
+        ).catch(() => {});
+    }
+}
+
 export interface QueueRegistrationEmailOptions {
     recipient: string;
     recipientId: Types.ObjectId;
