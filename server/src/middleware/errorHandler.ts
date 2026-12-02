@@ -1,1 +1,74 @@
-// Error-handling middleware scaffold.
+import type { NextFunction, Request, Response } from "express";
+import { env } from "../config/environment.js";
+import { ApiError } from "../utils/apiError.js";
+
+export function notFoundHandler(_req: Request, res: Response): void {
+    res.status(404).json({
+        success: false,
+        error: {
+            code: "NOT_FOUND",
+            message: "The requested resource was not found.",
+        },
+    });
+}
+
+export function errorHandler(
+    error: unknown,
+    _req: Request,
+    res: Response,
+    _next: NextFunction
+): void {
+    if (error instanceof ApiError) {
+        res.status(error.statusCode).json({
+            success: false,
+            error: {
+                code: error.code,
+                message: error.message,
+                ...(error.details ? { details: error.details } : {}),
+            },
+        });
+        return;
+    }
+
+    const maybeMulterError = error as { name?: string; code?: string; message?: string };
+    if (maybeMulterError?.name === "MulterError") {
+        const message =
+            maybeMulterError.code === "LIMIT_FILE_SIZE"
+                ? `Uploaded file exceeds the maximum allowed size (${env.MAX_FILE_SIZE_MB} MB).`
+                : maybeMulterError.message || "File upload failed.";
+        res.status(400).json({
+            success: false,
+            error: {
+                code: maybeMulterError.code || "UPLOAD_ERROR",
+                message,
+            },
+        });
+        return;
+    }
+
+    const maybeMongoError = error as { code?: number; name?: string };
+    if (maybeMongoError?.code === 11000) {
+        res.status(409).json({
+            success: false,
+            error: {
+                code: "DUPLICATE_ACCOUNT",
+                message: "An account with these details already exists.",
+            },
+        });
+        return;
+    }
+
+    if (env.NODE_ENV !== "test") {
+        console.error(
+            "Unhandled application error:",
+            error instanceof Error ? error.message : "Unknown error"
+        );
+    }
+    res.status(500).json({
+        success: false,
+        error: {
+            code: "INTERNAL_ERROR",
+            message: "An unexpected error occurred.",
+        },
+    });
+}

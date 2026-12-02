@@ -1,0 +1,463 @@
+import {
+    INITIAL_PROVIDER_PROFILE,
+    INITIAL_REQUESTS,
+    INITIAL_BOOKINGS,
+    INITIAL_EARNINGS,
+    INITIAL_SETTLEMENTS,
+    INITIAL_REVIEWS,
+    INITIAL_NOTIFICATIONS,
+    INITIAL_SUPPORT_TICKETS,
+    type ProviderProfileData,
+    type IncomingRequestItem,
+    type ProviderBookingItem,
+    type BookingTimelineItem,
+    type EarningsSummary,
+    type SettlementLedgerItem,
+    type ReviewItem,
+    type NotificationItem,
+    type SupportTicketItem,
+} from "./mockProviderData";
+
+export type {
+    ProviderProfileData,
+    IncomingRequestItem,
+    ProviderBookingItem,
+    BookingTimelineItem,
+    EarningsSummary,
+    SettlementLedgerItem,
+    ReviewItem,
+    NotificationItem,
+    SupportTicketItem,
+};
+
+const STORAGE_KEYS = {
+    PROFILE: "nexora_provider_profile_v1",
+    REQUESTS: "nexora_provider_requests_v1",
+    BOOKINGS: "nexora_provider_bookings_v1",
+    EARNINGS: "nexora_provider_earnings_v1",
+    SETTLEMENTS: "nexora_provider_settlements_v1",
+    REVIEWS: "nexora_provider_reviews_v1",
+    NOTIFICATIONS: "nexora_provider_notifications_v1",
+    SUPPORT: "nexora_provider_support_v1",
+};
+
+function getStorage<T>(key: string, fallback: T): T {
+    try {
+        const item = localStorage.getItem(key);
+        return item ? JSON.parse(item) : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+function setStorage<T>(key: string, data: T): void {
+    try {
+        localStorage.setItem(key, JSON.stringify(data));
+    } catch {
+        // Ignore quota errors
+    }
+}
+
+// 1. Fetch Profile
+export async function getProviderProfile(): Promise<ProviderProfileData> {
+    try {
+        const res = await fetch("/api/v1/providers/profile", { credentials: "include" });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.data) {
+                const combined = { ...INITIAL_PROVIDER_PROFILE, ...json.data };
+                setStorage(STORAGE_KEYS.PROFILE, combined);
+                return combined;
+            }
+        }
+    } catch {
+        // Fall back to storage
+    }
+    return getStorage<ProviderProfileData>(STORAGE_KEYS.PROFILE, INITIAL_PROVIDER_PROFILE);
+}
+
+// 2. Update Availability
+export async function updateProviderAvailability(data: {
+    isAvailable: boolean;
+    availabilityStatus?: "available" | "unavailable" | "on_break";
+    workingStart?: string;
+    workingEnd?: string;
+    serviceDays?: string[];
+    emergencyJobsEnabled?: boolean;
+    temporaryOffDate?: string | null;
+}): Promise<ProviderProfileData> {
+    try {
+        await fetch("/api/v1/providers/availability", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(data),
+        });
+    } catch {
+        // Local fallback
+    }
+
+    const current = getStorage<ProviderProfileData>(STORAGE_KEYS.PROFILE, INITIAL_PROVIDER_PROFILE);
+    const updated: ProviderProfileData = {
+        ...current,
+        providerProfile: {
+            ...current.providerProfile,
+            isAvailable: data.isAvailable,
+            ...(data.availabilityStatus && { availabilityStatus: data.availabilityStatus }),
+            ...(data.workingStart && { workingStart: data.workingStart }),
+            ...(data.workingEnd && { workingEnd: data.workingEnd }),
+            ...(data.serviceDays && { serviceDays: data.serviceDays }),
+            ...(data.emergencyJobsEnabled !== undefined && { emergencyJobsEnabled: data.emergencyJobsEnabled }),
+            ...(data.temporaryOffDate !== undefined && { temporaryOffDate: data.temporaryOffDate }),
+        },
+    };
+    setStorage(STORAGE_KEYS.PROFILE, updated);
+    return updated;
+}
+
+// 3. Update Profile & Skills & Rate Card
+export async function updateProviderProfile(data: Partial<ProviderProfileData["providerProfile"]> & {
+    fullName?: string;
+    mobile?: string;
+    bio?: string;
+    address?: string;
+    city?: string;
+    pinCode?: string;
+}): Promise<ProviderProfileData> {
+    try {
+        await fetch("/api/v1/providers/profile", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(data),
+        });
+    } catch {
+        // Local fallback
+    }
+
+    const current = getStorage<ProviderProfileData>(STORAGE_KEYS.PROFILE, INITIAL_PROVIDER_PROFILE);
+    const updated: ProviderProfileData = {
+        ...current,
+        fullName: data.fullName || current.fullName,
+        mobile: data.mobile || current.mobile,
+        bio: data.bio || current.bio,
+        location: {
+            ...current.location,
+            address: data.address || current.location.address,
+            city: data.city || current.location.city,
+            pinCode: data.pinCode || current.location.pinCode,
+        },
+        providerProfile: {
+            ...current.providerProfile,
+            ...data,
+        },
+    };
+    setStorage(STORAGE_KEYS.PROFILE, updated);
+    return updated;
+}
+
+// 4. Submit KYC
+export async function submitProviderKyc(data: {
+    identityDocumentType: string;
+    panNumber?: string;
+    bankAccountName: string;
+    bankAccountNumber: string;
+    bankIfsc: string;
+    bankName: string;
+    remarks?: string;
+}): Promise<{ success: boolean; message: string }> {
+    try {
+        const res = await fetch("/api/v1/providers/kyc/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(data),
+        });
+        if (res.ok) {
+            const json = await res.json();
+            return { success: true, message: json.data?.message || "KYC submitted successfully." };
+        }
+    } catch {
+        // Fall back to local update
+    }
+
+    const current = getStorage<ProviderProfileData>(STORAGE_KEYS.PROFILE, INITIAL_PROVIDER_PROFILE);
+    const updated: ProviderProfileData = {
+        ...current,
+        providerProfile: {
+            ...current.providerProfile,
+            identityDocumentType: data.identityDocumentType,
+            bankAccountName: data.bankAccountName,
+            bankAccountLast4: data.bankAccountNumber.slice(-4),
+            bankIfsc: data.bankIfsc,
+            bankName: data.bankName,
+            kycStatus: "pending",
+            kycRemarks: data.remarks || "Dossier under verification by Cooch Behar regional desk.",
+            kycSubmittedAt: new Date().toISOString(),
+        },
+    };
+    setStorage(STORAGE_KEYS.PROFILE, updated);
+
+    // Also add notification
+    const notifications = getStorage<NotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
+    notifications.unshift({
+        id: `NOTIF-${Date.now()}`,
+        type: "KYC",
+        title: "KYC Verification Resubmitted",
+        message: "Your updated documents are queued for verification. Confirmation email has been sent.",
+        link: "/provider/kyc",
+        read: false,
+        createdAt: "Just now",
+    });
+    setStorage(STORAGE_KEYS.NOTIFICATIONS, notifications);
+
+    return {
+        success: true,
+        message: "KYC documents submitted successfully. Status updated to Pending.",
+    };
+}
+
+// 5. Incoming Requests
+export async function getIncomingRequests(): Promise<IncomingRequestItem[]> {
+    try {
+        const res = await fetch("/api/v1/providers/requests", { credentials: "include" });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.data && Array.isArray(json.data) && json.data.length > 0) {
+                return json.data;
+            }
+        }
+    } catch {
+        // Fallback
+    }
+    return getStorage<IncomingRequestItem[]>(STORAGE_KEYS.REQUESTS, INITIAL_REQUESTS);
+}
+
+export async function respondToRequest(
+    offerId: string,
+    action: "accept" | "reject",
+    reason?: string
+): Promise<{ success: boolean; message: string; bookingId?: string }> {
+    try {
+        const res = await fetch(`/api/v1/providers/requests/${offerId}/respond`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ action, reason }),
+        });
+        if (res.ok) {
+            const json = await res.json();
+            return {
+                success: true,
+                message: json.data?.message || (action === "accept" ? "Request accepted!" : "Request rejected."),
+                bookingId: json.data?.bookingId,
+            };
+        }
+    } catch {
+        // Local fallback
+    }
+
+    const requests = getStorage<IncomingRequestItem[]>(STORAGE_KEYS.REQUESTS, INITIAL_REQUESTS);
+    const target = requests.find((r) => r.id === offerId);
+    const remaining = requests.filter((r) => r.id !== offerId);
+    setStorage(STORAGE_KEYS.REQUESTS, remaining);
+
+    if (action === "accept" && target) {
+        const bookings = getStorage<ProviderBookingItem[]>(STORAGE_KEYS.BOOKINGS, INITIAL_BOOKINGS);
+        const newBookingId = `BK-${Math.floor(1000 + Math.random() * 9000)}`;
+        const amountNum = parseInt(target.budget.replace(/[^0-9]/g, "")) || 600;
+        const commission = Math.round(amountNum * 0.1);
+
+        const newBooking: ProviderBookingItem = {
+            id: newBookingId,
+            bookingId: newBookingId,
+            customerName: target.customer,
+            customerPhone: target.phone,
+            serviceName: target.service,
+            category: target.category,
+            address: target.location,
+            scheduledDate: target.date,
+            scheduledTime: target.time,
+            amount: amountNum,
+            commission,
+            providerNet: amountNum - commission,
+            paymentMethod: "CASH",
+            paymentStatus: "PENDING",
+            status: "PROVIDER_ACCEPTED",
+            serviceOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
+            timeline: [
+                { status: "REQUESTED", timestamp: "Today", note: "Customer placed request" },
+                { status: "PROVIDER_ACCEPTED", timestamp: "Just now", note: "Accepted by Subrata Karmakar" },
+            ],
+        };
+
+        bookings.unshift(newBooking);
+        setStorage(STORAGE_KEYS.BOOKINGS, bookings);
+
+        return {
+            success: true,
+            message: `Request accepted! Assigned booking ${newBookingId}.`,
+            bookingId: newBookingId,
+        };
+    }
+
+    return {
+        success: true,
+        message: "Request passed. Algorithm will route to another technician.",
+    };
+}
+
+// 6. Bookings
+export async function getProviderBookings(filter = "ALL"): Promise<ProviderBookingItem[]> {
+    try {
+        const res = await fetch(`/api/v1/providers/bookings?filter=${filter}`, { credentials: "include" });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.data && Array.isArray(json.data) && json.data.length > 0) {
+                return json.data;
+            }
+        }
+    } catch {
+        // Fallback
+    }
+
+    const all = getStorage<ProviderBookingItem[]>(STORAGE_KEYS.BOOKINGS, INITIAL_BOOKINGS);
+    if (filter === "UPCOMING") {
+        return all.filter((b) => ["PROVIDER_ASSIGNED", "PROVIDER_ACCEPTED"].includes(b.status));
+    }
+    if (filter === "IN_PROGRESS") {
+        return all.filter((b) => ["PROVIDER_EN_ROUTE", "PROVIDER_ARRIVED", "SERVICE_STARTED"].includes(b.status));
+    }
+    if (filter === "COMPLETED") {
+        return all.filter((b) =>
+            ["SERVICE_COMPLETED", "CUSTOMER_CONFIRMED", "PAYMENT_COMPLETED", "RATING_COMPLETED"].includes(b.status)
+        );
+    }
+    if (filter === "CANCELLED") {
+        return all.filter((b) => b.status === "CANCELLED");
+    }
+    return all;
+}
+
+export async function updateBookingStatus(
+    bookingId: string,
+    nextStatus: ProviderBookingItem["status"],
+    otp?: string,
+    note?: string
+): Promise<{ success: boolean; message: string }> {
+    try {
+        const res = await fetch(`/api/v1/providers/bookings/${bookingId}/status`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ status: nextStatus, otp, note }),
+        });
+        if (res.ok) {
+            return { success: true, message: `Status updated to ${nextStatus}` };
+        }
+    } catch {
+        // Local fallback
+    }
+
+    const bookings = getStorage<ProviderBookingItem[]>(STORAGE_KEYS.BOOKINGS, INITIAL_BOOKINGS);
+    const idx = bookings.findIndex((b) => b.bookingId === bookingId || b.id === bookingId);
+    if (idx !== -1) {
+        if (nextStatus === "SERVICE_STARTED" && otp && otp !== bookings[idx].serviceOtp) {
+            return { success: false, message: "Invalid 4-digit start OTP provided by customer." };
+        }
+        bookings[idx].status = nextStatus;
+        if (nextStatus === "PAYMENT_COMPLETED" || nextStatus === "SERVICE_COMPLETED") {
+            bookings[idx].paymentStatus = "PAID";
+        }
+        bookings[idx].timeline.push({
+            status: nextStatus,
+            timestamp: "Just now",
+            note: note || `Progressed to ${nextStatus}`,
+        });
+        setStorage(STORAGE_KEYS.BOOKINGS, bookings);
+        return { success: true, message: `Booking updated to ${nextStatus.replace(/_/g, " ")}` };
+    }
+    return { success: false, message: "Booking not found." };
+}
+
+// 7. Earnings
+export async function getProviderEarnings(): Promise<EarningsSummary> {
+    try {
+        const res = await fetch("/api/v1/providers/earnings", { credentials: "include" });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.data) return { ...INITIAL_EARNINGS, ...json.data };
+        }
+    } catch {
+        // Fallback
+    }
+    return getStorage<EarningsSummary>(STORAGE_KEYS.EARNINGS, INITIAL_EARNINGS);
+}
+
+// 8. Settlements
+export async function getProviderSettlements(): Promise<SettlementLedgerItem[]> {
+    return getStorage<SettlementLedgerItem[]>(STORAGE_KEYS.SETTLEMENTS, INITIAL_SETTLEMENTS);
+}
+
+// 9. Reviews
+export async function getProviderReviews(): Promise<ReviewItem[]> {
+    return getStorage<ReviewItem[]>(STORAGE_KEYS.REVIEWS, INITIAL_REVIEWS);
+}
+
+// 10. Notifications
+export async function getProviderNotifications(): Promise<NotificationItem[]> {
+    try {
+        const res = await fetch("/api/v1/providers/notifications", { credentials: "include" });
+        if (res.ok) {
+            const json = await res.json();
+            if (json.data && Array.isArray(json.data) && json.data.length > 0) {
+                return json.data;
+            }
+        }
+    } catch {
+        // Fallback
+    }
+    return getStorage<NotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
+}
+
+export async function markNotificationRead(id?: string): Promise<void> {
+    try {
+        if (id) {
+            await fetch(`/api/v1/providers/notifications/${id}/read`, { method: "PUT", credentials: "include" });
+        } else {
+            await fetch("/api/v1/providers/notifications/read-all", { method: "PUT", credentials: "include" });
+        }
+    } catch {
+        // Fallback
+    }
+
+    const items = getStorage<NotificationItem[]>(STORAGE_KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
+    const updated = items.map((n) => (id ? (n.id === id ? { ...n, read: true } : n) : { ...n, read: true }));
+    setStorage(STORAGE_KEYS.NOTIFICATIONS, updated);
+}
+
+// 11. Support Tickets
+export async function getSupportTickets(): Promise<SupportTicketItem[]> {
+    return getStorage<SupportTicketItem[]>(STORAGE_KEYS.SUPPORT, INITIAL_SUPPORT_TICKETS);
+}
+
+export async function createSupportTicket(data: {
+    category: SupportTicketItem["category"];
+    subject: string;
+    description: string;
+}): Promise<SupportTicketItem> {
+    const tickets = getStorage<SupportTicketItem[]>(STORAGE_KEYS.SUPPORT, INITIAL_SUPPORT_TICKETS);
+    const newTicket: SupportTicketItem = {
+        id: `SUP-${Date.now()}`,
+        ticketId: `TKT-${Math.floor(1000 + Math.random() * 9000)}`,
+        category: data.category,
+        subject: data.subject,
+        description: data.description,
+        status: "OPEN",
+        createdAt: "Today",
+        updatedAt: "Today",
+    };
+    tickets.unshift(newTicket);
+    setStorage(STORAGE_KEYS.SUPPORT, tickets);
+    return newTicket;
+}

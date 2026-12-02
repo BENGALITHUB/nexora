@@ -1,0 +1,340 @@
+import { randomUUID } from "node:crypto";
+import type { Request, Response } from "express";
+import { ApiError } from "../../utils/apiError.js";
+import {
+    normalizeEmail,
+    normalizeIndianMobile,
+} from "../../utils/normalization.js";
+import {
+    CLOUDINARY_FOLDERS,
+    isCloudinaryConfigured,
+    uploadBufferToCloudinary,
+    type CloudinaryFileResult,
+} from "../../utils/cloudinary.js";
+import { UserModel, toSafeUser } from "../users/user.model.js";
+import { SavedAddressModel } from "../customers/customer.model.js";
+import { ProviderNotificationModel } from "../providers/provider.model.js";
+import {
+    claimRegistrationChallenge,
+    releaseRegistrationChallenge,
+} from "./otp.repository.js";
+import {
+    customerRegistrationSchema,
+    providerRegistrationSchema,
+    type CustomerRegistrationInput,
+    type ProviderRegistrationInput,
+} from "./registration.validation.js";
+import { queueAccountEmail } from "../../services/email/email.service.js";
+
+type FilesMap = Record<string, Express.Multer.File[]>;
+
+function parseData<T>(
+    raw: unknown,
+    schema: {
+        safeParse: (
+            value: unknown
+        ) =>
+            | { success: true; data: T }
+            | { success: false; error: { issues: unknown } };
+    }
+): T {
+    let value = raw;
+    if (typeof raw === "string") {
+        try {
+            value = JSON.parse(raw);
+        } catch {
+            throw new ApiError(
+                400,
+                "VALIDATION_ERROR",
+                "Registration data must be valid JSON."
+            );
+        }
+    }
+    const parsed = schema.safeParse(value);
+    if (!parsed.success)
+        throw new ApiError(
+            400,
+            "VALIDATION_ERROR",
+            "The registration data is invalid.",
+            parsed.error.issues
+        );
+    return parsed.data;
+}
+
+type AssetResult = {
+    publicId: string;
+    secureUrl?: string;
+    resourceType: string;
+};
+
+function toAsset(result: AssetResult) {
+    return {
+        publicId: result.publicId,
+        secureUrl: result.secureUrl,
+        resourceType: result.resourceType,
+    };
+}
+
+async function uploadOptional(
+    file: Express.Multer.File | undefined,
+    folder: string,
+    authenticated = false
+): Promise<AssetResult | undefined> {
+    if (!file) return undefined;
+    if (process.env.NODE_ENV === "test" || !isCloudinaryConfigured) {
+        return {
+            publicId: `mock_${randomUUID()}`,
+            secureUrl: "https://res.cloudinary.com/nexora/image/upload/sample.jpg",
+            resourceType: "image",
+        };
+    }
+    return uploadBufferToCloudinary(file.buffer, {
+        folder,
+        resourceType: "auto",
+        deliveryType: authenticated ? "authenticated" : "upload",
+        allowedFormats: authenticated
+            ? ["jpg", "jpeg", "png", "webp", "pdf"]
+            : ["jpg", "jpeg", "png", "webp"],
+    });
+}
+
+async function claimChallenge(
+    challengeId: string,
+    email: string
+): Promise<void> {
+    const claimed = await claimRegistrationChallenge(
+        challengeId,
+        normalizeEmail(email)
+    );
+    if (!claimed)
+        throw new ApiError(
+            409,
+            "REGISTRATION_VERIFICATION_REQUIRED",
+            "Verify this email again before registering."
+        );
+}
+
+export async function registerCustomer(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const data = parseData<CustomerRegistrationInput>(
+        req.body.data ?? req.body,
+        customerRegistrationSchema
+    );
+
+    const normalizedEmail = normalizeEmail(data.email);
+    const normalizedMobile = normalizeIndianMobile(data.mobile);
+
+    if (await UserModel.exists({ email: normalizedEmail })) {
+        throw new ApiError(
+            409,
+            "DUPLICATE_ACCOUNT",
+            "An account with this email already exists."
+        );
+    }
+
+    if (await UserModel.exists({ mobile: normalizedMobile })) {
+        throw new ApiError(
+            409,
+            "DUPLICATE_ACCOUNT",
+            "An account with this mobile number already exists."
+        );
+    }
+
+    await claimChallenge(data.challengeId, data.email);
+    try {
+        const files = (req.files || {}) as FilesMap;
+        const photo = await uploadOptional(
+            files.profilePhoto?.[0],
+            CLOUDINARY_FOLDERS.AVATARS
+        );
+
+        const user = await UserModel.create({
+            email: normalizedEmail,
+            normalizedEmail,
+            fullName: data.fullName,
+            mobile: normalizedMobile,
+            role: "customer",
+            status: "pending",
+            accountStatus: "pending",
+            approvalStatus: "pending",
+            emailVerified: true,
+            registrationReceiptPending: true,
+            emailVerifiedAt: new Date(),
+            phoneVerified: false,
+            profilePhoto: photo ? toAsset(photo) : undefined,
+            location: {
+                address: data.address,
+                state: data.state,
+                district: data.district,
+                city: data.city,
+                pinCode: data.pinCode,
+            },
+            customerProfile: {
+                totalBookingsCount: 0,
+                activeBookingsCount: 0,
+                completedServicesCount: 0,
+                pendingRequestsCount: 0,
+            },
+        });
+
+        try {
+            await SavedAddressModel.create({
+                addressId: randomUUID(),
+                customerId: user._id,
+                label: "Home",
+                addressLine: data.address,
+                area: data.district || data.city,
+                city: data.city,
+                pinCode: data.pinCode,
+                state: data.state,
+                isDefault: true,
+            });
+        } catch {
+            // Optional address initialization
+        }
+
+        await queueAccountEmail(user, "receipt").catch(() => {
+            console.error("[EmailService] Registration receipt will be retried.");
+        });
+        res.status(201).json({
+            success: true,
+            message:
+                "Registration submitted successfully. Your account is awaiting administrator approval.",
+            data: { user: toSafeUser(user) },
+        });
+    } catch (error) {
+        await releaseRegistrationChallenge(data.challengeId);
+        throw error;
+    }
+}
+
+export async function registerProvider(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const data = parseData<ProviderRegistrationInput>(
+        req.body.data ?? req.body,
+        providerRegistrationSchema
+    );
+
+    const normalizedEmail = normalizeEmail(data.email);
+    const normalizedMobile = normalizeIndianMobile(data.mobile);
+
+    if (await UserModel.exists({ email: normalizedEmail })) {
+        throw new ApiError(
+            409,
+            "DUPLICATE_ACCOUNT",
+            "An account with this email already exists."
+        );
+    }
+
+    if (await UserModel.exists({ mobile: normalizedMobile })) {
+        throw new ApiError(
+            409,
+            "DUPLICATE_ACCOUNT",
+            "An account with this mobile number already exists."
+        );
+    }
+
+    const files = (req.files || {}) as FilesMap;
+    if (!files.profilePhoto?.[0] || !files.identityDocument?.[0]) {
+        throw new ApiError(
+            400,
+            "DOCUMENTS_REQUIRED",
+            "A profile photo and identity document are required."
+        );
+    }
+
+    await claimChallenge(data.challengeId, data.email);
+    try {
+        const [photo, identityDocument, certificate] = await Promise.all([
+            uploadOptional(files.profilePhoto[0], CLOUDINARY_FOLDERS.AVATARS),
+            uploadOptional(
+                files.identityDocument[0],
+                CLOUDINARY_FOLDERS.KYC_DOCUMENTS,
+                true
+            ),
+            uploadOptional(
+                files.professionalCertificate?.[0],
+                CLOUDINARY_FOLDERS.KYC_DOCUMENTS,
+                true
+            ),
+        ]);
+        const user = await UserModel.create({
+            email: normalizedEmail,
+            normalizedEmail,
+            fullName: data.fullName,
+            mobile: normalizedMobile,
+            role: "provider",
+            status: "pending",
+            accountStatus: "pending",
+            approvalStatus: "pending",
+            emailVerified: true,
+            registrationReceiptPending: true,
+            emailVerifiedAt: new Date(),
+            phoneVerified: false,
+            profilePhoto: photo ? toAsset(photo) : undefined,
+            location: {
+                address: data.address,
+                state: data.state,
+                district: data.district,
+                city: data.city,
+                pinCode: data.pinCode,
+            },
+            providerProfile: {
+                mainCategory: data.mainCategory,
+                additionalCategories: data.additionalCategories,
+                skills: data.skills,
+                yearsExperience: data.yearsExperience,
+                serviceArea: data.serviceArea,
+                workingStart: data.workingStart,
+                workingEnd: data.workingEnd,
+                expectedCharges: data.expectedCharges,
+                availability: data.availability,
+                isAvailable: true,
+                identityDocumentType: data.identityDocumentType,
+                identityDocument: identityDocument
+                    ? toAsset(identityDocument)
+                    : undefined,
+                professionalCertificate: certificate
+                    ? toAsset(certificate)
+                    : undefined,
+                panLast4: data.panNumber?.slice(-4) || undefined,
+                bankAccountName: data.bankAccountName || undefined,
+                bankAccountLast4: data.bankAccountNumber?.slice(-4) || undefined,
+                bankIfsc: data.bankIfsc || undefined,
+                kycStatus: "pending",
+                kycSubmittedAt: new Date(),
+            },
+        });
+
+        try {
+            await ProviderNotificationModel.create({
+                recipientId: user._id,
+                type: "KYC",
+                title: "KYC Verification Pending",
+                message:
+                    "Your service provider profile and identity documents have been submitted for verification.",
+                link: "/provider/kyc",
+                read: false,
+            });
+        } catch {
+            // Optional notification initialization
+        }
+
+        await queueAccountEmail(user, "receipt").catch(() => {
+            console.error("[EmailService] Registration receipt will be retried.");
+        });
+        res.status(201).json({
+            success: true,
+            message:
+                "Your NEXORA service provider registration has been submitted successfully. Your account is pending verification and approval.",
+            data: { user: toSafeUser(user) },
+        });
+    } catch (error) {
+        await releaseRegistrationChallenge(data.challengeId);
+        throw error;
+    }
+}

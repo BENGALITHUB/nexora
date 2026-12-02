@@ -1,0 +1,223 @@
+import { Schema, model, type InferSchemaType, type QueryFilter } from "mongoose";
+
+export const publicUserRoles = ["customer", "provider"] as const;
+export type PublicUserRole = (typeof publicUserRoles)[number];
+export type UserRole = PublicUserRole | "admin";
+export type AccountStatus = "active" | "pending" | "suspended" | "rejected";
+export type ApprovalStatus = "pending" | "under_review" | "approved" | "rejected";
+export type KycStatus =
+    | "not_submitted"
+    | "pending"
+    | "under_review"
+    | "verified"
+    | "rejected";
+
+const assetSchema = new Schema(
+    {
+        publicId: { type: String, required: true },
+        secureUrl: { type: String },
+        resourceType: { type: String, required: true },
+    },
+    { _id: false }
+);
+
+const userSchema = new Schema(
+    {
+        email: {
+            type: String,
+            required: true,
+            unique: true,
+            lowercase: true,
+            trim: true,
+        },
+        normalizedEmail: {
+            type: String,
+            lowercase: true,
+            trim: true,
+            index: true,
+        },
+        emailVerifiedAt: { type: Date },
+        fullName: { type: String, required: true, trim: true, maxlength: 100 },
+        mobile: { type: String, required: true, unique: true },
+        role: {
+            type: String,
+            enum: ["customer", "provider", "admin"],
+            required: true,
+        },
+        status: {
+            type: String,
+            enum: ["active", "pending", "suspended", "rejected"],
+            required: true,
+            default: "pending",
+        },
+        accountStatus: {
+            type: String,
+            enum: ["active", "pending", "suspended", "rejected"],
+            default: "pending",
+        },
+        approvalStatus: {
+            type: String,
+            enum: ["pending", "under_review", "approved", "rejected"],
+            default: "pending",
+            index: true,
+        },
+        approvalRemarks: { type: String, trim: true, maxlength: 1000 },
+        rejectionReason: { type: String, trim: true, maxlength: 1000 },
+        approvedBy: { type: Schema.Types.ObjectId, ref: "User" },
+        approvedAt: { type: Date },
+        rejectedBy: { type: Schema.Types.ObjectId, ref: "User" },
+        rejectedAt: { type: Date },
+        underReviewAt: { type: Date },
+        reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
+        passwordHash: { type: String, select: false },
+        mustChangePassword: { type: Boolean, default: false },
+        passwordSetupCompleted: Boolean,
+        passwordChangedAt: Date,
+        passwordVersion: { type: String, select: false },
+        passwordLinkHash: { type: String, select: false },
+        passwordLinkPurpose: { type: String, enum: ["setup", "reset"], select: false },
+        passwordLinkExpiresAt: { type: Date, select: false },
+        passwordLinkIssuedAt: { type: Date, select: false },
+        registrationReceiptPending: { type: Boolean, select: false },
+        activationEmailPending: { type: Boolean, select: false },
+        emailVerified: { type: Boolean, default: false, required: true },
+        phoneVerified: { type: Boolean, default: false, required: true },
+        profilePhoto: assetSchema,
+        location: {
+            address: { type: String, trim: true, maxlength: 300 },
+            state: { type: String, trim: true, maxlength: 60 },
+            district: { type: String, trim: true, maxlength: 60 },
+            city: { type: String, trim: true, maxlength: 80 },
+            pinCode: { type: String, trim: true },
+            latitude: { type: Number },
+            longitude: { type: Number },
+        },
+        providerProfile: {
+            mainCategory: String,
+            additionalCategories: [String],
+            skills: [String],
+            bio: { type: String, trim: true, maxlength: 1000 },
+            yearsExperience: Number,
+            serviceArea: String,
+            workingStart: String,
+            workingEnd: String,
+            expectedCharges: Number,
+            availability: String,
+            isAvailable: { type: Boolean, default: true },
+            supportsGroupManpower: { type: Boolean, default: true },
+            coordinates: {
+                type: {
+                    type: String,
+                    enum: ["Point"],
+                },
+                coordinates: {
+                    type: [Number],
+                    default: undefined,
+                },
+            },
+            identityDocumentType: String,
+            identityDocument: assetSchema,
+            professionalCertificate: assetSchema,
+            panLast4: String,
+            bankAccountName: String,
+            bankAccountLast4: String,
+            bankIfsc: String,
+            kycStatus: {
+                type: String,
+                enum: [
+                    "not_submitted",
+                    "pending",
+                    "under_review",
+                    "verified",
+                    "rejected",
+                ],
+                default: "not_submitted",
+            },
+            kycRemarks: String,
+            kycSubmittedAt: Date,
+            kycReviewedAt: Date,
+            kycApprovedBy: { type: Schema.Types.ObjectId, ref: "User" },
+            kycApprovedAt: Date,
+            kycRejectedBy: { type: Schema.Types.ObjectId, ref: "User" },
+            kycRejectedAt: Date,
+            kycRejectionReason: String,
+            todayBookingsCount: { type: Number, default: 0 },
+            completedJobsCount: { type: Number, default: 0 },
+            averageRating: { type: Number, default: 5.0 },
+            totalEarnings: { type: Number, default: 0 },
+            pendingSettlements: { type: Number, default: 0 },
+        },
+        customerProfile: {
+            totalBookingsCount: { type: Number, default: 0 },
+            activeBookingsCount: { type: Number, default: 0 },
+            completedServicesCount: { type: Number, default: 0 },
+            pendingRequestsCount: { type: Number, default: 0 },
+            smsUpdates: { type: Boolean, default: true },
+            otpAlerts: { type: Boolean, default: true },
+            promoNotifications: { type: Boolean, default: false },
+            language: { type: String, enum: ["en", "bn"], default: "en" },
+            preferredLocation: { type: String, trim: true, maxlength: 120 },
+        },
+        lastLoginAt: Date,
+    },
+    { timestamps: true }
+);
+
+userSchema.index({ role: 1, status: 1 });
+userSchema.index({ role: 1, approvalStatus: 1 });
+userSchema.index({ "providerProfile.kycStatus": 1 });
+userSchema.index({ "providerProfile.coordinates": "2dsphere" }, { sparse: true });
+userSchema.index({ passwordLinkHash: 1 }, { sparse: true });
+userSchema.index({ registrationReceiptPending: 1 }, { sparse: true });
+userSchema.index({ activationEmailPending: 1 }, { sparse: true });
+
+userSchema.pre("save", function () {
+    if (this.email && (!this.normalizedEmail || this.isModified("email"))) {
+        this.normalizedEmail = this.email.toLowerCase().trim();
+    }
+    if (this.emailVerified && !this.emailVerifiedAt) {
+        this.emailVerifiedAt = new Date();
+    }
+    if (this.role === "admin") {
+        if (!this.approvalStatus) this.approvalStatus = "approved";
+        if (!this.status || this.status === "pending") this.status = "active";
+    }
+    if (!this.accountStatus && this.status) {
+        this.accountStatus = this.status as any;
+    }
+});
+
+export const UserModel = model("User", userSchema);
+export type UserDocument = InstanceType<typeof UserModel>;
+export type UserFilter = QueryFilter<InferSchemaType<typeof userSchema>>;
+
+export function toSafeUser(user: UserDocument) {
+    return {
+        id: user.id as string,
+        email: user.email as string,
+        normalizedEmail:
+            user.normalizedEmail || (user.email ? user.email.toLowerCase().trim() : ""),
+        fullName: user.fullName as string,
+        role: user.role as UserRole,
+        status: user.status as AccountStatus,
+        accountStatus: (user.accountStatus || user.status) as AccountStatus,
+        approvalStatus: (user.approvalStatus || (user.role === "admin" ? "approved" : "pending")) as ApprovalStatus,
+        rejectionReason: user.rejectionReason,
+        approvedAt: user.approvedAt,
+        rejectedAt: user.rejectedAt,
+        emailVerified: Boolean(user.emailVerified),
+        emailVerifiedAt: user.emailVerifiedAt,
+        phoneVerified: Boolean(user.phoneVerified),
+        mustChangePassword: Boolean(user.mustChangePassword),
+        kycStatus: user.providerProfile?.kycStatus as KycStatus | undefined,
+        ...(user.profilePhoto?.secureUrl
+            ? {
+                  profilePhoto: {
+                      publicId: user.profilePhoto.publicId,
+                      secureUrl: user.profilePhoto.secureUrl,
+                      resourceType: user.profilePhoto.resourceType,
+                  },
+              }
+            : {}),
+    };
+}

@@ -1,0 +1,1018 @@
+import type { Request, Response } from "express";
+import { z } from "zod";
+import { UserModel, toSafeUser } from "../users/user.model.js";
+import { ApiError } from "../../utils/apiError.js";
+import {
+    PlatformPreferencesModel,
+    getPlatformPreferences,
+} from "./platformPreferences.model.js";
+import {
+    AdminAuditLogModel,
+    recordAuditLog,
+} from "./adminAuditLog.model.js";
+import {
+    ServiceCategoryModel,
+    ensureSeededCategories,
+} from "./serviceCategory.model.js";
+import {
+    BookingModel,
+    ProviderNotificationModel,
+    ServiceOfferModel,
+    SupportTicketModel,
+} from "../providers/provider.model.js";
+import { ManpowerRequirementModel } from "../customers/customer.model.js";
+import { adminServiceRequestService } from "./adminServiceRequest.service.js";
+import { uploadAndPersistMedia } from "../media/media.service.js";
+import { CLOUDINARY_FOLDERS } from "../../utils/cloudinary.js";
+import { validateMagicBytes, cleanupTempFile } from "../../middleware/upload.js";
+
+const updateProfileSchema = z.object({
+    fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(100).optional(),
+    mobile: z
+        .string()
+        .trim()
+        .regex(/^[+]?[0-9]{10,13}$/, "Enter a valid mobile phone number")
+        .optional(),
+    location: z
+        .object({
+            address: z.string().trim().max(300).optional(),
+            city: z.string().trim().max(80).optional(),
+            district: z.string().trim().max(60).optional(),
+            state: z.string().trim().max(60).optional(),
+            pinCode: z.string().trim().max(10).optional(),
+        })
+        .optional(),
+    profilePhoto: z
+        .object({
+            publicId: z.string().optional(),
+            secureUrl: z.string().url().optional(),
+            resourceType: z.string().optional(),
+        })
+        .optional(),
+});
+
+const updatePreferencesSchema = z.object({
+    matching: z
+        .object({
+            primaryRadiusKm: z.number().min(1).max(50),
+            secondaryRadiusKm: z.number().min(2).max(100),
+            providerTimeoutSeconds: z.number().min(15).max(300),
+            maxDispatchCandidates: z.number().min(1).max(20),
+            autoRetryDispatch: z.boolean(),
+            surgeMultiplier: z.number().min(1.0).max(3.0),
+        })
+        .optional(),
+    commission: z
+        .object({
+            standardCommissionPercent: z.number().min(0).max(40),
+            emergencySurchargePercent: z.number().min(0).max(50),
+            minimumPlatformFee: z.number().min(0).max(500),
+            settlementCycle: z.enum(["daily", "weekly", "biweekly", "monthly"]),
+            instantPayoutFeePercent: z.number().min(0).max(10),
+        })
+        .optional(),
+    cancellation: z
+        .object({
+            freeCancellationWindowMinutes: z.number().min(0).max(120),
+            customerLateCancellationFee: z.number().min(0).max(1000),
+            providerNoShowPenaltyFee: z.number().min(0).max(2000),
+            autoCancelUnassignedMinutes: z.number().min(5).max(180),
+        })
+        .optional(),
+    locations: z
+        .object({
+            supportedDistricts: z.array(
+                z.object({
+                    id: z.string(),
+                    name: z.string().min(1),
+                    state: z.string().min(1),
+                    active: z.boolean(),
+                    pincodes: z.array(z.string()),
+                    serviceRadiusKm: z.number().min(1).max(100),
+                })
+            ),
+        })
+        .optional(),
+    notifications: z
+        .object({
+            otpExpiryMinutes: z.number().min(1).max(30),
+            maxOtpAttempts: z.number().min(1).max(10),
+            resendCooldownSeconds: z.number().min(15).max(300),
+            smsSenderId: z.string().min(2).max(10),
+            emailAlertsEnabled: z.boolean(),
+            smsAlertsEnabled: z.boolean(),
+            operationalAlertsEnabled: z.boolean(),
+        })
+        .optional(),
+    passwordPolicy: z
+        .object({
+            customerMinLength: z.number().min(6).max(32),
+            providerMinLength: z.number().min(6).max(32),
+            maxLength: z.number().min(16).max(128),
+            tempPasswordLength: z.number().min(8).max(32),
+            requireUppercase: z.boolean(),
+            requireNumber: z.boolean(),
+            requireSpecialChar: z.boolean(),
+            forceChangeOnFirstLogin: z.boolean(),
+        })
+        .optional(),
+});
+
+function getAuthenticatedAdmin(req: Request) {
+    const auth = (req as Request & { auth?: { user: any } }).auth;
+    if (!auth || !auth.user || auth.user.role !== "admin") {
+        throw new ApiError(403, "FORBIDDEN", "Administrative privilege required.");
+    }
+    return auth.user;
+}
+
+export async function getAdminProfile(req: Request, res: Response): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const user = await UserModel.findById(adminUser.id);
+    if (!user) {
+        throw new ApiError(404, "USER_NOT_FOUND", "Administrative user record not found.");
+    }
+
+    res.status(200).json({
+        success: true,
+        data: {
+            id: user.id,
+            fullName: user.fullName,
+            email: user.email,
+            normalizedEmail: user.normalizedEmail,
+            mobile: user.mobile,
+            role: user.role,
+            status: user.status,
+            accountStatus: user.status,
+            emailVerified: user.emailVerified,
+            phoneVerified: user.phoneVerified,
+            profilePhoto: user.profilePhoto,
+            location: user.location || {
+                address: "District Administrative Complex, Cooch Behar",
+                city: "Cooch Behar",
+                district: "Cooch Behar",
+                state: "West Bengal",
+                pinCode: "736101",
+            },
+            lastLoginAt: user.lastLoginAt,
+            createdAt: user.createdAt,
+            updatedAt: user.updatedAt,
+        },
+    });
+}
+
+export async function updateAdminProfile(req: Request, res: Response): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const parsed = updateProfileSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid profile update parameters.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const { fullName, mobile, location, profilePhoto } = parsed.data;
+
+    const user = await UserModel.findById(adminUser.id);
+    if (!user) {
+        throw new ApiError(404, "USER_NOT_FOUND", "Administrative user record not found.");
+    }
+
+    if (mobile && mobile !== user.mobile) {
+        const existingWithMobile = await UserModel.findOne({ mobile, _id: { $ne: user._id } });
+        if (existingWithMobile) {
+            throw new ApiError(409, "DUPLICATE_MOBILE", "This mobile phone number is already registered.");
+        }
+        user.mobile = mobile;
+    }
+
+    if (fullName) user.fullName = fullName;
+    if (location) {
+        user.location = {
+            address: location.address ?? user.location?.address ?? "",
+            city: location.city ?? user.location?.city ?? "",
+            district: location.district ?? user.location?.district ?? "",
+            state: location.state ?? user.location?.state ?? "",
+            pinCode: location.pinCode ?? user.location?.pinCode ?? "",
+        };
+    }
+    if (profilePhoto) {
+        user.profilePhoto = {
+            publicId: profilePhoto.publicId || user.profilePhoto?.publicId || "admin-avatar",
+            secureUrl: profilePhoto.secureUrl || user.profilePhoto?.secureUrl,
+            resourceType: profilePhoto.resourceType || "image",
+        };
+    }
+
+    await user.save();
+
+    await recordAuditLog({
+        admin: {
+            id: user.id,
+            fullName: user.fullName,
+            email: user.email,
+        },
+        action: "UPDATE_ADMIN_PROFILE",
+        module: "Administrative Governance",
+        recordId: user.id,
+        reason: "Updated administrative profile details and operational credentials",
+        details: { fullName, mobile, locationUpdated: Boolean(location) },
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(200).json({
+        success: true,
+        message: "Admin profile updated successfully.",
+        data: {
+            id: user.id,
+            fullName: user.fullName,
+            email: user.email,
+            mobile: user.mobile,
+            role: user.role,
+            status: user.status,
+            profilePhoto: user.profilePhoto,
+            location: user.location,
+            updatedAt: user.updatedAt,
+        },
+    });
+}
+
+export async function uploadAdminAvatar(req: Request, res: Response): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const file = req.file;
+
+    if (!file) {
+        throw new ApiError(400, "MISSING_FILE", "Please provide an image file for the avatar.");
+    }
+
+    if (file.buffer && !validateMagicBytes(file.buffer, file.mimetype)) {
+        throw new ApiError(400, "CORRUPT_OR_SPOOFED_FILE", "The file format does not match a verified image signature.");
+    }
+
+    try {
+        const media = await uploadAndPersistMedia({
+            file: file.buffer ? file : file.path,
+            folder: CLOUDINARY_FOLDERS.AVATARS,
+            usage: "user_avatar",
+            originalName: file.originalname,
+            isPublic: true,
+            deliveryType: "upload",
+            relatedEntityId: adminUser.id,
+            relatedEntityType: "User",
+            uploadedBy: adminUser.id,
+        });
+
+        const updatedUser = await UserModel.findByIdAndUpdate(
+            adminUser.id,
+            {
+                profilePhoto: {
+                    publicId: media.publicId,
+                    secureUrl: media.secureUrl,
+                    resourceType: media.resourceType,
+                },
+            },
+            { new: true }
+        );
+
+        await recordAuditLog({
+            admin: {
+                id: adminUser.id,
+                fullName: adminUser.fullName,
+                email: adminUser.email,
+            },
+            action: "UPDATE_ADMIN_AVATAR",
+            module: "Administrative Governance",
+            recordId: adminUser.id,
+            reason: "Uploaded and updated administrative portrait photo",
+            details: { secureUrl: media.secureUrl },
+            ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+        });
+
+        res.status(200).json({
+            success: true,
+            message: "Profile portrait updated successfully.",
+            data: {
+                avatarUrl: media.secureUrl,
+                publicId: media.publicId,
+                profilePhoto: updatedUser?.profilePhoto,
+            },
+        });
+    } finally {
+        if (file.path) {
+            await cleanupTempFile(file.path);
+        }
+    }
+}
+
+export async function getAdminPlatformPreferences(_req: Request, res: Response): Promise<void> {
+    const prefs = await getPlatformPreferences();
+    res.status(200).json({
+        success: true,
+        data: prefs,
+    });
+}
+
+export async function updateAdminPlatformPreferences(req: Request, res: Response): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const parsed = updatePreferencesSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid platform preference parameters.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const currentPrefs = await getPlatformPreferences();
+    const updateData = parsed.data;
+
+    if (updateData.matching) {
+        currentPrefs.matching = { ...currentPrefs.matching, ...updateData.matching };
+    }
+    if (updateData.commission) {
+        currentPrefs.commission = { ...currentPrefs.commission, ...updateData.commission };
+    }
+    if (updateData.cancellation) {
+        currentPrefs.cancellation = { ...currentPrefs.cancellation, ...updateData.cancellation };
+    }
+    if (updateData.locations?.supportedDistricts) {
+        currentPrefs.locations.supportedDistricts = updateData.locations.supportedDistricts;
+    }
+    if (updateData.notifications) {
+        currentPrefs.notifications = { ...currentPrefs.notifications, ...updateData.notifications };
+    }
+    if (updateData.passwordPolicy) {
+        currentPrefs.passwordPolicy = {
+            ...currentPrefs.passwordPolicy,
+            ...updateData.passwordPolicy,
+        };
+    }
+
+    currentPrefs.updatedBy = adminUser.id;
+    await currentPrefs.save();
+
+    await recordAuditLog({
+        admin: {
+            id: adminUser.id,
+            fullName: adminUser.fullName,
+            email: adminUser.email,
+        },
+        action: "UPDATE_PLATFORM_PREFERENCES",
+        module: "Platform Preferences",
+        recordId: String(currentPrefs._id),
+        reason: "Updated marketplace operational preferences, commission tiers and policy thresholds",
+        details: {
+            commissionRate: currentPrefs.commission.standardCommissionPercent,
+            matchingRadius: currentPrefs.matching.primaryRadiusKm,
+            activeDistricts: currentPrefs.locations.supportedDistricts.filter((d) => d.active).length,
+        },
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(200).json({
+        success: true,
+        message: "Platform preferences updated and active in marketplace operational engine.",
+        data: currentPrefs,
+    });
+}
+
+export async function getAdminAuditLogs(req: Request, res: Response): Promise<void> {
+    getAuthenticatedAdmin(req);
+    const limit = Math.min(Number(req.query?.limit) || 50, 200);
+
+    const logs = await AdminAuditLogModel.find()
+        .sort({ timestamp: -1 })
+        .limit(limit)
+        .lean();
+
+    res.status(200).json({
+        success: true,
+        data: logs.map((log) => ({
+            id: log.logId,
+            timestamp: new Intl.DateTimeFormat("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: false,
+            }).format(new Date(log.timestamp)),
+            admin: `${log.adminName} (${log.adminEmail})`,
+            action: log.action,
+            module: log.module,
+            recordId: log.recordId || "SYSTEM",
+            reason: log.reason,
+            details: log.details,
+            ip: log.ip,
+        })),
+    });
+}
+
+/* -------------------------------------------------------------------------- */
+/*                     SERVICE CATALOGUE & TRADES ENDPOINTS                   */
+/* -------------------------------------------------------------------------- */
+
+const createCategorySchema = z.object({
+    name: z.string().trim().min(2, "Category name must be at least 2 characters").max(80),
+    startingPrice: z.coerce.number().min(0, "Base tariff must be non-negative").max(100000),
+    description: z.string().trim().min(5, "Description must be at least 5 characters").max(500),
+    icon: z.string().trim().min(1).max(40).optional(),
+    subcategories: z.array(z.string().trim().min(1)).optional(),
+});
+
+const updateCategorySchema = z.object({
+    active: z.boolean().optional(),
+    name: z.string().trim().min(2).max(80).optional(),
+    startingPrice: z.coerce.number().min(0).max(100000).optional(),
+    description: z.string().trim().min(5).max(500).optional(),
+    subcategories: z.array(z.string().trim().min(1)).optional(),
+});
+
+export async function getAdminServiceCategories(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+    await ensureSeededCategories();
+
+    const [categories, providerAgg, bookingAgg] = await Promise.all([
+        ServiceCategoryModel.find().sort({ order: 1, createdAt: 1 }).lean(),
+        UserModel.aggregate([
+            {
+                $match: {
+                    role: "provider",
+                    status: "active",
+                    approvalStatus: "approved",
+                },
+            },
+            {
+                $group: {
+                    _id: "$providerProfile.mainCategory",
+                    count: { $sum: 1 },
+                },
+            },
+        ]),
+        BookingModel.aggregate([
+            {
+                $match: {
+                    status: { $ne: "CANCELLED" },
+                    amount: { $gt: 0 },
+                },
+            },
+            {
+                $group: {
+                    _id: null,
+                    avgAmount: { $avg: "$amount" },
+                    count: { $sum: 1 },
+                },
+            },
+        ]),
+    ]);
+
+    const providerCountByName = new Map<string, number>();
+    for (const row of providerAgg) {
+        if (row._id) {
+            providerCountByName.set(String(row._id).toLowerCase(), row.count);
+        }
+    }
+
+    const items = categories.map((cat) => {
+        const lowerName = cat.name.toLowerCase();
+        const lowerSlug = cat.slug.toLowerCase();
+        const providersCount =
+            providerCountByName.get(lowerName) ??
+            providerCountByName.get(lowerSlug) ??
+            0;
+
+        return {
+            id: cat.categoryId,
+            name: cat.name,
+            slug: cat.slug,
+            icon: cat.icon,
+            description: cat.description,
+            startingPrice: cat.startingPrice,
+            subcategories: cat.subcategories || [],
+            servicesCount: (cat.subcategories || []).length,
+            providersCount,
+            active: Boolean(cat.active),
+            order: cat.order,
+        };
+    });
+
+    const activeItems = items.filter((c) => c.active);
+    const totalMicroServices = activeItems.reduce(
+        (sum, c) => sum + c.servicesCount,
+        0
+    );
+    const minBaseTariff =
+        activeItems.length > 0
+            ? Math.min(...activeItems.map((c) => c.startingPrice))
+            : 0;
+    const minBaseTariffCategories = activeItems
+        .filter((c) => c.startingPrice === minBaseTariff)
+        .map((c) => c.name);
+
+    const bookingStats = bookingAgg[0] as
+        | { avgAmount: number; count: number }
+        | undefined;
+
+    res.status(200).json({
+        success: true,
+        data: {
+            items,
+            summary: {
+                activeCategoriesCount: activeItems.length,
+                totalCategoriesCount: items.length,
+                totalMicroServices,
+                minBaseTariff,
+                minBaseTariffCategories,
+                avgJobTicket: bookingStats ? Math.round(bookingStats.avgAmount) : 0,
+                bookingsCount: bookingStats?.count ?? 0,
+            },
+        },
+    });
+}
+
+export async function createAdminServiceCategory(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    await ensureSeededCategories();
+
+    const parsed = createCategorySchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid category details.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const { name, startingPrice, description, icon, subcategories } = parsed.data;
+    const slug = name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+    const categoryId = `cat-${slug}-${Date.now().toString(36)}`;
+
+    const existing = await ServiceCategoryModel.findOne({ slug }).lean();
+    if (existing) {
+        throw new ApiError(
+            409,
+            "CATEGORY_EXISTS",
+            `A trade category matching "${name}" already exists.`
+        );
+    }
+
+    const lastOrder = await ServiceCategoryModel.findOne()
+        .sort({ order: -1 })
+        .select("order")
+        .lean();
+
+    const created = await ServiceCategoryModel.create({
+        categoryId,
+        name,
+        slug,
+        icon: icon || "Zap",
+        description,
+        startingPrice,
+        subcategories: subcategories && subcategories.length > 0 ? subcategories : [name],
+        active: true,
+        order: (lastOrder?.order ?? 0) + 1,
+    });
+
+    await recordAuditLog({
+        admin: {
+            id: adminUser.id,
+            fullName: adminUser.fullName,
+            email: adminUser.email,
+        },
+        action: "CREATE_SERVICE_CATEGORY",
+        module: "Service Catalogue",
+        recordId: created.categoryId,
+        reason: `Created new trade category "${created.name}" with base tariff ₹${created.startingPrice}`,
+        details: { startingPrice: created.startingPrice },
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(201).json({
+        success: true,
+        message: `Trade category "${created.name}" created.`,
+        data: {
+            id: created.categoryId,
+            name: created.name,
+            slug: created.slug,
+            icon: created.icon,
+            description: created.description,
+            startingPrice: created.startingPrice,
+            subcategories: created.subcategories,
+            servicesCount: created.subcategories.length,
+            providersCount: 0,
+            active: created.active,
+            order: created.order,
+        },
+    });
+}
+
+export async function updateAdminServiceCategory(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    await ensureSeededCategories();
+
+    const id = String((req.params as any)?.id || "");
+    const parsed = updateCategorySchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid category update.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const updated = await ServiceCategoryModel.findOneAndUpdate(
+        { categoryId: id },
+        { $set: parsed.data },
+        { new: true }
+    ).lean();
+
+    if (!updated) {
+        throw new ApiError(404, "CATEGORY_NOT_FOUND", "Service category not found.");
+    }
+
+    await recordAuditLog({
+        admin: {
+            id: adminUser.id,
+            fullName: adminUser.fullName,
+            email: adminUser.email,
+        },
+        action: "UPDATE_SERVICE_CATEGORY",
+        module: "Service Catalogue",
+        recordId: updated.categoryId,
+        reason: `Updated trade category "${updated.name}"`,
+        details: parsed.data,
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(200).json({
+        success: true,
+        message: `Category "${updated.name}" updated.`,
+        data: {
+            id: updated.categoryId,
+            name: updated.name,
+            slug: updated.slug,
+            icon: updated.icon,
+            description: updated.description,
+            startingPrice: updated.startingPrice,
+            subcategories: updated.subcategories,
+            servicesCount: updated.subcategories.length,
+            active: updated.active,
+            order: updated.order,
+        },
+    });
+}
+
+/* -------------------------------------------------------------------------- */
+/*                     LIVE SERVICE REQUESTS ENDPOINTS                        */
+/* -------------------------------------------------------------------------- */
+
+const adminServiceRequestActionSchema = z.object({
+    action: z.enum(["ASSIGN_PROVIDER", "APPROVE_VERIFY", "REJECT", "EXPAND_RADIUS"]),
+    providerId: z.string().optional(),
+    reason: z.string().trim().max(500).optional(),
+});
+
+export async function getAdminServiceRequests(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+    const q = req.query ?? {};
+    const data = await adminServiceRequestService.listRequests({
+        page: Number(q.page) || 1,
+        limit: Number(q.limit) || 10,
+        search: typeof q.search === "string" ? q.search : undefined,
+        status: typeof q.status === "string" ? q.status : undefined,
+        urgency: typeof q.urgency === "string" ? q.urgency : undefined,
+    });
+    res.status(200).json({ success: true, data });
+}
+
+export async function getAdminServiceRequestDetails(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const data = await adminServiceRequestService.getRequestDetails(offerId);
+    res.status(200).json({ success: true, data });
+}
+
+export async function reviewAdminServiceRequest(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const schema = z.object({
+        decision: z.enum(["APPROVED", "REJECTED", "NEEDS_CLARIFICATION"]),
+        reason: z.string().trim().max(500).optional(),
+        remarks: z.string().trim().max(500).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid review payload.");
+    }
+    const ip = req.ip || req.socket?.remoteAddress || "127.0.0.1";
+    const data = await adminServiceRequestService.reviewRequest(
+        offerId,
+        { id: String(adminUser.id), fullName: adminUser.fullName, email: adminUser.email },
+        parsed.data.decision,
+        parsed.data.reason || parsed.data.remarks,
+        ip
+    );
+    res.status(200).json({
+        success: true,
+        message: `Service request ${offerId} marked ${parsed.data.decision}.`,
+        data,
+    });
+}
+
+export async function matchAdminServiceRequest(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const round = req.body?.round ? Number(req.body.round) : undefined;
+    const ip = req.ip || req.socket?.remoteAddress || "127.0.0.1";
+    const data = await adminServiceRequestService.startOrRetryMatching(
+        offerId,
+        { id: String(adminUser.id), fullName: adminUser.fullName, email: adminUser.email },
+        round,
+        ip
+    );
+    res.status(200).json({
+        success: true,
+        message: `Matching executed for ${offerId} (${data.dispatchStatus || data.status}).`,
+        data,
+    });
+}
+
+export async function getAdminEligibleProvidersForRequest(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const q = req.query ?? {};
+    const data = await adminServiceRequestService.findEligibleProviders(offerId, {
+        search: typeof q.search === "string" ? q.search : undefined,
+        availableOnly: q.availableOnly === "true",
+    });
+    res.status(200).json({ success: true, data });
+}
+
+export async function assignAdminServiceRequestProvider(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const schema = z.object({
+        providerId: z.string().min(1),
+        mode: z.enum(["OFFER", "ASSIGN"]).default("ASSIGN"),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Provider selection is required.");
+    }
+    const ip = req.ip || req.socket?.remoteAddress || "127.0.0.1";
+    const data = await adminServiceRequestService.manualAssignProvider(
+        offerId,
+        { id: String(adminUser.id), fullName: adminUser.fullName, email: adminUser.email },
+        parsed.data.providerId,
+        parsed.data.mode,
+        ip
+    );
+    res.status(200).json({
+        success: true,
+        message: `Provider ${parsed.data.mode === "OFFER" ? "offer sent" : "assigned"} for ${offerId}.`,
+        data,
+    });
+}
+
+export async function cancelAdminServiceRequest(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const reason = String(req.body?.reason || "Cancelled by Admin Operations.").trim();
+    const ip = req.ip || req.socket?.remoteAddress || "127.0.0.1";
+    const data = await adminServiceRequestService.cancelRequest(
+        offerId,
+        { id: String(adminUser.id), fullName: adminUser.fullName, email: adminUser.email },
+        reason,
+        ip
+    );
+    res.status(200).json({
+        success: true,
+        message: `Service request ${offerId} cancelled.`,
+        data,
+    });
+}
+
+export async function actionAdminServiceRequest(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const parsed = adminServiceRequestActionSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid service request action.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const offer = await ServiceOfferModel.findOne({ offerId });
+    if (!offer) {
+        throw new ApiError(404, "SERVICE_REQUEST_NOT_FOUND", "Service request not found.");
+    }
+
+    const { action, providerId, reason } = parsed.data;
+    const ip = req.ip || req.socket?.remoteAddress || "127.0.0.1";
+
+    if (action === "ASSIGN_PROVIDER") {
+        if (!providerId) {
+            throw new ApiError(400, "PROVIDER_REQUIRED", "Select a verified provider to dispatch.");
+        }
+        const provider = await UserModel.findOne({
+            _id: providerId,
+            role: "provider",
+            status: "active",
+            approvalStatus: "approved",
+            "providerProfile.kycStatus": "verified",
+        }).lean();
+
+        if (!provider) {
+            throw new ApiError(404, "PROVIDER_NOT_FOUND", "Eligible KYC-verified provider not found.");
+        }
+
+        offer.providerId = provider._id;
+        offer.status = "PENDING";
+        offer.matchingMeta = {
+            candidatesEvaluated: (offer.matchingMeta?.candidatesEvaluated || 0) + 1,
+            radiusTierKm: offer.matchingMeta?.radiusTierKm ?? 10,
+            currentRound: offer.matchingMeta?.currentRound ?? 1,
+            providerAssignedName: provider.fullName,
+            noMatchReason: undefined,
+        };
+        await offer.save();
+
+        await ProviderNotificationModel.create({
+            recipientId: provider._id,
+            type: "OFFER",
+            title: `Admin Dispatched Request (${offer.offerId})`,
+            message: `${offer.serviceName} for ${offer.customerName} at ${offer.address} on ${offer.requestedDate}.`,
+            link: "/provider/requests",
+        }).catch(() => {});
+
+        await recordAuditLog({
+            admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+            action: "ADMIN_DISPATCH_SERVICE_REQUEST",
+            module: "Service Requests",
+            recordId: offer.offerId,
+            reason: `Manually verified & dispatched request to ${provider.fullName}`,
+            details: { providerId: String(provider._id) },
+            ip,
+        });
+    } else if (action === "APPROVE_VERIFY") {
+        offer.status = offer.providerId ? "PENDING" : "MATCHING";
+        await offer.save();
+
+        await recordAuditLog({
+            admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+            action: "VERIFY_SERVICE_REQUEST",
+            module: "Service Requests",
+            recordId: offer.offerId,
+            reason: reason || "Service request verified by Admin Operations.",
+            ip,
+        });
+    } else if (action === "EXPAND_RADIUS") {
+        offer.status = "MATCHING";
+        offer.matchingMeta = {
+            candidatesEvaluated: offer.matchingMeta?.candidatesEvaluated ?? 0,
+            providerAssignedName: offer.matchingMeta?.providerAssignedName,
+            noMatchReason: offer.matchingMeta?.noMatchReason,
+            currentRound: offer.matchingMeta?.currentRound ?? 1,
+            radiusTierKm: 10,
+        };
+        await offer.save();
+
+        await recordAuditLog({
+            admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+            action: "EXPAND_SERVICE_REQUEST_RADIUS",
+            module: "Service Requests",
+            recordId: offer.offerId,
+            reason: "Expanded broadcast search radius to 10km.",
+            ip,
+        });
+    } else if (action === "REJECT") {
+        if (!reason || reason.length < 5) {
+            throw new ApiError(400, "REASON_REQUIRED", "Provide a rejection reason (min 5 characters).");
+        }
+        offer.status = "REJECTED";
+        offer.matchingMeta = {
+            candidatesEvaluated: offer.matchingMeta?.candidatesEvaluated ?? 0,
+            radiusTierKm: offer.matchingMeta?.radiusTierKm ?? 10,
+            currentRound: offer.matchingMeta?.currentRound ?? 1,
+            providerAssignedName: offer.matchingMeta?.providerAssignedName,
+            noMatchReason: reason,
+        };
+        await offer.save();
+
+        await recordAuditLog({
+            admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+            action: "REJECT_SERVICE_REQUEST",
+            module: "Service Requests",
+            recordId: offer.offerId,
+            reason,
+            ip,
+        });
+    }
+
+    res.status(200).json({
+        success: true,
+        message: `Service request ${offer.offerId} updated (${offer.status}).`,
+        data: offer,
+    });
+}
+
+/* -------------------------------------------------------------------------- */
+/*                     SIDEBAR LIVE COUNTS ENDPOINT                           */
+/* -------------------------------------------------------------------------- */
+
+export async function getAdminSidebarCounts(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+
+    const [
+        customers,
+        providers,
+        kycPending,
+        liveServiceRequests,
+        pendingManpower,
+        openComplaints,
+    ] = await Promise.all([
+        UserModel.countDocuments({ role: "customer" }),
+        UserModel.countDocuments({ role: "provider" }),
+        UserModel.countDocuments({
+            role: "provider",
+            "providerProfile.kycStatus": { $in: ["pending", "under_review"] },
+        }),
+        ServiceOfferModel.countDocuments({
+            $or: [
+                {
+                    dispatchStatus: {
+                        $in: [
+                            "PENDING_REVIEW",
+                            "APPROVED",
+                            "MATCHING",
+                            "OFFER_SENT",
+                            "NO_MATCH",
+                        ],
+                    },
+                },
+                {
+                    dispatchStatus: { $exists: false },
+                    status: { $in: ["PENDING", "MATCHING", "NO_MATCH"] },
+                },
+            ],
+        }),
+        ManpowerRequirementModel.countDocuments({
+            status: {
+                $in: [
+                    "PENDING_REVIEW",
+                    "SUBMITTED",
+                    "UNDER_REVIEW",
+                    "NEEDS_CLARIFICATION",
+                ],
+            },
+        }),
+        SupportTicketModel.countDocuments({
+            status: { $in: ["OPEN", "UNDER_REVIEW"] },
+        }),
+    ]);
+
+    res.status(200).json({
+        success: true,
+        data: {
+            customers,
+            providers,
+            kycPending,
+            liveServiceRequests,
+            pendingManpower,
+            openComplaints,
+        },
+    });
+}
