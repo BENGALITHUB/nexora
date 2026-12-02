@@ -10,8 +10,18 @@ import {
     AdminAuditLogModel,
     recordAuditLog,
 } from "./adminAuditLog.model.js";
-import { categoryService } from "../categories/category.service.js";
-import { BookingModel } from "../providers/provider.model.js";
+import {
+    ServiceCategoryModel,
+    ensureSeededCategories,
+} from "./serviceCategory.model.js";
+import {
+    BookingModel,
+    ProviderNotificationModel,
+    ServiceOfferModel,
+    SupportTicketModel,
+} from "../providers/provider.model.js";
+import { ManpowerRequirementModel } from "../customers/customer.model.js";
+import { adminServiceRequestService } from "./adminServiceRequest.service.js";
 import { uploadAndPersistMedia } from "../media/media.service.js";
 import { CLOUDINARY_FOLDERS } from "../../utils/cloudinary.js";
 import { validateMagicBytes, cleanupTempFile } from "../../middleware/upload.js";
@@ -651,167 +661,351 @@ export async function updateAdminServiceCategory(
     });
 }
 
-export async function addAdminSubcategory(
+/* -------------------------------------------------------------------------- */
+/*                     LIVE SERVICE REQUESTS ENDPOINTS                        */
+/* -------------------------------------------------------------------------- */
+
+const adminServiceRequestActionSchema = z.object({
+    action: z.enum(["ASSIGN_PROVIDER", "APPROVE_VERIFY", "REJECT", "EXPAND_RADIUS"]),
+    providerId: z.string().optional(),
+    reason: z.string().trim().max(500).optional(),
+});
+
+export async function getAdminServiceRequests(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+    const q = req.query ?? {};
+    const data = await adminServiceRequestService.listRequests({
+        page: Number(q.page) || 1,
+        limit: Number(q.limit) || 10,
+        search: typeof q.search === "string" ? q.search : undefined,
+        status: typeof q.status === "string" ? q.status : undefined,
+        urgency: typeof q.urgency === "string" ? q.urgency : undefined,
+    });
+    res.status(200).json({ success: true, data });
+}
+
+export async function getAdminServiceRequestDetails(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const data = await adminServiceRequestService.getRequestDetails(offerId);
+    res.status(200).json({ success: true, data });
+}
+
+export async function reviewAdminServiceRequest(
     req: Request,
     res: Response
 ): Promise<void> {
     const adminUser = getAuthenticatedAdmin(req);
-    const id = String((req.params as any)?.id || "");
-    const parsed = subcategoryCreateSchema.safeParse(req.body);
-    if (!parsed.success) {
-        throw new ApiError(400, "VALIDATION_FAILED", "Invalid subcategory details.", {
-            issues: parsed.error.issues.map((i) => i.message),
-        });
-    }
-
-    const updated = await categoryService.adminAddSubcategory(id, parsed.data);
-    await recordAuditLog({
-        admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
-        action: "CREATE_SERVICE_SUBCATEGORY",
-        module: "Service Catalogue",
-        recordId: updated.id,
-        reason: `Added subcategory "${parsed.data.name}" under "${updated.name}"`,
-        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    const offerId = String((req.params as any)?.offerId || "");
+    const schema = z.object({
+        decision: z.enum(["APPROVED", "REJECTED", "NEEDS_CLARIFICATION"]),
+        reason: z.string().trim().max(500).optional(),
+        remarks: z.string().trim().max(500).optional(),
     });
-
-    res.status(201).json({
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid review payload.");
+    }
+    const ip = req.ip || req.socket?.remoteAddress || "127.0.0.1";
+    const data = await adminServiceRequestService.reviewRequest(
+        offerId,
+        { id: String(adminUser.id), fullName: adminUser.fullName, email: adminUser.email },
+        parsed.data.decision,
+        parsed.data.reason || parsed.data.remarks,
+        ip
+    );
+    res.status(200).json({
         success: true,
-        message: `Subcategory "${parsed.data.name}" added.`,
-        data: updated,
+        message: `Service request ${offerId} marked ${parsed.data.decision}.`,
+        data,
     });
 }
 
-export async function updateAdminSubcategory(
+export async function matchAdminServiceRequest(
     req: Request,
     res: Response
 ): Promise<void> {
     const adminUser = getAuthenticatedAdmin(req);
-    const id = String((req.params as any)?.id || "");
-    const subId = String((req.params as any)?.subId || "");
-    const parsed = subcategoryUpdateSchema.safeParse(req.body);
+    const offerId = String((req.params as any)?.offerId || "");
+    const round = req.body?.round ? Number(req.body.round) : undefined;
+    const ip = req.ip || req.socket?.remoteAddress || "127.0.0.1";
+    const data = await adminServiceRequestService.startOrRetryMatching(
+        offerId,
+        { id: String(adminUser.id), fullName: adminUser.fullName, email: adminUser.email },
+        round,
+        ip
+    );
+    res.status(200).json({
+        success: true,
+        message: `Matching executed for ${offerId} (${data.dispatchStatus || data.status}).`,
+        data,
+    });
+}
+
+export async function getAdminEligibleProvidersForRequest(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const q = req.query ?? {};
+    const data = await adminServiceRequestService.findEligibleProviders(offerId, {
+        search: typeof q.search === "string" ? q.search : undefined,
+        availableOnly: q.availableOnly === "true",
+    });
+    res.status(200).json({ success: true, data });
+}
+
+export async function assignAdminServiceRequestProvider(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const schema = z.object({
+        providerId: z.string().min(1),
+        mode: z.enum(["OFFER", "ASSIGN"]).default("ASSIGN"),
+    });
+    const parsed = schema.safeParse(req.body);
     if (!parsed.success) {
-        throw new ApiError(400, "VALIDATION_FAILED", "Invalid subcategory update.", {
+        throw new ApiError(400, "VALIDATION_FAILED", "Provider selection is required.");
+    }
+    const ip = req.ip || req.socket?.remoteAddress || "127.0.0.1";
+    const data = await adminServiceRequestService.manualAssignProvider(
+        offerId,
+        { id: String(adminUser.id), fullName: adminUser.fullName, email: adminUser.email },
+        parsed.data.providerId,
+        parsed.data.mode,
+        ip
+    );
+    res.status(200).json({
+        success: true,
+        message: `Provider ${parsed.data.mode === "OFFER" ? "offer sent" : "assigned"} for ${offerId}.`,
+        data,
+    });
+}
+
+export async function cancelAdminServiceRequest(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const reason = String(req.body?.reason || "Cancelled by Admin Operations.").trim();
+    const ip = req.ip || req.socket?.remoteAddress || "127.0.0.1";
+    const data = await adminServiceRequestService.cancelRequest(
+        offerId,
+        { id: String(adminUser.id), fullName: adminUser.fullName, email: adminUser.email },
+        reason,
+        ip
+    );
+    res.status(200).json({
+        success: true,
+        message: `Service request ${offerId} cancelled.`,
+        data,
+    });
+}
+
+export async function actionAdminServiceRequest(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const offerId = String((req.params as any)?.offerId || "");
+    const parsed = adminServiceRequestActionSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid service request action.", {
             issues: parsed.error.issues.map((i) => i.message),
         });
     }
 
-    const updated = await categoryService.adminUpdateSubcategory(id, subId, parsed.data);
-    await recordAuditLog({
-        admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
-        action: "UPDATE_SERVICE_SUBCATEGORY",
-        module: "Service Catalogue",
-        recordId: `${updated.id}/${subId}`,
-        reason: `Updated subcategory under "${updated.name}"`,
-        details: parsed.data,
-        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
-    });
+    const offer = await ServiceOfferModel.findOne({ offerId });
+    if (!offer) {
+        throw new ApiError(404, "SERVICE_REQUEST_NOT_FOUND", "Service request not found.");
+    }
+
+    const { action, providerId, reason } = parsed.data;
+    const ip = req.ip || req.socket?.remoteAddress || "127.0.0.1";
+
+    if (action === "ASSIGN_PROVIDER") {
+        if (!providerId) {
+            throw new ApiError(400, "PROVIDER_REQUIRED", "Select a verified provider to dispatch.");
+        }
+        const provider = await UserModel.findOne({
+            _id: providerId,
+            role: "provider",
+            status: "active",
+            approvalStatus: "approved",
+            "providerProfile.kycStatus": "verified",
+        }).lean();
+
+        if (!provider) {
+            throw new ApiError(404, "PROVIDER_NOT_FOUND", "Eligible KYC-verified provider not found.");
+        }
+
+        offer.providerId = provider._id;
+        offer.status = "PENDING";
+        offer.matchingMeta = {
+            candidatesEvaluated: (offer.matchingMeta?.candidatesEvaluated || 0) + 1,
+            radiusTierKm: offer.matchingMeta?.radiusTierKm ?? 10,
+            currentRound: offer.matchingMeta?.currentRound ?? 1,
+            providerAssignedName: provider.fullName,
+            noMatchReason: undefined,
+        };
+        await offer.save();
+
+        await ProviderNotificationModel.create({
+            recipientId: provider._id,
+            type: "OFFER",
+            title: `Admin Dispatched Request (${offer.offerId})`,
+            message: `${offer.serviceName} for ${offer.customerName} at ${offer.address} on ${offer.requestedDate}.`,
+            link: "/provider/requests",
+        }).catch(() => {});
+
+        await recordAuditLog({
+            admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+            action: "ADMIN_DISPATCH_SERVICE_REQUEST",
+            module: "Service Requests",
+            recordId: offer.offerId,
+            reason: `Manually verified & dispatched request to ${provider.fullName}`,
+            details: { providerId: String(provider._id) },
+            ip,
+        });
+    } else if (action === "APPROVE_VERIFY") {
+        offer.status = offer.providerId ? "PENDING" : "MATCHING";
+        await offer.save();
+
+        await recordAuditLog({
+            admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+            action: "VERIFY_SERVICE_REQUEST",
+            module: "Service Requests",
+            recordId: offer.offerId,
+            reason: reason || "Service request verified by Admin Operations.",
+            ip,
+        });
+    } else if (action === "EXPAND_RADIUS") {
+        offer.status = "MATCHING";
+        offer.matchingMeta = {
+            candidatesEvaluated: offer.matchingMeta?.candidatesEvaluated ?? 0,
+            providerAssignedName: offer.matchingMeta?.providerAssignedName,
+            noMatchReason: offer.matchingMeta?.noMatchReason,
+            currentRound: offer.matchingMeta?.currentRound ?? 1,
+            radiusTierKm: 10,
+        };
+        await offer.save();
+
+        await recordAuditLog({
+            admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+            action: "EXPAND_SERVICE_REQUEST_RADIUS",
+            module: "Service Requests",
+            recordId: offer.offerId,
+            reason: "Expanded broadcast search radius to 10km.",
+            ip,
+        });
+    } else if (action === "REJECT") {
+        if (!reason || reason.length < 5) {
+            throw new ApiError(400, "REASON_REQUIRED", "Provide a rejection reason (min 5 characters).");
+        }
+        offer.status = "REJECTED";
+        offer.matchingMeta = {
+            candidatesEvaluated: offer.matchingMeta?.candidatesEvaluated ?? 0,
+            radiusTierKm: offer.matchingMeta?.radiusTierKm ?? 10,
+            currentRound: offer.matchingMeta?.currentRound ?? 1,
+            providerAssignedName: offer.matchingMeta?.providerAssignedName,
+            noMatchReason: reason,
+        };
+        await offer.save();
+
+        await recordAuditLog({
+            admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
+            action: "REJECT_SERVICE_REQUEST",
+            module: "Service Requests",
+            recordId: offer.offerId,
+            reason,
+            ip,
+        });
+    }
 
     res.status(200).json({
         success: true,
-        message: "Subcategory updated.",
-        data: updated,
+        message: `Service request ${offer.offerId} updated (${offer.status}).`,
+        data: offer,
     });
 }
 
-export async function addAdminServiceItem(
+/* -------------------------------------------------------------------------- */
+/*                     SIDEBAR LIVE COUNTS ENDPOINT                           */
+/* -------------------------------------------------------------------------- */
+
+export async function getAdminSidebarCounts(
     req: Request,
     res: Response
 ): Promise<void> {
-    const adminUser = getAuthenticatedAdmin(req);
-    const id = String((req.params as any)?.id || "");
-    const subId = String((req.params as any)?.subId || "");
-    const parsed = serviceCreateSchema.safeParse(req.body);
-    if (!parsed.success) {
-        throw new ApiError(400, "VALIDATION_FAILED", "Invalid service details.", {
-            issues: parsed.error.issues.map((i) => i.message),
-        });
-    }
+    getAuthenticatedAdmin(req);
 
-    const updated = await categoryService.adminAddService(id, subId, parsed.data);
-    await recordAuditLog({
-        admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
-        action: "CREATE_SERVICE_ITEM",
-        module: "Service Catalogue",
-        recordId: `${updated.id}/${subId}`,
-        reason: `Added service "${parsed.data.name}" under "${updated.name}"`,
-        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
-    });
-
-    res.status(201).json({
-        success: true,
-        message: `Service "${parsed.data.name}" added.`,
-        data: updated,
-    });
-}
-
-export async function updateAdminServiceItem(
-    req: Request,
-    res: Response
-): Promise<void> {
-    const adminUser = getAuthenticatedAdmin(req);
-    const id = String((req.params as any)?.id || "");
-    const subId = String((req.params as any)?.subId || "");
-    const svcId = String((req.params as any)?.svcId || "");
-    const parsed = serviceUpdateSchema.safeParse(req.body);
-    if (!parsed.success) {
-        throw new ApiError(400, "VALIDATION_FAILED", "Invalid service update.", {
-            issues: parsed.error.issues.map((i) => i.message),
-        });
-    }
-
-    const updated = await categoryService.adminUpdateService(id, subId, svcId, parsed.data);
-    await recordAuditLog({
-        admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
-        action: "UPDATE_SERVICE_ITEM",
-        module: "Service Catalogue",
-        recordId: `${updated.id}/${subId}/${svcId}`,
-        reason: `Updated service item under "${updated.name}"`,
-        details: parsed.data,
-        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
-    });
+    const [
+        customers,
+        providers,
+        kycPending,
+        liveServiceRequests,
+        pendingManpower,
+        openComplaints,
+    ] = await Promise.all([
+        UserModel.countDocuments({ role: "customer" }),
+        UserModel.countDocuments({ role: "provider" }),
+        UserModel.countDocuments({
+            role: "provider",
+            "providerProfile.kycStatus": { $in: ["pending", "under_review"] },
+        }),
+        ServiceOfferModel.countDocuments({
+            $or: [
+                {
+                    dispatchStatus: {
+                        $in: [
+                            "PENDING_REVIEW",
+                            "APPROVED",
+                            "MATCHING",
+                            "OFFER_SENT",
+                            "NO_MATCH",
+                        ],
+                    },
+                },
+                {
+                    dispatchStatus: { $exists: false },
+                    status: { $in: ["PENDING", "MATCHING", "NO_MATCH"] },
+                },
+            ],
+        }),
+        ManpowerRequirementModel.countDocuments({
+            status: {
+                $in: [
+                    "PENDING_REVIEW",
+                    "SUBMITTED",
+                    "UNDER_REVIEW",
+                    "NEEDS_CLARIFICATION",
+                ],
+            },
+        }),
+        SupportTicketModel.countDocuments({
+            status: { $in: ["OPEN", "UNDER_REVIEW"] },
+        }),
+    ]);
 
     res.status(200).json({
         success: true,
-        message: "Service updated.",
-        data: updated,
-    });
-}
-
-export async function updateAdminCategoryQuestions(
-    req: Request,
-    res: Response
-): Promise<void> {
-    const adminUser = getAuthenticatedAdmin(req);
-    const id = String((req.params as any)?.id || "");
-    const parsed = categoryQuestionsSchema.safeParse(req.body);
-    if (!parsed.success) {
-        throw new ApiError(400, "VALIDATION_FAILED", "Invalid category questions.", {
-            issues: parsed.error.issues.map((i) => i.message),
-        });
-    }
-
-    const normalized = parsed.data.questions.map((q, idx) => ({
-        id: q.id || `q-${idx + 1}`,
-        prompt: q.prompt,
-        type: q.type,
-        options: q.options,
-        required: q.required,
-        placeholder: q.placeholder,
-    }));
-
-    const updated = await categoryService.adminUpdateCategoryQuestions(id, normalized);
-    await recordAuditLog({
-        admin: { id: adminUser.id, fullName: adminUser.fullName, email: adminUser.email },
-        action: "UPDATE_CATEGORY_QUESTIONS",
-        module: "Service Catalogue",
-        recordId: updated.id,
-        reason: `Configured ${normalized.length} intake question(s) for "${updated.name}"`,
-        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
-    });
-
-    res.status(200).json({
-        success: true,
-        message: `Questions updated for "${updated.name}".`,
-        data: updated,
+        data: {
+            customers,
+            providers,
+            kycPending,
+            liveServiceRequests,
+            pendingManpower,
+            openComplaints,
+        },
     });
 }

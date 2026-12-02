@@ -761,7 +761,10 @@ export class ProviderService {
         }
 
         const offers = await ServiceOfferModel.find({
-            providerId: userId,
+            $or: [
+                { providerId: userId, status: "PENDING" },
+                { dispatchOffers: { $elemMatch: { providerId: userId, status: "PENDING" } } },
+            ],
             status: "PENDING",
             expiresAt: { $gt: new Date() },
         }).sort({ createdAt: -1 });
@@ -956,6 +959,21 @@ export class ProviderService {
         const user = await UserModel.findById(userId);
         if (!user || user.role !== "provider") {
             throw new ApiError(404, "PROVIDER_NOT_FOUND", "Provider not found.");
+        }
+
+        const existingOffer: any = await ServiceOfferModel.findOne({
+            offerId,
+            $or: [
+                { providerId: userId },
+                { "dispatchOffers.providerId": userId },
+            ],
+        });
+        if (!existingOffer) {
+            throw new ApiError(404, "OFFER_NOT_FOUND", "Offer not found or no longer available.");
+        }
+
+        if (existingOffer.status !== "PENDING" || existingOffer.expiresAt < new Date()) {
+            throw new ApiError(400, "OFFER_EXPIRED", "This offer has already expired or been assigned.");
         }
 
         if (action === "reject") {

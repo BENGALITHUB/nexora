@@ -189,12 +189,12 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
                                 {profile.fullName}
                             </h4>
                             <p className="text-[11px] text-[#C6A56B] truncate font-medium">
-                                {[profile.location.city, profile.location.district].filter(Boolean).join(" • ") ||
+                                {[profile.location?.city, profile.location?.district].filter(Boolean).join(" • ") ||
                                     "Location not set"}
                             </p>
                             <p className="text-[10px] text-[#83918D] truncate">
-                                {profile.stats.activeBookings} active{" "}
-                                {profile.stats.activeBookings === 1 ? "booking" : "bookings"}
+                                {profile.stats?.activeBookings ?? 0} active{" "}
+                                {(profile.stats?.activeBookings ?? 0) === 1 ? "booking" : "bookings"}
                             </p>
                         </div>
                     </div>

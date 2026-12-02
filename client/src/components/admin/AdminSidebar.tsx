@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
     LayoutDashboard,
     Users,
@@ -27,7 +27,41 @@ import {
 } from "lucide-react";
 import { ADMIN_NAVIGATION } from "../../data/mockAdminData";
 import { useAdmin } from "../../context/AdminContext";
-import type { AdminProfileData } from "../../features/admin/adminManagementApi";
+import {
+    getAdminSidebarCounts,
+    type AdminProfileData,
+    type AdminSidebarCounts,
+} from "../../features/admin/adminManagementApi";
+
+function getLiveBadge(
+    itemId: string,
+    counts: AdminSidebarCounts | null,
+    fallbackBadge?: string
+): string | undefined {
+    if (!counts) return fallbackBadge;
+    switch (itemId) {
+        case "customers":
+            return counts.customers.toLocaleString("en-IN");
+        case "providers":
+            return counts.providers.toLocaleString("en-IN");
+        case "kyc":
+            return counts.kycPending > 0 ? `${counts.kycPending} New` : undefined;
+        case "requests":
+            return counts.liveServiceRequests > 0
+                ? `${counts.liveServiceRequests} Live`
+                : undefined;
+        case "manpower":
+            return counts.pendingManpower > 0
+                ? `${counts.pendingManpower} Pending`
+                : undefined;
+        case "complaints":
+            return counts.openComplaints > 0
+                ? `${counts.openComplaints} Open`
+                : undefined;
+        default:
+            return fallbackBadge;
+    }
+}
 
 const iconMap: Record<string, React.ElementType> = {
     LayoutDashboard,
@@ -70,14 +104,32 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 }) => {
     const { admin: contextAdmin } = useAdmin();
     const admin = propAdmin !== undefined ? propAdmin : contextAdmin;
+    const location = useLocation();
 
     const adminName = admin?.fullName || "NEXORA Admin";
     const avatarUrl = admin?.profilePhoto?.secureUrl || undefined;
     const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
+    const [counts, setCounts] = useState<AdminSidebarCounts | null>(null);
 
     useEffect(() => {
         setAvatarLoadFailed(false);
     }, [avatarUrl]);
+
+    useEffect(() => {
+        let cancelled = false;
+        getAdminSidebarCounts()
+            .then((data) => {
+                if (!cancelled) {
+                    setCounts(data);
+                }
+            })
+            .catch(() => {
+                // Keep existing counts if background refresh fails
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [location.pathname]);
     const initials =
         adminName
             .trim()
@@ -187,6 +239,11 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                             {section.items.map((item) => {
                                 const IconComponent =
                                     iconMap[item.icon] || LayoutDashboard;
+                                const liveBadge = getLiveBadge(
+                                    item.id,
+                                    counts,
+                                    item.badge
+                                );
 
                                 return (
                                     <NavLink
@@ -213,9 +270,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
                                             )}
                                         </div>
 
-                                        {!isCollapsed && item.badge && (
+                                        {!isCollapsed && liveBadge && (
                                             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#C6A56B]/20 text-[#E0C797] border border-[#C6A56B]/40 shrink-0">
-                                                {item.badge}
+                                                {liveBadge}
                                             </span>
                                         )}
                                     </NavLink>

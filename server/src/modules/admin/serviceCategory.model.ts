@@ -34,7 +34,7 @@ const serviceCategorySchema = new Schema<ServiceCategoryDocument>(
 );
 
 export const ServiceCategoryModel = model<ServiceCategoryDocument>(
-    "ServiceCategory",
+    "AdminServiceCategory",
     serviceCategorySchema
 );
 

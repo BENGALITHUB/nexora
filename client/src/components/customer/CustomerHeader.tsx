@@ -108,8 +108,8 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                                 <div className="py-1 max-h-64 overflow-y-auto">
                                     {locations.length === 0 ? (
                                         <p className="px-3 py-2 text-[11px] text-[#83918D]">
-                                            {profile.location.city
-                                                ? `${profile.location.city}${profile.location.pinCode ? ` (${profile.location.pinCode})` : ""}`
+                                            {profile.location?.city
+                                                ? `${profile.location.city}${profile.location?.pinCode ? ` (${profile.location.pinCode})` : ""}`
                                                 : "No configured service regions"}
                                         </p>
                                     ) : (

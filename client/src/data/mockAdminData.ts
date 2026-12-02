@@ -34,21 +34,18 @@ export const ADMIN_NAVIGATION: NavSection[] = [
                 name: "Customers",
                 path: "/admin/customers",
                 icon: "Users",
-                badge: "1,842",
             },
             {
                 id: "providers",
                 name: "Service Providers",
                 path: "/admin/providers",
                 icon: "HardHat",
-                badge: "380",
             },
             {
                 id: "kyc",
                 name: "KYC Verification",
                 path: "/admin/kyc",
                 icon: "ShieldCheck",
-                badge: "14 New",
             },
             {
                 id: "categories",
@@ -66,7 +63,6 @@ export const ADMIN_NAVIGATION: NavSection[] = [
                 name: "Service Requests",
                 path: "/admin/requests",
                 icon: "Inbox",
-                badge: "8 Live",
             },
             {
                 id: "matching",
@@ -85,7 +81,6 @@ export const ADMIN_NAVIGATION: NavSection[] = [
                 name: "Manpower Requirements",
                 path: "/admin/manpower",
                 icon: "Briefcase",
-                badge: "4 Pending",
             },
         ],
     },
@@ -120,7 +115,6 @@ export const ADMIN_NAVIGATION: NavSection[] = [
                 name: "Complaints & Support",
                 path: "/admin/complaints",
                 icon: "LifeBuoy",
-                badge: "3 Open",
             },
             {
                 id: "notifications",
