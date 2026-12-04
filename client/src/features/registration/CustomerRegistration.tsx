@@ -149,7 +149,7 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                     Welcome to NEXORA.
                 </h2>
                 <p className="mt-4 text-base leading-7 text-[#576561]">
-                    Registration submitted successfully. Your account is awaiting administrator approval. You will receive an email notification once your profile has been approved for sign-in.
+                    Your NEXORA customer account is now active! Your login details and temporary password have been sent to your verified email address. You can sign in immediately (you will be prompted to set a new password on your first login).
                 </p>
                 <div className="mt-6 rounded-xl bg-[#F2EFE9] p-4 text-sm leading-6 text-[#576561]">
                     ✓ Your email is verified. Your mobile number remains

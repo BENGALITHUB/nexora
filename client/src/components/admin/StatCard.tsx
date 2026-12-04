@@ -90,7 +90,7 @@ export const StatCard: React.FC<StatCardProps> = ({
     const IconComponent = iconMap[icon] || CheckCircle2;
 
     return (
-        <div className="bg-white dark:bg-[#131B29] rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] p-5 shadow-xs flex flex-col justify-between hover:border-[#B89A56]/50 dark:hover:border-[#D4AF37]/50 hover:shadow-sm transition-all">
+        <div className="bg-white dark:bg-[#131B29] rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] p-5 md:p-6 shadow-xs flex flex-col justify-between hover:border-[#B89A56]/50 dark:hover:border-[#D4AF37]/50 hover:shadow-sm transition-all">
             <div className="flex items-center justify-between mb-3">
                 <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#8C877E] dark:text-[#94A3B8]">
                     {title}

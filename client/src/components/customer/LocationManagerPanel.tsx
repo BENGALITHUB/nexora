@@ -466,8 +466,8 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             }}
                             className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-bold border transition ${
                                 active
-                                    ? "bg-[#E06236] text-white border-[#E06236] shadow-xs"
-                                    : "bg-[#FAF9F5] dark:bg-[#0B111A] text-[#5F6D66] dark:text-[#94A3B8] border-[#E7E5DE] dark:border-[#1E293B] hover:border-[#E06236]/60"
+                                    ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] border-[#B89A56] shadow-xs"
+                                    : "bg-[#FAF8F4] dark:bg-[#0B111A] text-[#6B675E] dark:text-[#94A3B8] border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56]/60"
                             }`}
                         >
                             <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -489,15 +489,15 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
 
             {/* Tab 1: GPS */}
             {method === "gps" && (
-                <div className="p-4 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] space-y-3">
-                    <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                <div className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] space-y-3">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Detect your device coordinates to check instant service coverage in your area.
                     </p>
                     <button
                         type="button"
                         onClick={handleDetectGps}
                         disabled={busy}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#E06236] hover:bg-[#CA5329] disabled:opacity-50 text-white text-xs font-bold transition shadow-xs"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#B89A56] hover:bg-[#2E2C27] disabled:opacity-50 text-white text-xs font-bold transition shadow-xs"
                     >
                         <Crosshair className="w-4 h-4" />
                         {busy ? "Detecting GPS…" : "Use Current GPS Location"}
@@ -515,12 +515,12 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search city, area, or PIN (e.g. Dinhata or 736101)…"
-                            className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
                         <button
                             type="submit"
                             disabled={busy}
-                            className="px-4 py-2.5 rounded-xl bg-[#113122] hover:bg-[#194530] dark:bg-[#1C273A] dark:hover:bg-[#243044] disabled:opacity-50 text-white text-xs font-semibold transition"
+                            className="px-4 py-2.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#1C273A] dark:hover:bg-[#243044] disabled:opacity-50 text-white text-xs font-semibold transition"
                         >
                             {busy ? "Searching…" : "Search"}
                         </button>
@@ -544,17 +544,17 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                     key={reg.id}
                                     type="button"
                                     onClick={() => void handleSelectSearchRegion(reg)}
-                                    className="w-full flex items-center justify-between p-3 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] hover:border-[#E06236] text-left transition"
+                                    className="w-full flex items-center justify-between p-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56] text-left transition"
                                 >
                                     <div>
-                                        <p className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                        <p className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {reg.name}, {reg.state}
                                         </p>
-                                        <p className="text-[11px] text-[#7A857F]">
+                                        <p className="text-[11px] text-[#8C877E]">
                                             PINs: {reg.pincodes.join(", ")} • {reg.serviceRadiusKm} km radius
                                         </p>
                                     </div>
-                                    <span className="text-[11px] font-bold text-[#E06236]">
+                                    <span className="text-[11px] font-bold text-[#9E7F46]">
                                         Select
                                     </span>
                                 </button>
@@ -576,12 +576,12 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={pinInput}
                             onChange={(e) => setPinInput(e.target.value)}
                             placeholder="Enter 6-digit PIN code (e.g. 736101)"
-                            className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
                         <button
                             type="submit"
                             disabled={busy}
-                            className="px-4 py-2.5 rounded-xl bg-[#E06236] hover:bg-[#CA5329] disabled:opacity-50 text-white text-xs font-bold transition"
+                            className="px-4 py-2.5 rounded-xl bg-[#B89A56] hover:bg-[#2E2C27] disabled:opacity-50 text-white text-xs font-bold transition"
                         >
                             {busy ? "Checking…" : "Check PIN"}
                         </button>
@@ -620,7 +620,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                     {mapsState === "ready" ? (
                         <div
                             ref={mapContainerRef}
-                            className={`${compact ? "h-44" : "h-56"} w-full rounded-xl border border-[#E7E5DE] dark:border-[#1E293B]`}
+                            className={`${compact ? "h-44" : "h-56"} w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B]`}
                         />
                     ) : (
                         /* Interactive coordinate pin surface backed by real service region coordinates */
@@ -633,7 +633,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                 onClick={handleFallbackCanvasClick}
                                 className={`relative ${
                                     compact ? "h-40" : "h-52"
-                                } w-full rounded-xl bg-gradient-to-br from-[#FAF9F5] via-white to-[#EDF3EF] dark:from-[#0B1D14] dark:via-[#11291E] dark:to-[#183D2B] border border-[#E7E5DE] dark:border-[#1E293B] overflow-hidden cursor-crosshair select-none`}
+                                } w-full rounded-xl bg-gradient-to-br from-[#FAF9F5] via-white to-[#EDF3EF] dark:from-[#0B1D14] dark:via-[#11291E] dark:to-[#183D2B] border border-[#EAE6DC] dark:border-[#1E293B] overflow-hidden cursor-crosshair select-none`}
                             >
                                 <div
                                     className="absolute inset-0 opacity-20 pointer-events-none"
@@ -667,7 +667,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                                     left: `${pos.xPct}%`,
                                                     top: `${pos.yPct}%`,
                                                 }}
-                                                className="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-[#131B29]/95 border border-[#E06236] text-[10px] font-bold text-[#14231C] dark:text-[#F8FAFC] shadow hover:bg-[#E06236] hover:text-white transition"
+                                                className="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-[#131B29]/95 border border-[#B89A56] text-[10px] font-bold text-[#1C1B18] dark:text-[#F8FAFC] shadow hover:bg-[#B89A56] hover:text-white transition"
                                             >
                                                 {reg.name}
                                             </button>
@@ -683,10 +683,10 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                     }}
                                     className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center"
                                 >
-                                    <MapPin className="w-6 h-6 text-[#E06236] drop-shadow" />
+                                    <MapPin className="w-6 h-6 text-[#9E7F46] drop-shadow" />
                                 </div>
 
-                                <span className="absolute bottom-2 left-2.5 text-[10px] font-semibold text-[#5F6D66] dark:text-[#94A3B8] bg-white/85 dark:bg-[#0B111A]/85 px-2 py-0.5 rounded">
+                                <span className="absolute bottom-2 left-2.5 text-[10px] font-semibold text-[#6B675E] dark:text-[#94A3B8] bg-white/85 dark:bg-[#0B111A]/85 px-2 py-0.5 rounded">
                                     Click anywhere or pick a hub pin ({pinLat.toFixed(4)}, {pinLng.toFixed(4)})
                                 </span>
                             </div>
@@ -698,7 +698,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                 <div>
                                     <label
                                         htmlFor="map-pin-lat"
-                                        className="block text-[10px] font-bold uppercase text-[#7A857F] mb-1"
+                                        className="block text-[10px] font-bold uppercase text-[#8C877E] mb-1"
                                     >
                                         Latitude
                                     </label>
@@ -707,13 +707,13 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                         type="text"
                                         value={latText}
                                         onChange={(e) => setLatText(e.target.value)}
-                                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC]"
+                                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                                     />
                                 </div>
                                 <div>
                                     <label
                                         htmlFor="map-pin-lng"
-                                        className="block text-[10px] font-bold uppercase text-[#7A857F] mb-1"
+                                        className="block text-[10px] font-bold uppercase text-[#8C877E] mb-1"
                                     >
                                         Longitude
                                     </label>
@@ -722,13 +722,13 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                         type="text"
                                         value={lngText}
                                         onChange={(e) => setLngText(e.target.value)}
-                                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC]"
+                                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                                     />
                                 </div>
                                 <button
                                     type="submit"
                                     disabled={busy}
-                                    className="px-3 py-1.5 rounded-lg bg-[#113122] hover:bg-[#194530] dark:bg-[#1C273A] dark:hover:bg-[#243044] disabled:opacity-50 text-white text-xs font-semibold h-8 transition"
+                                    className="px-3 py-1.5 rounded-lg bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#1C273A] dark:hover:bg-[#243044] disabled:opacity-50 text-white text-xs font-semibold h-8 transition"
                                 >
                                     Drop Pin
                                 </button>
@@ -749,7 +749,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={manualAddressLine}
                             onChange={(e) => setManualAddressLine(e.target.value)}
                             placeholder="House / Street / Landmark"
-                            className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC]"
+                            className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                         />
                         <input
                             type="text"
@@ -757,7 +757,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={manualArea}
                             onChange={(e) => setManualArea(e.target.value)}
                             placeholder="Area / Neighborhood"
-                            className="px-3 py-2 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC]"
+                            className="px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                         />
                         <input
                             type="text"
@@ -766,7 +766,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={manualCity}
                             onChange={(e) => setManualCity(e.target.value)}
                             placeholder="Town / City"
-                            className="px-3 py-2 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC]"
+                            className="px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                         />
                         <input
                             type="text"
@@ -774,7 +774,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={manualState}
                             onChange={(e) => setManualState(e.target.value)}
                             placeholder="State"
-                            className="px-3 py-2 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC]"
+                            className="px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                         />
                         <input
                             type="text"
@@ -784,13 +784,13 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={manualPin}
                             onChange={(e) => setManualPin(e.target.value)}
                             placeholder="6-digit PIN Code"
-                            className="px-3 py-2 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC]"
+                            className="px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                         />
                     </div>
                     <button
                         type="submit"
                         disabled={busy}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E06236] hover:bg-[#CA5329] disabled:opacity-50 text-white text-xs font-bold transition"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#B89A56] hover:bg-[#2E2C27] disabled:opacity-50 text-white text-xs font-bold transition"
                     >
                         {busy ? "Checking Address…" : "Verify Manual Address"}
                     </button>
@@ -821,7 +821,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             <button
                                 type="button"
                                 onClick={() => onApplyLocation(resolved)}
-                                className="px-4 py-2 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition shadow-xs"
+                                className="px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs font-bold transition shadow-xs"
                             >
                                 Apply This Location
                             </button>

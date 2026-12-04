@@ -86,7 +86,7 @@ export const ProviderProfileDetailPage: React.FC = () => {
 
     if (loading) {
         return (
-            <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#7A857F]">
+            <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-bold text-[#8C877E]">
                 Loading verified provider profile…
             </div>
         );
@@ -97,7 +97,7 @@ export const ProviderProfileDetailPage: React.FC = () => {
             <div className="space-y-4">
                 <Link
                     to="/customer/professionals"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E06236] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9E7F46] hover:underline"
                 >
                     <ArrowLeft className="w-4 h-4" /> Back to Professionals
                 </Link>
@@ -131,42 +131,42 @@ export const ProviderProfileDetailPage: React.FC = () => {
         <div className="space-y-6">
             <Link
                 to="/customer/professionals"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E06236] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9E7F46] hover:underline"
             >
                 <ArrowLeft className="w-4 h-4" /> Back to Verified Professionals
             </Link>
 
             {/* Hero Profile Card */}
-            <div className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-5">
+            <div className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-5">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
                     <div className="flex items-start gap-4">
                         {provider.profilePhoto ? (
                             <img
                                 src={provider.profilePhoto}
                                 alt={provider.fullName}
-                                className="w-20 h-20 rounded-2xl object-cover border-2 border-[#E06236] bg-[#113122] shrink-0"
+                                className="w-20 h-20 rounded-2xl object-cover border-2 border-[#B89A56] bg-[#1C1B18] shrink-0"
                             />
                         ) : (
-                            <div className="w-20 h-20 rounded-2xl border-2 border-[#24523C] bg-[#113122] text-white flex items-center justify-center text-xl font-extrabold shrink-0">
+                            <div className="w-20 h-20 rounded-2xl border-2 border-[#EAE6DC] bg-[#1C1B18] text-white flex items-center justify-center text-xl font-extrabold shrink-0">
                                 {getInitials(provider.fullName)}
                             </div>
                         )}
 
                         <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="text-xl sm:text-2xl font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
+                                <h1 className="text-xl sm:text-2xl font-extrabold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     {provider.fullName}
                                 </h1>
                                 {provider.kycVerified && (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#D6582D] dark:text-[#E2B94B] text-[11px] font-bold">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B] text-[11px] font-bold">
                                         <ShieldCheck className="w-3.5 h-3.5" /> KYC Verified
                                     </span>
                                 )}
                                 <span
                                     className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                                         provider.isAvailable
-                                            ? "bg-[#EDF3EF] dark:bg-[#1B2434] text-[#183E2C] dark:text-[#E2B94B]"
-                                            : "bg-[#F4F3EF] dark:bg-[#0B111A] text-[#7A857F]"
+                                            ? "bg-[#F2EFE9] dark:bg-[#1B2434] text-[#1C1B18] dark:text-[#E2B94B]"
+                                            : "bg-[#F2EFE9] dark:bg-[#0B111A] text-[#8C877E]"
                                     }`}
                                 >
                                     {provider.isAvailable ? (
@@ -181,16 +181,16 @@ export const ProviderProfileDetailPage: React.FC = () => {
                                 </span>
                             </div>
 
-                            <p className="text-sm font-bold text-[#D6582D] dark:text-[#E2B94B]">
+                            <p className="text-sm font-bold text-[#9E7F46] dark:text-[#E2B94B]">
                                 {provider.mainCategory}
                                 {provider.additionalCategories.length > 0
                                     ? ` • Also: ${provider.additionalCategories.join(", ")}`
                                     : ""}
                             </p>
 
-                            <div className="flex flex-wrap items-center gap-4 text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                            <div className="flex flex-wrap items-center gap-4 text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                 <span className="flex items-center gap-1">
-                                    <MapPin className="w-3.5 h-3.5 text-[#E06236]" />
+                                    <MapPin className="w-3.5 h-3.5 text-[#9E7F46]" />
                                     {provider.serviceArea ||
                                         [provider.location?.city, provider.location?.district]
                                             .filter(Boolean)
@@ -206,7 +206,7 @@ export const ProviderProfileDetailPage: React.FC = () => {
                                 </span>
                                 {(provider.workingStart || provider.workingEnd) && (
                                     <span className="flex items-center gap-1">
-                                        <Clock className="w-3.5 h-3.5 text-[#E06236]" />
+                                        <Clock className="w-3.5 h-3.5 text-[#9E7F46]" />
                                         {provider.workingStart || "08:00"} –{" "}
                                         {provider.workingEnd || "20:00"}
                                     </span>
@@ -217,10 +217,10 @@ export const ProviderProfileDetailPage: React.FC = () => {
 
                     <div className="flex flex-col sm:items-end gap-2 shrink-0">
                         <div className="text-left sm:text-right">
-                            <span className="block text-[10px] font-bold uppercase text-[#7A857F]">
+                            <span className="block text-[10px] font-bold uppercase text-[#8C877E]">
                                 Estimated Base Charge
                             </span>
-                            <span className="text-xl font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
+                            <span className="text-xl font-extrabold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 {provider.expectedCharges > 0
                                     ? `₹${provider.expectedCharges}`
                                     : "Quote on Inspection"}
@@ -228,7 +228,7 @@ export const ProviderProfileDetailPage: React.FC = () => {
                         </div>
                         <Link
                             to={requestHref}
-                            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition shadow-xs"
+                            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs font-bold transition shadow-xs"
                         >
                             Request Service
                         </Link>
@@ -236,7 +236,7 @@ export const ProviderProfileDetailPage: React.FC = () => {
                 </div>
 
                 {provider.bio && (
-                    <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8] leading-relaxed pt-3 border-t border-[#E7E5DE] dark:border-[#1E293B]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] leading-relaxed pt-3 border-t border-[#EAE6DC] dark:border-[#1E293B]">
                         {provider.bio}
                     </p>
                 )}
@@ -244,27 +244,27 @@ export const ProviderProfileDetailPage: React.FC = () => {
 
             {/* Summary Metrics Grid */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="p-4 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
-                    <span className="text-[10px] font-bold uppercase text-[#7A857F] block">
+                <div className="p-4 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
+                    <span className="text-[10px] font-bold uppercase text-[#8C877E] block">
                         Experience
                     </span>
-                    <div className="text-xl font-extrabold text-[#14231C] dark:text-[#F8FAFC] mt-1 flex items-center gap-1.5">
-                        <Briefcase className="w-4 h-4 text-[#E06236]" />
+                    <div className="text-xl font-extrabold text-[#1C1B18] dark:text-[#F8FAFC] mt-1 flex items-center gap-1.5">
+                        <Briefcase className="w-4 h-4 text-[#9E7F46]" />
                         {provider.yearsExperience} yrs
                     </div>
                 </div>
 
-                <div className="p-4 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
-                    <span className="text-[10px] font-bold uppercase text-[#7A857F] block">
+                <div className="p-4 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
+                    <span className="text-[10px] font-bold uppercase text-[#8C877E] block">
                         Completed Jobs
                     </span>
-                    <div className="text-xl font-extrabold text-[#14231C] dark:text-[#F8FAFC] mt-1">
+                    <div className="text-xl font-extrabold text-[#1C1B18] dark:text-[#F8FAFC] mt-1">
                         {provider.completedJobsCount}
                     </div>
                 </div>
 
-                <div className="p-4 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
-                    <span className="text-[10px] font-bold uppercase text-[#7A857F] block">
+                <div className="p-4 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
+                    <span className="text-[10px] font-bold uppercase text-[#8C877E] block">
                         Average Rating
                     </span>
                     <div className="text-xl font-extrabold text-amber-500 mt-1 flex items-center gap-1">
@@ -273,11 +273,11 @@ export const ProviderProfileDetailPage: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="p-4 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
-                    <span className="text-[10px] font-bold uppercase text-[#7A857F] block">
+                <div className="p-4 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
+                    <span className="text-[10px] font-bold uppercase text-[#8C877E] block">
                         Verified Reviews
                     </span>
-                    <div className="text-xl font-extrabold text-[#E06236] mt-1">
+                    <div className="text-xl font-extrabold text-[#9E7F46] mt-1">
                         {provider.reviewCount ?? provider.reviews.length}
                     </div>
                 </div>
@@ -285,12 +285,12 @@ export const ProviderProfileDetailPage: React.FC = () => {
 
             {/* Skills & Service Area */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-3">
-                    <h2 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                <div className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-3">
+                    <h2 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         Skills &amp; Specializations
                     </h2>
                     {provider.skills.length === 0 ? (
-                        <p className="text-xs text-[#7A857F]">
+                        <p className="text-xs text-[#8C877E]">
                             No individual skills listed yet. Core trade: {provider.mainCategory}.
                         </p>
                     ) : (
@@ -298,7 +298,7 @@ export const ProviderProfileDetailPage: React.FC = () => {
                             {provider.skills.map((skill) => (
                                 <span
                                     key={skill}
-                                    className="px-3 py-1 rounded-lg bg-[#FDF1EC] dark:bg-[#D4AF37]/15 border border-[#F8E2D7] dark:border-[#D4AF37]/30 text-xs font-bold text-[#D6582D] dark:text-[#E2B94B]"
+                                    className="px-3 py-1 rounded-lg bg-[#FAF1DA] dark:bg-[#D4AF37]/15 border border-[#EDE0C2] dark:border-[#D4AF37]/30 text-xs font-bold text-[#9E7F46] dark:text-[#E2B94B]"
                                 >
                                     {skill}
                                 </span>
@@ -307,15 +307,15 @@ export const ProviderProfileDetailPage: React.FC = () => {
                     )}
                 </div>
 
-                <div className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-2.5 text-xs">
-                    <h2 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                <div className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-2.5 text-xs">
+                    <h2 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         Service Coverage &amp; Location
                     </h2>
-                    <p className="text-[#5F6D66] dark:text-[#94A3B8]">
+                    <p className="text-[#6B675E] dark:text-[#94A3B8]">
                         <strong>Coverage Zone:</strong>{" "}
                         {provider.serviceArea || "Not specified"}
                     </p>
-                    <p className="text-[#5F6D66] dark:text-[#94A3B8]">
+                    <p className="text-[#6B675E] dark:text-[#94A3B8]">
                         <strong>City / District:</strong>{" "}
                         {[
                             provider.location?.city,
@@ -327,7 +327,7 @@ export const ProviderProfileDetailPage: React.FC = () => {
                         {provider.location?.pinCode ? ` - ${provider.location.pinCode}` : ""}
                     </p>
                     {provider.joinedAt && (
-                        <p className="text-[#7A857F]">
+                        <p className="text-[#8C877E]">
                             <strong>On NEXORA since:</strong>{" "}
                             {formatDisplayDate(provider.joinedAt)}
                         </p>
@@ -336,18 +336,18 @@ export const ProviderProfileDetailPage: React.FC = () => {
             </div>
 
             {/* Customer Reviews */}
-            <div className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4">
+            <div className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                        <MessageSquare className="w-4 h-4 text-[#E06236]" />
-                        <h2 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                        <MessageSquare className="w-4 h-4 text-[#9E7F46]" />
+                        <h2 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                             Customer Reviews ({provider.reviews.length})
                         </h2>
                     </div>
                 </div>
 
                 {provider.reviews.length === 0 ? (
-                    <div className="py-8 text-center border-2 border-dashed border-[#E7E5DE] dark:border-[#1E293B] rounded-2xl text-xs text-[#7A857F]">
+                    <div className="py-8 text-center border-2 border-dashed border-[#EAE6DC] dark:border-[#1E293B] rounded-2xl text-xs text-[#8C877E]">
                         No verified customer reviews submitted yet.
                     </div>
                 ) : (
@@ -355,14 +355,14 @@ export const ProviderProfileDetailPage: React.FC = () => {
                         {provider.reviews.map((rev) => (
                             <div
                                 key={rev.id}
-                                className="p-4 rounded-2xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] space-y-2"
+                                className="p-4 rounded-2xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] space-y-2"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div>
-                                        <span className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                        <span className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {rev.customerName}
                                         </span>
-                                        <span className="text-[11px] text-[#7A857F] ml-2">
+                                        <span className="text-[11px] text-[#8C877E] ml-2">
                                             {rev.serviceName}
                                         </span>
                                     </div>
@@ -372,18 +372,18 @@ export const ProviderProfileDetailPage: React.FC = () => {
                                             {rev.rating.toFixed(1)}
                                         </span>
                                         {rev.date && (
-                                            <span className="text-[11px] text-[#7A857F]">
+                                            <span className="text-[11px] text-[#8C877E]">
                                                 {formatDisplayDate(rev.date)}
                                             </span>
                                         )}
                                     </div>
                                 </div>
-                                <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                                <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                     {rev.comment}
                                 </p>
                                 {rev.providerReply && (
-                                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-[11px] text-[#7A857F]">
-                                        <strong className="text-[#E06236]">Provider Reply:</strong>{" "}
+                                    <div className="p-2.5 rounded-xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-[11px] text-[#8C877E]">
+                                        <strong className="text-[#9E7F46]">Provider Reply:</strong>{" "}
                                         {rev.providerReply}
                                     </div>
                                 )}

@@ -426,6 +426,9 @@ export async function sendAccountActivation(
             fullName: updatedUser.fullName,
             role: updatedUser.role as "customer" | "provider",
             kycVerified: updatedUser.role === "provider",
+            autoActivated:
+                updatedUser.role === "customer" &&
+                updatedUser.activationSource === "automatic",
             loginEmail: updatedUser.email,
             temporaryPassword: tempPassword,
         });

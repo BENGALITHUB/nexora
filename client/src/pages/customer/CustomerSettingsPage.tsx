@@ -106,22 +106,22 @@ export const CustomerSettingsPage: React.FC = () => {
         <div className="space-y-6">
             <PortalHeaderBanner>
                 <div>
-                    <h1 className="text-2xl font-extrabold text-[#14231C] dark:text-[#F8FAFC] tracking-tight">
+                    <h1 className="text-2xl font-extrabold text-[#1C1B18] dark:text-[#F8FAFC] tracking-tight">
                         Account & App Settings
                     </h1>
-                    <p className="text-xs sm:text-sm text-[#64706A] dark:text-[#94A3B8] mt-0.5">
+                    <p className="text-xs sm:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Customize your display theme, notification alerts, language preferences, and security.
                     </p>
                 </div>
             </PortalHeaderBanner>
 
             {/* Appearance Theme Selector */}
-            <div className="bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4">
+            <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4">
                 <div>
-                    <h2 className="text-base font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
+                    <h2 className="text-base font-extrabold text-[#1C1B18] dark:text-[#F8FAFC]">
                         Visual Theme & Appearance
                     </h2>
-                    <p className="text-xs text-[#64706A] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Choose your preferred viewing mode for the NEXORA Customer Dashboard.
                     </p>
                 </div>
@@ -135,21 +135,21 @@ export const CustomerSettingsPage: React.FC = () => {
                         }}
                         className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition ${
                             theme === "light"
-                                ? "bg-[#FDF1EC]/70 border-[#E06236] ring-2 ring-[#E06236]/20"
-                                : "bg-[#FAF9F5] dark:bg-[#0B111A] border-[#E7E5DE] dark:border-[#1E293B] hover:border-[#E06236]/50"
+                                ? "bg-[#FAF1DA]/70 border-[#B89A56] ring-2 ring-[#E06236]/20"
+                                : "bg-[#FAF8F4] dark:bg-[#0B111A] border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56]/50"
                         }`}
                     >
-                        <div className="p-2.5 rounded-xl bg-[#FDF1EC] text-[#E06236]">
+                        <div className="p-2.5 rounded-xl bg-[#FAF1DA] text-[#9E7F46]">
                             <Sun className="w-5 h-5" />
                         </div>
                         <div className="flex-1">
                             <div className="flex items-center justify-between">
-                                <span className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                <span className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     Light Theme
                                 </span>
-                                {theme === "light" && <Check className="w-4 h-4 text-[#E06236]" />}
+                                {theme === "light" && <Check className="w-4 h-4 text-[#9E7F46]" />}
                             </div>
-                            <p className="text-xs text-[#7A857F] mt-1">
+                            <p className="text-xs text-[#8C877E] mt-1">
                                 Warm Ivory background (#FAF9F5) with deep forest green & terracotta accents.
                             </p>
                         </div>
@@ -163,21 +163,21 @@ export const CustomerSettingsPage: React.FC = () => {
                         }}
                         className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition ${
                             theme === "dark"
-                                ? "bg-[#19402D]/60 border-[#E06236] ring-2 ring-[#E06236]/20"
-                                : "bg-[#FAF9F5] dark:bg-[#0B111A] border-[#E7E5DE] dark:border-[#1E293B] hover:border-[#E06236]/50"
+                                ? "bg-[#19402D]/60 border-[#B89A56] ring-2 ring-[#E06236]/20"
+                                : "bg-[#FAF8F4] dark:bg-[#0B111A] border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56]/50"
                         }`}
                     >
-                        <div className="p-2.5 rounded-xl bg-[#113122] text-[#84B89B]">
+                        <div className="p-2.5 rounded-xl bg-[#1C1B18] text-[#84B89B]">
                             <Moon className="w-5 h-5" />
                         </div>
                         <div className="flex-1">
                             <div className="flex items-center justify-between">
-                                <span className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                <span className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     Dark Theme
                                 </span>
-                                {theme === "dark" && <Check className="w-4 h-4 text-[#E06236]" />}
+                                {theme === "dark" && <Check className="w-4 h-4 text-[#9E7F46]" />}
                             </div>
-                            <p className="text-xs text-[#7A857F] mt-1">
+                            <p className="text-xs text-[#8C877E] mt-1">
                                 Deep Pine (#0B1D14) & Forest Green surfaces with muted sage tones for night use.
                             </p>
                         </div>
@@ -186,16 +186,16 @@ export const CustomerSettingsPage: React.FC = () => {
             </div>
 
             {/* Notification Preferences */}
-            <div className="bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4">
+            <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4">
                 <div className="flex items-center gap-2.5 pb-2">
-                    <div className="p-2 rounded-xl bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#E06236]">
+                    <div className="p-2 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46]">
                         <Bell className="w-5 h-5" />
                     </div>
                     <div>
-                        <h2 className="text-base font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
+                        <h2 className="text-base font-extrabold text-[#1C1B18] dark:text-[#F8FAFC]">
                             Notification Preferences
                         </h2>
-                        <p className="text-xs text-[#64706A] dark:text-[#94A3B8]">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             Control how you receive status alerts and booking confirmations.
                         </p>
                     </div>
@@ -204,10 +204,10 @@ export const CustomerSettingsPage: React.FC = () => {
                 <div className="space-y-4 divide-y divide-[#E7E5DE] dark:divide-[#1E293B]">
                     <div className="flex items-center justify-between pt-3">
                         <div>
-                            <div className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                            <div className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 SMS Booking & Arrival Alerts
                             </div>
-                            <div className="text-[11px] text-[#7A857F]">
+                            <div className="text-[11px] text-[#8C877E]">
                                 Receive updates to {profile.mobile || profile.email} when a technician is on the way.
                             </div>
                         </div>
@@ -226,16 +226,16 @@ export const CustomerSettingsPage: React.FC = () => {
                                 }}
                                 className="sr-only peer"
                             />
-                            <div className="w-11 h-6 bg-[#E5E3DC] peer-focus:outline-none rounded-full peer dark:bg-[#1F4231] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#E06236]"></div>
+                            <div className="w-11 h-6 bg-[#E5E3DC] peer-focus:outline-none rounded-full peer dark:bg-[#1F4231] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B89A56]"></div>
                         </label>
                     </div>
 
                     <div className="flex items-center justify-between pt-3">
                         <div>
-                            <div className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                            <div className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Start OTP Security Notifications
                             </div>
-                            <div className="text-[11px] text-[#7A857F]">
+                            <div className="text-[11px] text-[#8C877E]">
                                 Highlight alerts when provider requests your service start OTP code.
                             </div>
                         </div>
@@ -254,16 +254,16 @@ export const CustomerSettingsPage: React.FC = () => {
                                 }}
                                 className="sr-only peer"
                             />
-                            <div className="w-11 h-6 bg-[#E5E3DC] peer-focus:outline-none rounded-full peer dark:bg-[#1F4231] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#E06236]"></div>
+                            <div className="w-11 h-6 bg-[#E5E3DC] peer-focus:outline-none rounded-full peer dark:bg-[#1F4231] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B89A56]"></div>
                         </label>
                     </div>
 
                     <div className="flex items-center justify-between pt-3">
                         <div>
-                            <div className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                            <div className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Promotional Offers & Seasonal Deals
                             </div>
-                            <div className="text-[11px] text-[#7A857F]">
+                            <div className="text-[11px] text-[#8C877E]">
                                 Receive periodic discounts for AC servicing, home painting, and seasonal cleanups.
                             </div>
                         </div>
@@ -282,23 +282,23 @@ export const CustomerSettingsPage: React.FC = () => {
                                 }}
                                 className="sr-only peer"
                             />
-                            <div className="w-11 h-6 bg-[#E5E3DC] peer-focus:outline-none rounded-full peer dark:bg-[#1F4231] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#E06236]"></div>
+                            <div className="w-11 h-6 bg-[#E5E3DC] peer-focus:outline-none rounded-full peer dark:bg-[#1F4231] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B89A56]"></div>
                         </label>
                     </div>
                 </div>
             </div>
 
             {/* Language & Regional Defaults */}
-            <div className="bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4">
+            <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4">
                 <div className="flex items-center gap-2.5 pb-2">
-                    <div className="p-2 rounded-xl bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#E06236]">
+                    <div className="p-2 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46]">
                         <Globe className="w-5 h-5" />
                     </div>
                     <div>
-                        <h2 className="text-base font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
+                        <h2 className="text-base font-extrabold text-[#1C1B18] dark:text-[#F8FAFC]">
                             Language & Regional Hub
                         </h2>
-                        <p className="text-xs text-[#64706A] dark:text-[#94A3B8]">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             Choose your preferred interface language and active service region.
                         </p>
                     </div>
@@ -306,7 +306,7 @@ export const CustomerSettingsPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
                     <div>
-                        <label className="block text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] uppercase tracking-wider mb-2">
+                        <label className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-2">
                             Interface Language
                         </label>
                         <div className="grid grid-cols-2 gap-3">
@@ -322,8 +322,8 @@ export const CustomerSettingsPage: React.FC = () => {
                                 }}
                                 className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
                                     language === "en"
-                                        ? "bg-[#E06236] text-white border-[#E06236]"
-                                        : "bg-[#FAF9F5] dark:bg-[#0B111A] text-[#5F6D66] dark:text-[#94A3B8] border-[#E7E5DE] dark:border-[#1E293B]"
+                                        ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] border-[#B89A56]"
+                                        : "bg-[#FAF8F4] dark:bg-[#0B111A] text-[#6B675E] dark:text-[#94A3B8] border-[#EAE6DC] dark:border-[#1E293B]"
                                 }`}
                             >
                                 English (EN)
@@ -340,8 +340,8 @@ export const CustomerSettingsPage: React.FC = () => {
                                 }}
                                 className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
                                     language === "bn"
-                                        ? "bg-[#E06236] text-white border-[#E06236]"
-                                        : "bg-[#FAF9F5] dark:bg-[#0B111A] text-[#5F6D66] dark:text-[#94A3B8] border-[#E7E5DE] dark:border-[#1E293B]"
+                                        ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] border-[#B89A56]"
+                                        : "bg-[#FAF8F4] dark:bg-[#0B111A] text-[#6B675E] dark:text-[#94A3B8] border-[#EAE6DC] dark:border-[#1E293B]"
                                 }`}
                             >
                                 বাংলা (Bengali)
@@ -350,11 +350,11 @@ export const CustomerSettingsPage: React.FC = () => {
                     </div>
 
                     <div>
-                        <label className="block text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] uppercase tracking-wider mb-2">
+                        <label className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-2">
                             Primary Service Region
                         </label>
                         <div className="relative">
-                            <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#E06236]" />
+                            <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9E7F46]" />
                             <select
                                 value={activeLocation}
                                 disabled={savingPref}
@@ -366,7 +366,7 @@ export const CustomerSettingsPage: React.FC = () => {
                                         `Primary service region updated to ${next}`
                                     );
                                 }}
-                                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                             >
                                 {locations.length === 0 ? (
                                     <option value={activeLocation || ""}>
@@ -386,26 +386,26 @@ export const CustomerSettingsPage: React.FC = () => {
             </div>
 
             {/* Verified Account Summary */}
-            <div className="bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4">
+            <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4">
                 <div className="flex items-center gap-2.5 pb-2">
-                    <div className="p-2 rounded-xl bg-[#EDF3EF] dark:bg-[#1B2434] text-[#183E2C] dark:text-[#E2B94B]">
+                    <div className="p-2 rounded-xl bg-[#F2EFE9] dark:bg-[#1B2434] text-[#1C1B18] dark:text-[#E2B94B]">
                         <Lock className="w-5 h-5" />
                     </div>
                     <div>
-                        <h2 className="text-base font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
+                        <h2 className="text-base font-extrabold text-[#1C1B18] dark:text-[#F8FAFC]">
                             Security & Verified Identity
                         </h2>
-                        <p className="text-xs text-[#64706A] dark:text-[#94A3B8]">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             Verified contact details linked to your account.
                         </p>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-2xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] flex items-center gap-3">
-                        <Smartphone className="w-5 h-5 text-[#E06236]" />
+                    <div className="p-4 rounded-2xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] flex items-center gap-3">
+                        <Smartphone className="w-5 h-5 text-[#9E7F46]" />
                         <div>
-                            <div className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                            <div className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Mobile Number
                             </div>
                             <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold">
@@ -414,13 +414,13 @@ export const CustomerSettingsPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] flex items-center gap-3">
-                        <ShieldCheck className="w-5 h-5 text-[#183E2C] dark:text-[#E2B94B]" />
+                    <div className="p-4 rounded-2xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] flex items-center gap-3">
+                        <ShieldCheck className="w-5 h-5 text-[#1C1B18] dark:text-[#E2B94B]" />
                         <div>
-                            <div className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                            <div className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Email & Password Login
                             </div>
-                            <div className="text-[11px] text-[#7A857F]">
+                            <div className="text-[11px] text-[#8C877E]">
                                 {profile.email}
                             </div>
                         </div>
@@ -436,7 +436,7 @@ export const CustomerSettingsPage: React.FC = () => {
                     <h2 className="text-base font-extrabold text-rose-600 dark:text-rose-400">
                         Data Sync & Session
                     </h2>
-                    <p className="text-xs text-[#64706A] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Refresh live account data or securely terminate your current customer session.
                     </p>
                 </div>
@@ -445,9 +445,9 @@ export const CustomerSettingsPage: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => void handleRefreshData()}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-[#14231C] dark:text-[#F8FAFC] hover:border-[#E06236] transition"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] hover:border-[#B89A56] transition"
                     >
-                        <RefreshCw className="w-4 h-4 text-[#E06236]" />
+                        <RefreshCw className="w-4 h-4 text-[#9E7F46]" />
                         Refresh Account Data
                     </button>
 

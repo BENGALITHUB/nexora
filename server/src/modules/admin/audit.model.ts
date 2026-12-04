@@ -20,6 +20,7 @@ export const auditLogSchema = new Schema(
                 "REISSUE_CREDENTIALS",
                 "SUSPEND_USER",
                 "UNSUSPEND_USER",
+                "MIGRATE_PENDING_CUSTOMERS",
             ],
             required: true,
             index: true,
@@ -27,7 +28,7 @@ export const auditLogSchema = new Schema(
         targetUserId: {
             type: Schema.Types.ObjectId,
             ref: "User",
-            required: true,
+            required: false,
             index: true,
         },
         targetRole: {

@@ -116,25 +116,25 @@ export const MyBookingsPage: React.FC = () => {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5 w-full">
             {/* Header */}
             <PortalHeaderBanner>
                 <div>
-                    <h2 className="text-xl font-bold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
+                    <h2 className="text-xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         My Bookings & Field Operations
                     </h2>
-                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Manage full 10-stage lifecycle, verify start OTPs, and record job completions
                     </p>
                 </div>
 
-                <div className="text-xs font-semibold text-[#68736D] dark:text-[#94A3B8] tabular-nums">
-                    Total Bookings: <strong className="text-[#E06236] dark:text-[#E2B94B]">{bookings.length}</strong>
+                <div className="text-xs font-semibold text-[#6B675E] dark:text-[#94A3B8] tabular-nums">
+                    Total Bookings: <strong className="text-[#9E7F46] dark:text-[#E2B94B]">{bookings.length}</strong>
                 </div>
             </PortalHeaderBanner>
 
             {/* Filter Tabs */}
-            <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] overflow-x-auto w-fit max-w-full">
+            <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] overflow-x-auto w-fit max-w-full">
                 {TABS.map((tab) => (
                     <button
                         key={tab.key}
@@ -142,8 +142,8 @@ export const MyBookingsPage: React.FC = () => {
                         onClick={() => handleTabChange(tab.key)}
                         className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                             activeTab === tab.key
-                                ? "bg-[#E06236] text-white shadow-xs"
-                                : "text-[#5F6D66] dark:text-[#94A3B8] hover:text-[#14231C] dark:hover:text-[#F8FAFC]"
+                                ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] shadow-xs"
+                                : "text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC]"
                         }`}
                     >
                         {tab.label}
@@ -153,12 +153,12 @@ export const MyBookingsPage: React.FC = () => {
 
             {/* Bookings List */}
             {bookings.length === 0 ? (
-                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B]">
-                    <CalendarCheck className="w-10 h-10 mx-auto mb-3 text-[#E06236]" />
-                    <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B]">
+                    <CalendarCheck className="w-10 h-10 mx-auto mb-3 text-[#9E7F46]" />
+                    <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         No bookings found under "{activeTab.replace(/_/g, " ")}"
                     </h3>
-                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8] mt-1">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-1">
                         Accept incoming customer requests to schedule and dispatch active bookings.
                     </p>
                 </div>
@@ -172,32 +172,46 @@ export const MyBookingsPage: React.FC = () => {
                             "RATING_COMPLETED",
                         ].includes(booking.status);
 
+                        const isCancelled = booking.status === "CANCELLED";
+                        const cardAccent = isCancelled
+                            ? {
+                                  leftBorder: "border-l-[#F43F5E] dark:border-l-[#FB7185]",
+                                  pill: "bg-[#FEECEC] dark:bg-rose-500/15 text-[#E11D48] dark:text-rose-400 border border-[#FECDD3] dark:border-rose-500/30",
+                                  dot: "bg-[#E11D48] dark:bg-rose-400",
+                              }
+                            : isCompleted
+                              ? {
+                                    leftBorder: "border-l-[#10B981] dark:border-l-[#34D399]",
+                                    pill: "bg-[#E6F4EC] dark:bg-emerald-500/15 text-[#16A34A] dark:text-emerald-400 border border-[#CBEAD7] dark:border-emerald-500/30",
+                                    dot: "bg-[#16A34A] dark:bg-emerald-400",
+                                }
+                              : {
+                                    leftBorder: "border-l-[#D97706] dark:border-l-[#E2B94B]",
+                                    pill: "bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/30",
+                                    dot: "bg-[#D97706] dark:bg-[#E2B94B]",
+                                };
+
                         return (
                             <div
                                 key={booking.id}
-                                className="rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] p-5 shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4 hover:border-[#E06236]/60 transition-all"
+                                className={`rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] border-l-[3px] ${cardAccent.leftBorder} p-5 shadow-[0_2px_10px_-3px_rgba(28,27,24,0.06)] dark:shadow-[0_6px_20px_-6px_rgba(0,0,0,0.45)] space-y-4 hover:border-[#B89A56]/60 transition-all`}
                             >
                                 {/* Top Bar: Booking ID, Category, Date, Status */}
-                                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E7E5DE] dark:border-[#1E293B]">
+                                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EAE6DC] dark:border-[#1E293B]">
                                     <div className="flex items-center gap-2.5">
-                                        <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#113122] text-white tracking-tight">
+                                        <span className="font-mono text-xs font-bold px-3 py-1 rounded-lg bg-[#1C1B18] dark:bg-[#1C273A] text-white dark:text-[#E2B94B] tracking-tight">
                                             {booking.bookingId}
                                         </span>
-                                        <span className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                        <span className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {booking.serviceName}
                                         </span>
                                     </div>
 
                                     <div className="flex items-center gap-2">
                                         <span
-                                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                                                isCompleted
-                                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25"
-                                                    : booking.status === "SERVICE_STARTED"
-                                                    ? "bg-[#F59E0B] text-white font-bold"
-                                                    : "bg-[#E6F4EC] dark:bg-[#1B2434] text-[#177A4D] dark:text-[#E2B94B] border border-[#CBE7D6] dark:border-[#243044]"
-                                            }`}
+                                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] font-bold uppercase tracking-wider ${cardAccent.pill}`}
                                         >
+                                            <span className={`w-1.5 h-1.5 rounded-full ${cardAccent.dot}`} />
                                             {booking.status.replace(/_/g, " ")}
                                         </span>
                                     </div>
@@ -207,37 +221,37 @@ export const MyBookingsPage: React.FC = () => {
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                                     {/* Customer & Location */}
                                     <div className="space-y-1.5">
-                                        <p className="text-[#7A857F] dark:text-[#94A3B8] uppercase font-bold text-[10px] tracking-wider">Customer Details</p>
-                                        <p className="font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                        <p className="text-[#8C877E] dark:text-[#94A3B8] uppercase font-bold text-[10px] tracking-wider">Customer Details</p>
+                                        <p className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {booking.customerName}
                                         </p>
-                                        <div className="flex items-center gap-1.5 text-[#5F6D66] dark:text-[#94A3B8]">
-                                            <Phone className="w-3.5 h-3.5 text-[#E06236]" />
+                                        <div className="flex items-center gap-1.5 text-[#6B675E] dark:text-[#94A3B8]">
+                                            <Phone className="w-3.5 h-3.5 text-[#9E7F46]" />
                                             <span>{booking.customerPhone}</span>
                                         </div>
-                                        <div className="flex items-center gap-1.5 text-[#5F6D66] dark:text-[#94A3B8]">
-                                            <MapPin className="w-3.5 h-3.5 text-[#E06236] shrink-0" />
+                                        <div className="flex items-center gap-1.5 text-[#6B675E] dark:text-[#94A3B8]">
+                                            <MapPin className="w-3.5 h-3.5 text-[#9E7F46] shrink-0" />
                                             <span className="truncate">{booking.address}</span>
                                         </div>
                                     </div>
 
                                     {/* Schedule & Notes */}
                                     <div className="space-y-1.5">
-                                        <p className="text-[#7A857F] dark:text-[#94A3B8] uppercase font-bold text-[10px] tracking-wider">Schedule Window</p>
-                                        <div className="flex items-center gap-1.5 text-[#14231C] dark:text-[#F8FAFC] font-semibold">
-                                            <Clock className="w-3.5 h-3.5 text-[#E06236]" />
+                                        <p className="text-[#8C877E] dark:text-[#94A3B8] uppercase font-bold text-[10px] tracking-wider">Schedule Window</p>
+                                        <div className="flex items-center gap-1.5 text-[#1C1B18] dark:text-[#F8FAFC] font-semibold">
+                                            <Clock className="w-3.5 h-3.5 text-[#9E7F46]" />
                                             <span>
                                                 {booking.scheduledDate} at {booking.scheduledTime}
                                             </span>
                                         </div>
                                         {booking.notes && (
-                                            <p className="text-[11px] text-[#68736D] dark:text-[#94A3B8] italic line-clamp-2">
+                                            <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] italic line-clamp-2">
                                                 Note: {booking.notes}
                                             </p>
                                         )}
-                                        <div className="text-[11px] text-[#68736D] dark:text-[#94A3B8]">
+                                        <div className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                                             Start OTP Required:{" "}
-                                            <span className="font-mono font-bold text-[#E06236]">
+                                            <span className="font-mono font-bold text-[#9E7F46]">
                                                 {booking.serviceOtp}
                                             </span>{" "}
                                             (Ask Customer)
@@ -245,20 +259,20 @@ export const MyBookingsPage: React.FC = () => {
                                     </div>
 
                                     {/* Financial Breakdown */}
-                                    <div className="p-3.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] space-y-1 tabular-nums">
+                                    <div className="p-3.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] space-y-1 tabular-nums">
                                         <div className="flex justify-between">
-                                            <span className="text-[#68736D] dark:text-[#94A3B8]">Service Total:</span>
+                                            <span className="text-[#6B675E] dark:text-[#94A3B8]">Service Total:</span>
                                             <span className="font-bold">₹{booking.amount}</span>
                                         </div>
                                         <div className="flex justify-between text-rose-500">
                                             <span>NEXORA Fee (10%):</span>
                                             <span>- ₹{booking.commission}</span>
                                         </div>
-                                        <div className="flex justify-between pt-1 border-t border-[#E7E5DE] dark:border-[#1E293B] font-bold text-emerald-600 dark:text-emerald-400">
+                                        <div className="flex justify-between pt-1 border-t border-[#EAE6DC] dark:border-[#1E293B] font-bold text-emerald-600 dark:text-emerald-400">
                                             <span>Your Payout:</span>
                                             <span>₹{booking.providerNet}</span>
                                         </div>
-                                        <div className="text-[10px] text-[#68736D] dark:text-[#94A3B8] pt-0.5">
+                                        <div className="text-[10px] text-[#6B675E] dark:text-[#94A3B8] pt-0.5">
                                             Payment: <strong>{booking.paymentMethod}</strong> (
                                             {booking.paymentStatus})
                                         </div>
@@ -266,15 +280,15 @@ export const MyBookingsPage: React.FC = () => {
                                 </div>
 
                                 {/* Interactive Lifecycle Action Controls */}
-                                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E7E5DE] dark:border-[#1E293B]">
+                                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#EAE6DC] dark:border-[#1E293B]">
                                     <div className="flex flex-wrap items-center gap-2">
                                         {booking.status === "PROVIDER_ACCEPTED" && (
                                             <button
                                                 type="button"
                                                 onClick={() => handleProgress(booking, "PROVIDER_EN_ROUTE")}
-                                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#113122] hover:bg-[#194530] dark:bg-[#1C273A] dark:hover:bg-[#245E42] text-white text-xs font-semibold transition-all shadow-xs"
+                                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#1C273A] dark:hover:bg-[#245E42] text-white text-xs font-semibold transition-all shadow-xs"
                                             >
-                                                <Truck className="w-3.5 h-3.5 text-[#E06236]" />
+                                                <Truck className="w-3.5 h-3.5 text-[#9E7F46]" />
                                                 <span>I am En Route</span>
                                             </button>
                                         )}
@@ -283,9 +297,9 @@ export const MyBookingsPage: React.FC = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => handleProgress(booking, "PROVIDER_ARRIVED")}
-                                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#183E2C] hover:bg-[#22563E] text-white text-xs font-semibold transition-all shadow-xs"
+                                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#22563E] text-white text-xs font-semibold transition-all shadow-xs"
                                             >
-                                                <MapPinCheck className="w-3.5 h-3.5 text-[#E06236]" />
+                                                <MapPinCheck className="w-3.5 h-3.5 text-[#9E7F46]" />
                                                 <span>Arrived at Customer Site</span>
                                             </button>
                                         )}
@@ -294,7 +308,7 @@ export const MyBookingsPage: React.FC = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => handleProgress(booking, "SERVICE_STARTED")}
-                                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition-all shadow-sm"
+                                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs font-bold transition-all shadow-sm"
                                             >
                                                 <KeyRound className="w-3.5 h-3.5" />
                                                 <span>Enter 4-Digit OTP to Start Job</span>
@@ -324,7 +338,7 @@ export const MyBookingsPage: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={() => setSelectedBookingDetails(booking)}
-                                        className="text-xs font-semibold text-[#E06236] hover:underline"
+                                        className="text-xs font-semibold text-[#9E7F46] hover:underline"
                                     >
                                         View Timeline History ({booking.timeline.length} logs) →
                                     </button>
@@ -338,30 +352,30 @@ export const MyBookingsPage: React.FC = () => {
             {/* OTP Verification Modal */}
             {otpModalBooking && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1D14]/75 backdrop-blur-sm">
-                    <div className="w-full max-w-sm p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] space-y-4">
+                    <div className="w-full max-w-sm p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] space-y-4">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <KeyRound className="w-5 h-5 text-[#E06236]" />
-                                <h3 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                <KeyRound className="w-5 h-5 text-[#9E7F46]" />
+                                <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     Verify Start-Job OTP
                                 </h3>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setOtpModalBooking(null)}
-                                className="text-[#68736D] dark:text-[#94A3B8] hover:text-[#14231C] dark:hover:text-[#F8FAFC]"
+                                className="text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC]"
                             >
                                 ✕
                             </button>
                         </div>
 
-                        <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             Ask customer <strong>{otpModalBooking.customerName}</strong> for the 4-digit code sent to
                             their SMS / NEXORA app:
                         </p>
 
                         <div className="space-y-1">
-                            <label className="text-[10px] uppercase font-bold text-[#68736D] dark:text-[#94A3B8]">
+                            <label className="text-[10px] uppercase font-bold text-[#6B675E] dark:text-[#94A3B8]">
                                 Customer 4-Digit Security Code
                             </label>
                             <input
@@ -371,10 +385,10 @@ export const MyBookingsPage: React.FC = () => {
                                 value={enteredOtp}
                                 onChange={(e) => setEnteredOtp(e.target.value.replace(/[^0-9]/g, ""))}
                                 placeholder="e.g. 4921"
-                                className="w-full px-4 py-3 text-center font-mono text-2xl font-bold tracking-widest rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                                className="w-full px-4 py-3 text-center font-mono text-2xl font-bold tracking-widest rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                             />
-                            <p className="text-[10px] text-[#68736D] dark:text-[#94A3B8] text-center">
-                                (Demo OTP for testing: <span className="font-bold text-[#E06236]">{otpModalBooking.serviceOtp}</span>)
+                            <p className="text-[10px] text-[#6B675E] dark:text-[#94A3B8] text-center">
+                                (Demo OTP for testing: <span className="font-bold text-[#9E7F46]">{otpModalBooking.serviceOtp}</span>)
                             </p>
                         </div>
 
@@ -382,14 +396,14 @@ export const MyBookingsPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={handleVerifyOtpAndStart}
-                                className="flex-1 py-2.5 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white font-bold text-xs transition-all shadow-xs"
+                                className="flex-1 py-2.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] font-bold text-xs transition-all shadow-xs"
                             >
                                 Verify & Begin Work
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setOtpModalBooking(null)}
-                                className="py-2.5 px-4 rounded-xl bg-[#F4F3EF] dark:bg-[#1C273A] text-[#45524B] dark:text-[#CBD5E1] font-semibold text-xs"
+                                className="py-2.5 px-4 rounded-xl bg-[#F2EFE9] dark:bg-[#1C273A] text-[#6B675E] dark:text-[#CBD5E1] font-semibold text-xs"
                             >
                                 Cancel
                             </button>
@@ -401,20 +415,20 @@ export const MyBookingsPage: React.FC = () => {
             {/* Timeline History Modal */}
             {selectedBookingDetails && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1D14]/75 backdrop-blur-sm">
-                    <div className="w-full max-w-lg p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] space-y-4">
-                        <div className="flex items-center justify-between pb-3 border-b border-[#E7E5DE] dark:border-[#1E293B]">
+                    <div className="w-full max-w-lg p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] space-y-4">
+                        <div className="flex items-center justify-between pb-3 border-b border-[#EAE6DC] dark:border-[#1E293B]">
                             <div>
-                                <h3 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     Booking Timeline Audit
                                 </h3>
-                                <p className="text-xs text-[#E06236] font-semibold">
+                                <p className="text-xs text-[#9E7F46] font-semibold">
                                     {selectedBookingDetails.bookingId} • {selectedBookingDetails.serviceName}
                                 </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setSelectedBookingDetails(null)}
-                                className="text-[#68736D] dark:text-[#94A3B8] hover:text-[#14231C] dark:hover:text-[#F8FAFC]"
+                                className="text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC]"
                             >
                                 ✕
                             </button>
@@ -424,19 +438,19 @@ export const MyBookingsPage: React.FC = () => {
                             {selectedBookingDetails.timeline.map((item: any, idx: number) => (
                                 <div key={idx} className="flex gap-3 text-xs">
                                     <div className="flex flex-col items-center">
-                                        <div className="w-2.5 h-2.5 rounded-full bg-[#E06236]" />
+                                        <div className="w-2.5 h-2.5 rounded-full bg-[#B89A56]" />
                                         {idx !== selectedBookingDetails.timeline.length - 1 && (
                                             <div className="w-0.5 flex-1 bg-[#E7E5DE] dark:bg-[#1F4231] my-1" />
                                         )}
                                     </div>
                                     <div className="flex-1 pb-2">
                                         <div className="flex items-center justify-between">
-                                            <span className="font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                            <span className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                 {item.status.replace(/_/g, " ")}
                                             </span>
-                                            <span className="text-[10px] text-[#68736D] dark:text-[#94A3B8]">{item.timestamp}</span>
+                                            <span className="text-[10px] text-[#6B675E] dark:text-[#94A3B8]">{item.timestamp}</span>
                                         </div>
-                                        <p className="text-[#5F6D66] dark:text-[#94A3B8] mt-0.5">{item.note}</p>
+                                        <p className="text-[#6B675E] dark:text-[#94A3B8] mt-0.5">{item.note}</p>
                                     </div>
                                 </div>
                             ))}
@@ -445,7 +459,7 @@ export const MyBookingsPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setSelectedBookingDetails(null)}
-                            className="w-full py-2.5 rounded-xl bg-[#F4F3EF] dark:bg-[#1C273A] text-[#14231C] dark:text-[#F8FAFC] text-xs font-semibold"
+                            className="w-full py-2.5 rounded-xl bg-[#F2EFE9] dark:bg-[#1C273A] text-[#1C1B18] dark:text-[#F8FAFC] text-xs font-semibold"
                         >
                             Close Audit
                         </button>
@@ -454,18 +468,18 @@ export const MyBookingsPage: React.FC = () => {
             )}
 
             {/* Assigned Manpower Contracts Section */}
-            <div className="pt-6 border-t border-[#E7E5DE] dark:border-[#1E293B] space-y-4">
+            <div className="pt-6 border-t border-[#EAE6DC] dark:border-[#1E293B] space-y-4">
                 <div>
-                    <h3 className="text-base font-bold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
+                    <h3 className="text-base font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Assigned Manpower Contracts ({manpowerAssignments.length})
                     </h3>
-                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Confirm arrival, start work, log daily attendance, and submit completion
                     </p>
                 </div>
 
                 {manpowerAssignments.length === 0 ? (
-                    <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs text-[#68736D] dark:text-[#94A3B8] text-center">
+                    <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-xs text-[#6B675E] dark:text-[#94A3B8] text-center">
                         No active manpower crew assignments yet.
                     </div>
                 ) : (
@@ -473,25 +487,25 @@ export const MyBookingsPage: React.FC = () => {
                         {manpowerAssignments.map((a) => (
                             <div
                                 key={a.assignmentId}
-                                className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-3"
+                                className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-3"
                             >
                                 <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-[#E06236] tracking-tight">
+                                    <span className="text-xs font-bold text-[#9E7F46] tracking-tight">
                                         {a.requirementId} • {a.assignmentId}
                                     </span>
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#D6582D] dark:text-[#E2B94B]">
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B]">
                                         {a.status}
                                     </span>
                                 </div>
-                                <div className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                <div className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     {a.requirement?.workTitle || a.category}
                                 </div>
-                                <div className="text-xs text-[#5F6D66] dark:text-[#94A3B8] space-y-1">
+                                <div className="text-xs text-[#6B675E] dark:text-[#94A3B8] space-y-1">
                                     <div>Site: {a.requirement?.address || "Assigned Site"}, {a.requirement?.city || ""}</div>
                                     <div>
                                         Dates: {a.startDate} to {a.endDate} • {a.workingHours}
                                     </div>
-                                    <div className="font-semibold text-[#D6582D] dark:text-[#E2B94B] tabular-nums">
+                                    <div className="font-semibold text-[#9E7F46] dark:text-[#E2B94B] tabular-nums">
                                         Daily Wage: ₹{a.dailyWage}/day
                                     </div>
                                 </div>
@@ -508,7 +522,7 @@ export const MyBookingsPage: React.FC = () => {
                                                     showToast(e instanceof Error ? e.message : "Failed");
                                                 }
                                             }}
-                                            className="px-3.5 py-2 rounded-xl bg-[#113122] dark:bg-[#E06236] text-white text-xs font-semibold"
+                                            className="px-3.5 py-2 rounded-xl bg-[#1C1B18] dark:bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] text-xs font-semibold"
                                         >
                                             Confirm Arrival
                                         </button>
@@ -525,7 +539,7 @@ export const MyBookingsPage: React.FC = () => {
                                                     showToast(e instanceof Error ? e.message : "Failed");
                                                 }
                                             }}
-                                            className="px-3.5 py-2 rounded-xl bg-[#183E2C] text-white text-xs font-semibold"
+                                            className="px-3.5 py-2 rounded-xl bg-[#1C1B18] text-white text-xs font-semibold"
                                         >
                                             Start Work
                                         </button>
@@ -554,7 +568,7 @@ export const MyBookingsPage: React.FC = () => {
                                                 showToast(e.message)
                                             )
                                         }
-                                        className="px-3.5 py-2 rounded-xl border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#D6582D] dark:text-[#E2B94B]"
+                                        className="px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B]"
                                     >
                                         Wage Slip PDF
                                     </button>

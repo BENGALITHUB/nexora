@@ -123,26 +123,26 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
             {/* Sidebar Element */}
             <aside
                 className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col border-r transition-all duration-300 ease-in-out md:static
-                    bg-[#113122] dark:bg-[#0F1622] border-[#1D4230] dark:border-[#1E293B] text-[#F5F4EE] dark:text-[#F8FAFC]
+                    bg-white dark:bg-[#0F1622] border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC]
                     ${mobileOpen ? "translate-x-0 w-[280px]" : "-translate-x-full md:translate-x-0"}
                     ${collapsed ? "md:w-[76px]" : "md:w-[270px]"}
                 `}
             >
                 {/* Brand Header */}
-                <div className="flex items-center justify-between h-16 px-4 border-b border-[#1D4230] dark:border-[#1E293B]">
+                <div className="flex items-center justify-between h-16 px-4 border-b border-[#EAE6DC] dark:border-[#1E293B]">
                     <NavLink
                         to="/customer/overview"
                         className="flex items-center gap-3 overflow-hidden text-left focus:outline-none"
                     >
-                        <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-[#E06236] dark:bg-[#151E2E] dark:border dark:border-[#D4AF37]/40 text-white dark:text-[#E2B94B] font-bold text-base shadow-sm shrink-0">
+                        <div className="flex items-center justify-center w-9 h-9 rounded-xl border border-[#1C1B18] bg-[#1C1B18] text-[#E0C797] dark:border-[#D4AF37]/40 dark:bg-[#151E2E] dark:text-[#E2B94B] font-bold text-base shadow-xs shrink-0">
                             N
                         </div>
                         {(!collapsed || mobileOpen) && (
                             <div className="flex flex-col">
-                                <span className="font-['Inter','Manrope',system-ui,sans-serif] text-base font-bold tracking-wider text-white">
+                                <span className="font-['Inter','Manrope',system-ui,sans-serif] text-base font-extrabold tracking-wider text-[#1C1B18] dark:text-[#F8FAFC]">
                                     NEXORA
                                 </span>
-                                <span className="text-[10px] uppercase font-bold tracking-widest text-[#EA815A] dark:text-[#E2B94B]">
+                                <span className="text-[10px] uppercase font-bold tracking-[0.14em] text-[#8C877E] dark:text-[#E2B94B]">
                                     Customer Portal
                                 </span>
                             </div>
@@ -153,7 +153,7 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
                     <button
                         type="button"
                         onClick={() => setMobileOpen(false)}
-                        className="p-1.5 rounded-lg text-[#9EB2A8] hover:text-white hover:bg-[#19402D] md:hidden focus:outline-none"
+                        className="p-1.5 rounded-lg text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC] hover:bg-[#F7F5F0] dark:hover:bg-[#1C273A] md:hidden focus:outline-none"
                         aria-label="Close menu"
                     >
                         <X className="w-5 h-5" />
@@ -163,7 +163,7 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
                     <button
                         type="button"
                         onClick={() => setCollapsed(!collapsed)}
-                        className="hidden md:flex items-center justify-center w-7 h-7 rounded-lg text-[#9EB2A8] hover:text-white hover:bg-[#19402D] transition-colors focus:outline-none"
+                        className="hidden md:flex items-center justify-center w-7 h-7 rounded-lg text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC] hover:bg-[#F7F5F0] dark:hover:bg-[#1C273A] transition-colors focus:outline-none"
                         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                     >
                         {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -172,28 +172,28 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
 
                 {/* Customer Mini Profile Card */}
                 {(!collapsed || mobileOpen) ? (
-                    <div className="p-3 mx-3 mt-3 rounded-xl bg-[#183E2C]/90 dark:bg-[#131B29] border border-[#24523C] dark:border-[#1E293B] flex items-center gap-3">
+                    <div className="p-3 mx-3 mt-3 rounded-xl bg-[#FAF8F4] dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] flex items-center gap-3">
                         {profile.profilePhoto ? (
                             <img
                                 src={profile.profilePhoto}
                                 alt={profile.fullName}
-                                className="object-cover w-10 h-10 rounded-xl border border-[#34684E] bg-[#224C38] shrink-0"
+                                className="object-cover w-10 h-10 rounded-xl border border-[#EAE6DC] dark:border-[#243044] bg-[#F2EFE9] dark:bg-[#1C273A] shrink-0"
                             />
                         ) : (
-                            <div className="flex items-center justify-center w-10 h-10 rounded-xl border border-[#34684E] bg-[#224C38] text-[#F5F4EE] text-xs font-extrabold shrink-0">
+                            <div className="flex items-center justify-center w-10 h-10 rounded-xl border border-[#EAE6DC] dark:border-[#D4AF37]/30 bg-[#1C1B18] dark:bg-[#151E2E] text-[#E0C797] dark:text-[#E2B94B] text-xs font-extrabold shrink-0">
                                 {getInitials(profile.fullName)}
                             </div>
                         )}
                         <div className="min-w-0 flex-1">
-                            <h4 className="text-xs font-bold text-white truncate">
+                            <h4 className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] truncate">
                                 {profile.fullName}
                             </h4>
-                            <p className="text-[11px] text-[#9BB0A5] truncate font-medium">
+                            <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] truncate font-medium">
                                 {[profile.location?.city, profile.location?.district].filter(Boolean).join(" • ") ||
                                     "Location not set"}
                             </p>
-                            <p className="text-[10px] text-emerald-400 truncate flex items-center gap-1.5 mt-0.5 font-medium">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                            <p className="text-[10px] text-[#16A34A] dark:text-[#4ADE80] truncate flex items-center gap-1.5 mt-0.5 font-medium">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A] dark:bg-[#4ADE80] shrink-0" />
                                 <span className="truncate">
                                     {profile.stats?.activeBookings ?? 0} active{" "}
                                     {(profile.stats?.activeBookings ?? 0) === 1 ? "booking" : "bookings"}
@@ -207,10 +207,10 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
                             <img
                                 src={profile.profilePhoto}
                                 alt={profile.fullName}
-                                className="object-cover w-9 h-9 rounded-xl border border-[#34684E] bg-[#224C38]"
+                                className="object-cover w-9 h-9 rounded-xl border border-[#EAE6DC] dark:border-[#243044] bg-[#F2EFE9] dark:bg-[#1C273A]"
                             />
                         ) : (
-                            <div className="flex items-center justify-center w-9 h-9 rounded-xl border border-[#34684E] bg-[#224C38] text-[#F5F4EE] text-[11px] font-extrabold">
+                            <div className="flex items-center justify-center w-9 h-9 rounded-xl border border-[#EAE6DC] dark:border-[#D4AF37]/30 bg-[#1C1B18] dark:bg-[#151E2E] text-[#E0C797] dark:text-[#E2B94B] text-[11px] font-extrabold">
                                 {getInitials(profile.fullName)}
                             </div>
                         )}
@@ -222,7 +222,7 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
                     {navGroups.map((group) => (
                         <div key={group.title} className="space-y-1">
                             {(!collapsed || mobileOpen) && (
-                                <p className="px-3 text-[10px] font-bold tracking-wider uppercase text-[#7E968A] mb-1.5">
+                                <p className="px-3 text-[10px] font-bold tracking-[0.08em] uppercase text-[#8C877E] dark:text-[#64748B] mb-1.5">
                                     {group.title}
                                 </p>
                             )}
@@ -234,11 +234,11 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
                                         to={item.path}
                                         onClick={() => setMobileOpen(false)}
                                         className={({ isActive }) =>
-                                            `group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-150
+                                            `group relative flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-150
                                             ${
                                                 isActive
-                                                    ? "bg-[#19402D] text-white font-semibold border border-[#2F6349] shadow-xs"
-                                                    : "text-[#AFC0B7] hover:bg-[#19402D]/60 hover:text-white border border-transparent"
+                                                    ? "bg-[#FAF1DA] dark:bg-[#1C273A] text-[#1C1B18] dark:text-[#F8FAFC] font-semibold border border-[#EDE0C2] dark:border-[#2A374E]"
+                                                    : "text-[#5C584F] dark:text-[#94A3B8] hover:bg-[#F7F5F0] dark:hover:bg-[#1C273A] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC] border border-transparent"
                                             }
                                             ${collapsed && !mobileOpen ? "justify-center px-0" : ""}
                                         `}
@@ -246,14 +246,11 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
                                     >
                                         {({ isActive }) => (
                                             <>
-                                                {isActive && (
-                                                    <span className="absolute left-0 top-2 bottom-2 w-1 bg-[#E06236] rounded-r-full" />
-                                                )}
                                                 <Icon
                                                     className={`w-4 h-4 shrink-0 transition-colors ${
                                                         isActive
-                                                            ? "text-[#E06236]"
-                                                            : "text-[#8EA499] group-hover:text-white"
+                                                            ? "text-[#9E7F46] dark:text-[#E2B94B]"
+                                                            : "text-[#8C877E] dark:text-[#64748B] group-hover:text-[#1C1B18] dark:group-hover:text-[#F8FAFC]"
                                                     }`}
                                                 />
                                                 {(!collapsed || mobileOpen) && (
@@ -261,9 +258,7 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
                                                 )}
                                                 {(!collapsed || mobileOpen) && item.badge !== undefined && (
                                                     <span
-                                                        className={`ml-auto min-w-[18px] h-[18px] px-1.5 inline-flex items-center justify-center rounded-full text-[10px] font-bold leading-none ${
-                                                            item.badgeColor || "bg-[#E06236] text-white"
-                                                        }`}
+                                                        className="ml-auto min-w-[18px] h-[18px] px-1.5 inline-flex items-center justify-center rounded-full text-[10px] font-bold leading-none bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/35"
                                                     >
                                                         {item.badge}
                                                     </span>
@@ -278,19 +273,19 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
                 </nav>
 
                 {/* Bottom Link to Public Landing Page */}
-                <div className="p-3 border-t border-[#1D4230] bg-[#0D271A]/60">
+                <div className="p-3 border-t border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4]/70 dark:bg-[#0B111A]/60">
                     {(!collapsed || mobileOpen) ? (
                         <a
                             href="/"
                             target="_blank"
                             rel="noreferrer"
-                            className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-[#9EB2A8] hover:text-white hover:bg-[#19402D]/60 transition-colors"
+                            className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors"
                         >
                             <span className="flex items-center gap-2">
-                                <ExternalLink className="w-3.5 h-3.5 text-[#8EA499]" />
+                                <ExternalLink className="w-3.5 h-3.5 text-[#8C877E] dark:text-[#64748B]" />
                                 NEXORA Home
                             </span>
-                            <span className="text-[10px] text-[#7E968A]">Explore More</span>
+                            <span className="text-[10px] text-[#8C877E] dark:text-[#64748B]">Explore More</span>
                         </a>
                     ) : (
                         <div className="flex justify-center">
@@ -298,7 +293,7 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
                                 href="/"
                                 target="_blank"
                                 rel="noreferrer"
-                                className="p-2 rounded-lg text-[#9EB2A8] hover:text-white hover:bg-[#19402D]"
+                                className="p-2 rounded-lg text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A]"
                                 title="NEXORA Home"
                             >
                                 <ExternalLink className="w-4 h-4" />

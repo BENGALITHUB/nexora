@@ -56,14 +56,14 @@ export const KycVerificationPage: React.FC = () => {
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6 max-w-4xl">
+        <form onSubmit={handleSubmit} className="space-y-5 w-full">
             {/* Header */}
             <PortalHeaderBanner>
                 <div>
-                    <h2 className="text-xl font-bold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
+                    <h2 className="text-xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         KYC Verification & Identity Dossier
                     </h2>
-                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Government ID audit and registered bank account credentials for automated IMPS disbursements
                     </p>
                 </div>
@@ -85,48 +85,48 @@ export const KycVerificationPage: React.FC = () => {
                             ) : (
                                 <Clock className="w-5 h-5 text-amber-500 animate-spin" />
                             )}
-                            <h3 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                            <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Status: {isVerified ? "VERIFIED & APPROVED" : "KYC UNDER REVIEW / PENDING"}
                             </h3>
                         </div>
-                        <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8] max-w-xl">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] max-w-xl">
                             {isVerified
                                 ? "Your KYC dossier is fully authenticated by the Cooch Behar regional desk. You are cleared for live customer dispatches."
                                 : "Your submitted dossier is in the regional verification queue. Confirmation email sent via Google SMTP."}
                         </p>
                         {pp.kycRemarks && (
-                            <p className="text-xs text-[#E06236] font-semibold mt-1">
+                            <p className="text-xs text-[#9E7F46] font-semibold mt-1">
                                 Officer Remarks: "{pp.kycRemarks}"
                             </p>
                         )}
                     </div>
 
-                    <div className="shrink-0 text-xs font-semibold text-[#68736D] dark:text-[#94A3B8]">
-                        Dossier ID: <span className="font-bold text-[#14231C] dark:text-[#F8FAFC]">KYC-DIN-2026</span>
+                    <div className="shrink-0 text-xs font-semibold text-[#6B675E] dark:text-[#94A3B8]">
+                        Dossier ID: <span className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">KYC-DIN-2026</span>
                     </div>
                 </div>
             </div>
 
             {/* Identity & PAN Verification */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
                 <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#E06236] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] flex items-center justify-center shrink-0">
                         <FileText className="w-4 h-4" />
                     </div>
-                    <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                    <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         Government Identity Documents
                     </h3>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-xs font-bold text-[#68736D] dark:text-[#94A3B8] mb-1 uppercase">
+                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">
                             Primary Identity Document Type
                         </label>
                         <select
                             value={docType}
                             onChange={(e) => setDocType(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         >
                             <option value="Aadhaar Card">Aadhaar Card (UIDAI)</option>
                             <option value="Voter ID">Voter ID (Election Commission)</option>
@@ -135,7 +135,7 @@ export const KycVerificationPage: React.FC = () => {
                     </div>
 
                     <div>
-                        <label className="block text-xs font-bold text-[#68736D] dark:text-[#94A3B8] mb-1 uppercase">
+                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">
                             Permanent Account Number (PAN)
                         </label>
                         <input
@@ -144,26 +144,26 @@ export const KycVerificationPage: React.FC = () => {
                             maxLength={10}
                             value={panNumber}
                             onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-mono font-bold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-mono font-bold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
                     </div>
                 </div>
             </div>
 
             {/* Bank Disbursement Account */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
                 <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#E06236] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] flex items-center justify-center shrink-0">
                         <Building className="w-4 h-4" />
                     </div>
-                    <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                    <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         Direct Bank Account for Payouts (IMPS)
                     </h3>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-xs font-bold text-[#68736D] dark:text-[#94A3B8] mb-1 uppercase">
+                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">
                             Account Holder Name (As per Bank)
                         </label>
                         <input
@@ -171,12 +171,12 @@ export const KycVerificationPage: React.FC = () => {
                             required
                             value={bankAccountName}
                             onChange={(e) => setBankAccountName(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-xs font-bold text-[#68736D] dark:text-[#94A3B8] mb-1 uppercase">
+                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">
                             Bank Account Number
                         </label>
                         <input
@@ -184,12 +184,12 @@ export const KycVerificationPage: React.FC = () => {
                             required
                             value={bankAccountNumber}
                             onChange={(e) => setBankAccountNumber(e.target.value.replace(/[^0-9]/g, ""))}
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-mono font-bold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-mono font-bold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-xs font-bold text-[#68736D] dark:text-[#94A3B8] mb-1 uppercase">
+                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">
                             IFSC Code
                         </label>
                         <input
@@ -198,12 +198,12 @@ export const KycVerificationPage: React.FC = () => {
                             maxLength={11}
                             value={bankIfsc}
                             onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-mono font-bold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-mono font-bold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-xs font-bold text-[#68736D] dark:text-[#94A3B8] mb-1 uppercase">
+                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">
                             Bank & Branch Name
                         </label>
                         <input
@@ -211,12 +211,12 @@ export const KycVerificationPage: React.FC = () => {
                             required
                             value={bankName}
                             onChange={(e) => setBankName(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
                     </div>
 
                     <div className="sm:col-span-2">
-                        <label className="block text-xs font-bold text-[#68736D] dark:text-[#94A3B8] mb-1 uppercase">
+                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">
                             Notes / Resubmission Remarks for Verification Officer
                         </label>
                         <textarea
@@ -224,7 +224,7 @@ export const KycVerificationPage: React.FC = () => {
                             value={remarks}
                             onChange={(e) => setRemarks(e.target.value)}
                             placeholder="e.g. Attaching updated SBI passbook with clear IFSC stamp."
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
                     </div>
                 </div>
@@ -232,14 +232,14 @@ export const KycVerificationPage: React.FC = () => {
 
             {/* Submit Action */}
             <div className="flex items-center justify-between pt-2">
-                <p className="text-[11px] text-[#68736D] dark:text-[#94A3B8]">
+                <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                     Submitting changes triggers a real-time status email via Google SMTP.
                 </p>
 
                 <button
                     type="submit"
                     disabled={submitting}
-                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition-all shadow-sm"
+                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs font-bold transition-all shadow-sm"
                 >
                     <Send className="w-4 h-4" />
                     <span>{submitting ? "Submitting Dossier…" : "Submit Updated KYC Dossier"}</span>

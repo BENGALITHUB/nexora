@@ -51,36 +51,36 @@ export const ServiceAreaPage: React.FC = () => {
     };
 
     return (
-        <form onSubmit={handleSave} className="space-y-6 max-w-4xl">
+        <form onSubmit={handleSave} className="space-y-5 w-full">
             {/* Header */}
             <PortalHeaderBanner>
                 <div>
-                    <h2 className="text-xl font-bold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
+                    <h2 className="text-xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Service Area Coverage
                     </h2>
-                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Configure your operational travel radius across Dinhata Sub-Division & Cooch Behar District
                     </p>
                 </div>
             </PortalHeaderBanner>
 
             {/* Travel Radius Slider */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#E06236] flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] flex items-center justify-center shrink-0">
                             <Navigation className="w-4 h-4" />
                         </div>
-                        <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                        <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                             Maximum Travel Radius from Dinhata Hub
                         </h3>
                     </div>
-                    <span className="text-lg font-bold tabular-nums text-[#E06236]">
+                    <span className="text-lg font-bold tabular-nums text-[#9E7F46]">
                         {radius} km
                     </span>
                 </div>
 
-                <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                     You will receive instant service match dispatches for customer locations within this circle.
                 </p>
 
@@ -94,7 +94,7 @@ export const ServiceAreaPage: React.FC = () => {
                     className="w-full accent-[#E06236] cursor-pointer"
                 />
 
-                <div className="flex justify-between text-[11px] text-[#68736D] dark:text-[#94A3B8] tabular-nums">
+                <div className="flex justify-between text-[11px] text-[#6B675E] dark:text-[#94A3B8] tabular-nums">
                     <span>5 km (Town Centre only)</span>
                     <span>18 km (Default)</span>
                     <span>40 km (Whole District)</span>
@@ -102,12 +102,12 @@ export const ServiceAreaPage: React.FC = () => {
             </div>
 
             {/* Regional Sector List */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
                 <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#E06236] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] flex items-center justify-center shrink-0">
                         <MapPin className="w-4 h-4" />
                     </div>
-                    <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                    <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         Recognized Regional Operating Sectors
                     </h3>
                 </div>
@@ -116,13 +116,13 @@ export const ServiceAreaPage: React.FC = () => {
                     {REGIONAL_ZONES.map((zone) => (
                         <div
                             key={zone.name}
-                            className="p-3.5 rounded-xl bg-[#FCFCFA] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] flex items-center justify-between gap-3"
+                            className="p-3.5 rounded-xl bg-[#FCFCFA] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between gap-3"
                         >
                             <div>
-                                <h4 className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                <h4 className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     {zone.name}
                                 </h4>
-                                <p className="text-[11px] text-[#68736D] dark:text-[#94A3B8]">{zone.distance}</p>
+                                <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">{zone.distance}</p>
                             </div>
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F4EC] dark:bg-[#1B2434] text-[#177A4D] dark:text-[#E2B94B] border border-[#CBE7D6] dark:border-[#243044]">
                                 Covered
@@ -137,7 +137,7 @@ export const ServiceAreaPage: React.FC = () => {
                 <button
                     type="submit"
                     disabled={saving}
-                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition-all shadow-sm"
+                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs font-bold transition-all shadow-sm"
                 >
                     <Save className="w-4 h-4" />
                     <span>{saving ? "Saving…" : "Save Travel Radius"}</span>

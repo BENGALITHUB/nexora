@@ -148,10 +148,10 @@ export const CustomerProfilePage: React.FC = () => {
         <div className="space-y-6">
             <PortalHeaderBanner>
                 <div>
-                    <h1 className="text-2xl font-extrabold text-[#14231C] dark:text-[#F8FAFC] tracking-tight">
+                    <h1 className="text-2xl font-extrabold text-[#1C1B18] dark:text-[#F8FAFC] tracking-tight">
                         My Profile
                     </h1>
-                    <p className="text-xs sm:text-sm text-[#64706A] dark:text-[#94A3B8] mt-0.5">
+                    <p className="text-xs sm:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Manage your personal information, profile picture, password, and account session.
                     </p>
                 </div>
@@ -176,11 +176,11 @@ export const CustomerProfilePage: React.FC = () => {
             )}
 
             {/* Profile Hero Card */}
-            <div className="bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
+            <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
                 <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
                     <div className="flex flex-col items-center gap-2">
                         <div className="relative">
-                            <div className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-[#E06236] bg-[#113122] flex items-center justify-center shadow-sm">
+                            <div className="w-24 h-24 rounded-2xl overflow-hidden border-2 border-[#B89A56] bg-[#1C1B18] flex items-center justify-center shadow-sm">
                                 {profile.profilePhoto ? (
                                     <img
                                         src={profile.profilePhoto}
@@ -195,7 +195,7 @@ export const CustomerProfilePage: React.FC = () => {
                             </div>
                             <label
                                 htmlFor="profile-photo"
-                                className={`absolute -bottom-2 -right-2 p-2 bg-[#E06236] text-white rounded-xl cursor-pointer hover:bg-[#CA5329] transition shadow-sm ${
+                                className={`absolute -bottom-2 -right-2 p-2 bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] rounded-xl cursor-pointer hover:bg-[#2E2C27] transition shadow-sm ${
                                     uploadingAvatar ? "opacity-50 pointer-events-none" : ""
                                 }`}
                                 title="Upload profile picture"
@@ -215,7 +215,7 @@ export const CustomerProfilePage: React.FC = () => {
 
                         <label
                             htmlFor="profile-photo"
-                            className={`inline-flex items-center gap-1 text-[11px] font-bold text-[#D6582D] dark:text-[#E2B94B] hover:underline cursor-pointer ${
+                            className={`inline-flex items-center gap-1 text-[11px] font-bold text-[#9E7F46] dark:text-[#E2B94B] hover:underline cursor-pointer ${
                                 uploadingAvatar ? "opacity-50 pointer-events-none" : ""
                             }`}
                         >
@@ -226,75 +226,75 @@ export const CustomerProfilePage: React.FC = () => {
 
                     <div className="flex-1 text-center sm:text-left space-y-2">
                         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                            <h2 className="text-xl font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
+                            <h2 className="text-xl font-extrabold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 {profile.fullName}
                             </h2>
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#EDF3EF] dark:bg-[#1B2434] text-[#183E2C] dark:text-[#E2B94B]">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F2EFE9] dark:bg-[#1B2434] text-[#1C1B18] dark:text-[#E2B94B]">
                                 <ShieldCheck className="w-3.5 h-3.5" />{" "}
                                 {profile.status === "active" ? "Verified Customer" : profile.status}
                             </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                        <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             <span className="flex items-center gap-1.5">
-                                <Mail className="w-3.5 h-3.5 text-[#E06236]" />
+                                <Mail className="w-3.5 h-3.5 text-[#9E7F46]" />
                                 {profile.email}
                             </span>
                             <span className="flex items-center gap-1.5">
-                                <Phone className="w-3.5 h-3.5 text-[#E06236]" />
+                                <Phone className="w-3.5 h-3.5 text-[#9E7F46]" />
                                 {profile.mobile || "Not provided"}
                             </span>
                         </div>
 
-                        <p className="text-xs text-[#7A857F] flex items-center justify-center sm:justify-start gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-[#E06236] shrink-0" />
+                        <p className="text-xs text-[#8C877E] flex items-center justify-center sm:justify-start gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-[#9E7F46] shrink-0" />
                             {locationLine}
                         </p>
 
-                        <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs font-semibold text-[#7A857F]">
+                        <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs font-semibold text-[#8C877E]">
                             {profile.createdAt && (
                                 <span className="flex items-center gap-1.5">
-                                    <Calendar className="w-3.5 h-3.5 text-[#E06236]" /> Member since{" "}
+                                    <Calendar className="w-3.5 h-3.5 text-[#9E7F46]" /> Member since{" "}
                                     {formatDisplayDate(profile.createdAt)}
                                 </span>
                             )}
                             <span className="flex items-center gap-1.5">
-                                <Clock className="w-3.5 h-3.5 text-[#E06236]" /> Customer ID: {profile.id}
+                                <Clock className="w-3.5 h-3.5 text-[#9E7F46]" /> Customer ID: {profile.id}
                             </span>
                         </div>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 w-full sm:w-auto text-center">
-                        <div className="p-3 bg-[#FAF9F5] dark:bg-[#0B111A] rounded-xl border border-[#E7E5DE] dark:border-[#1E293B]">
-                            <div className="text-base font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
+                        <div className="p-3 bg-[#FAF8F4] dark:bg-[#0B111A] rounded-xl border border-[#EAE6DC] dark:border-[#1E293B]">
+                            <div className="text-base font-extrabold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 {profile.stats?.totalBookings ?? 0}
                             </div>
-                            <div className="text-[10px] text-[#7A857F] uppercase font-bold">Total Orders</div>
+                            <div className="text-[10px] text-[#8C877E] uppercase font-bold">Total Orders</div>
                         </div>
-                        <div className="p-3 bg-[#FAF9F5] dark:bg-[#0B111A] rounded-xl border border-[#E7E5DE] dark:border-[#1E293B]">
-                            <div className="text-base font-extrabold text-[#E06236]">
+                        <div className="p-3 bg-[#FAF8F4] dark:bg-[#0B111A] rounded-xl border border-[#EAE6DC] dark:border-[#1E293B]">
+                            <div className="text-base font-extrabold text-[#9E7F46]">
                                 {profile.stats?.completedServices ?? 0}
                             </div>
-                            <div className="text-[10px] text-[#7A857F] uppercase font-bold">Completed</div>
+                            <div className="text-[10px] text-[#8C877E] uppercase font-bold">Completed</div>
                         </div>
-                        <div className="p-3 bg-[#FAF9F5] dark:bg-[#0B111A] rounded-xl border border-[#E7E5DE] dark:border-[#1E293B]">
+                        <div className="p-3 bg-[#FAF8F4] dark:bg-[#0B111A] rounded-xl border border-[#EAE6DC] dark:border-[#1E293B]">
                             <div className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">
                                 {profile.stats?.activeBookings ?? 0}
                             </div>
-                            <div className="text-[10px] text-[#7A857F] uppercase font-bold">Active</div>
+                            <div className="text-[10px] text-[#8C877E] uppercase font-bold">Active</div>
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* Edit Profile Form */}
-            <div className="bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
-                <div className="flex items-center justify-between pb-5 border-b border-[#E7E5DE] dark:border-[#1E293B]">
+            <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
+                <div className="flex items-center justify-between pb-5 border-b border-[#EAE6DC] dark:border-[#1E293B]">
                     <div>
-                        <h3 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                        <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                             Personal & Contact Information
                         </h3>
-                        <p className="text-xs text-[#64706A] dark:text-[#94A3B8]">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             Update your name, contact phone number, and primary service address.
                         </p>
                     </div>
@@ -305,19 +305,19 @@ export const CustomerProfilePage: React.FC = () => {
                         <div>
                             <label
                                 htmlFor="customer-full-name"
-                                className="block text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
+                                className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
                             >
                                 Full Name
                             </label>
                             <div className="relative">
-                                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7A857F]" />
+                                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8C877E]" />
                                 <input
                                     id="customer-full-name"
                                     type="text"
                                     required
                                     value={fullName}
                                     onChange={(e) => setFullName(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                                     placeholder="Your full legal name"
                                 />
                             </div>
@@ -326,19 +326,19 @@ export const CustomerProfilePage: React.FC = () => {
                         <div>
                             <label
                                 htmlFor="customer-mobile"
-                                className="block text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
+                                className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
                             >
                                 Mobile Number
                             </label>
                             <div className="relative">
-                                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7A857F]" />
+                                <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8C877E]" />
                                 <input
                                     id="customer-mobile"
                                     type="tel"
                                     required
                                     value={mobile}
                                     onChange={(e) => setMobile(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                                     placeholder="+91 98000 00000"
                                 />
                             </div>
@@ -347,24 +347,24 @@ export const CustomerProfilePage: React.FC = () => {
                         <div>
                             <label
                                 htmlFor="customer-email"
-                                className="block text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
+                                className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
                             >
                                 Email Address{" "}
-                                <span className="text-[10px] text-[#7A857F] lowercase font-normal">
+                                <span className="text-[10px] text-[#8C877E] lowercase font-normal">
                                     (primary login)
                                 </span>
                             </label>
                             <div className="relative">
-                                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7A857F]" />
+                                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8C877E]" />
                                 <input
                                     id="customer-email"
                                     type="email"
                                     readOnly
                                     value={profile.email}
-                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F4F3EF] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#7A857F] cursor-not-allowed"
+                                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#F2EFE9] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#8C877E] cursor-not-allowed"
                                 />
                             </div>
-                            <span className="text-[10px] text-[#7A857F] mt-1 block">
+                            <span className="text-[10px] text-[#8C877E] mt-1 block">
                                 Verified login email. Contact support to update email.
                             </span>
                         </div>
@@ -372,7 +372,7 @@ export const CustomerProfilePage: React.FC = () => {
                         <div>
                             <label
                                 htmlFor="customer-city"
-                                className="block text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
+                                className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
                             >
                                 Town / City
                             </label>
@@ -382,7 +382,7 @@ export const CustomerProfilePage: React.FC = () => {
                                 required
                                 value={city}
                                 onChange={(e) => setCity(e.target.value)}
-                                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                                 placeholder="City or town"
                             />
                         </div>
@@ -390,7 +390,7 @@ export const CustomerProfilePage: React.FC = () => {
                         <div className="md:col-span-2">
                             <label
                                 htmlFor="customer-address"
-                                className="block text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
+                                className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
                             >
                                 Primary Service Address (House No, Ward, Street & Landmark)
                             </label>
@@ -400,7 +400,7 @@ export const CustomerProfilePage: React.FC = () => {
                                 required
                                 value={address}
                                 onChange={(e) => setAddress(e.target.value)}
-                                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                                 placeholder="House No, Street, Landmark"
                             />
                         </div>
@@ -408,7 +408,7 @@ export const CustomerProfilePage: React.FC = () => {
                         <div>
                             <label
                                 htmlFor="customer-pincode"
-                                className="block text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
+                                className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
                             >
                                 Postal PIN Code
                             </label>
@@ -420,7 +420,7 @@ export const CustomerProfilePage: React.FC = () => {
                                 maxLength={6}
                                 value={pinCode}
                                 onChange={(e) => setPinCode(e.target.value)}
-                                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                                 placeholder="6-digit PIN code"
                             />
                         </div>
@@ -429,7 +429,7 @@ export const CustomerProfilePage: React.FC = () => {
                             <div>
                                 <label
                                     htmlFor="customer-district"
-                                    className="block text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
+                                    className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
                                 >
                                     District
                                 </label>
@@ -438,14 +438,14 @@ export const CustomerProfilePage: React.FC = () => {
                                     type="text"
                                     value={district}
                                     onChange={(e) => setDistrict(e.target.value)}
-                                    className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                                    className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                                     placeholder="District"
                                 />
                             </div>
                             <div>
                                 <label
                                     htmlFor="customer-state"
-                                    className="block text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
+                                    className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-2"
                                 >
                                     State
                                 </label>
@@ -454,18 +454,18 @@ export const CustomerProfilePage: React.FC = () => {
                                     type="text"
                                     value={stateVal}
                                     onChange={(e) => setStateVal(e.target.value)}
-                                    className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                                    className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                                     placeholder="State"
                                 />
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E7E5DE] dark:border-[#1E293B]">
+                    <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#EAE6DC] dark:border-[#1E293B]">
                         <button
                             type="submit"
                             disabled={saving}
-                            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[#E06236] text-white hover:bg-[#CA5329] disabled:opacity-50 transition shadow-xs"
+                            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[#1C1B18] text-white hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:text-[#0B111A] dark:hover:bg-[#E2B94B] disabled:opacity-50 transition shadow-xs"
                         >
                             <Save className="w-4 h-4" />
                             {saving ? "Saving Changes…" : "Save Profile Details"}
@@ -478,12 +478,12 @@ export const CustomerProfilePage: React.FC = () => {
             <ChangePasswordForm variant="customer" />
 
             {/* Account Session & Logout */}
-            <div className="bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h3 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                    <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         Account Session
                     </h3>
-                    <p className="text-xs text-[#64706A] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         End your current NEXORA Customer Portal session on this browser.
                     </p>
                     {signOutError && (
@@ -503,7 +503,7 @@ export const CustomerProfilePage: React.FC = () => {
                 </button>
             </div>
 
-            <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#EDF3EF] dark:bg-[#1B2434]/50 border border-[#C9DED1] dark:border-[#2A5E46] text-[#183E2C] dark:text-[#9FD0B3]">
+            <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#F2EFE9] dark:bg-[#1B2434]/50 border border-[#C9DED1] dark:border-[#2A5E46] text-[#1C1B18] dark:text-[#9FD0B3]">
                 <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5 text-emerald-700 dark:text-emerald-400" />
                 <div className="text-xs space-y-1">
                     <p className="font-bold">Protected Customer Account</p>

@@ -72,14 +72,14 @@ export const AvailabilityPage: React.FC = () => {
     };
 
     return (
-        <form onSubmit={handleSave} className="space-y-6 max-w-4xl">
+        <form onSubmit={handleSave} className="space-y-5 w-full">
             {/* Header */}
             <PortalHeaderBanner>
                 <div>
-                    <h2 className="text-xl font-bold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
+                    <h2 className="text-xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         My Working Availability & Shift Schedule
                     </h2>
-                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Configure real-time dispatch eligibility, emergency night call acceptance, and operational hours
                     </p>
                 </div>
@@ -90,7 +90,7 @@ export const AvailabilityPage: React.FC = () => {
                 className={`p-6 rounded-2xl border transition-all ${
                     isAvailable
                         ? "bg-emerald-500/10 dark:bg-emerald-950/20 border-emerald-500/30"
-                        : "bg-[#F4F3EF] dark:bg-[#131B29] border-[#E7E5DE] dark:border-[#1E293B]"
+                        : "bg-[#F2EFE9] dark:bg-[#131B29] border-[#EAE6DC] dark:border-[#1E293B]"
                 }`}
             >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -101,11 +101,11 @@ export const AvailabilityPage: React.FC = () => {
                                     isAvailable ? "bg-emerald-500" : "bg-[#7A857F]"
                                 }`}
                             />
-                            <h3 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                            <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Master Real-Time Dispatch Status
                             </h3>
                         </div>
-                        <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8] max-w-xl">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] max-w-xl">
                             {isAvailable
                                 ? "You are currently ONLINE. The NEXORA geo-routing engine in Dinhata will match you with incoming instant customer requests."
                                 : "You are currently OFFLINE. Customers cannot place instant bookings with you until you switch back online."}
@@ -118,7 +118,7 @@ export const AvailabilityPage: React.FC = () => {
                         className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold transition-all shadow-xs ${
                             isAvailable
                                 ? "bg-[#0F9D58] hover:bg-[#0B874B] text-white"
-                                : "bg-[#113122] hover:bg-[#194530] text-white"
+                                : "bg-[#1C1B18] hover:bg-[#2E2C27] text-white"
                         }`}
                     >
                         <Power className="w-4 h-4" />
@@ -128,57 +128,57 @@ export const AvailabilityPage: React.FC = () => {
             </div>
 
             {/* Daily Working Shift Hours */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
                 <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#E06236] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] flex items-center justify-center shrink-0">
                         <Clock className="w-4 h-4" />
                     </div>
-                    <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                    <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         Standard Daily Working Hours
                     </h3>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-xs font-bold text-[#68736D] dark:text-[#94A3B8] mb-1 uppercase">
+                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">
                             Shift Start Time
                         </label>
                         <input
                             type="time"
                             value={workingStart}
                             onChange={(e) => setWorkingStart(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
-                        <p className="text-[10px] text-[#68736D] dark:text-[#94A3B8] mt-1">Recommended: 08:00 AM</p>
+                        <p className="text-[10px] text-[#6B675E] dark:text-[#94A3B8] mt-1">Recommended: 08:00 AM</p>
                     </div>
 
                     <div>
-                        <label className="block text-xs font-bold text-[#68736D] dark:text-[#94A3B8] mb-1 uppercase">
+                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">
                             Shift End Time
                         </label>
                         <input
                             type="time"
                             value={workingEnd}
                             onChange={(e) => setWorkingEnd(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
-                        <p className="text-[10px] text-[#68736D] dark:text-[#94A3B8] mt-1">Recommended: 08:00 PM</p>
+                        <p className="text-[10px] text-[#6B675E] dark:text-[#94A3B8] mt-1">Recommended: 08:00 PM</p>
                     </div>
                 </div>
             </div>
 
             {/* Weekly Working Days Selection */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#E06236] flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] flex items-center justify-center shrink-0">
                             <Calendar className="w-4 h-4" />
                         </div>
-                        <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                        <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                             Active Service Days (Weekly)
                         </h3>
                     </div>
-                    <span className="text-xs text-[#68736D] dark:text-[#94A3B8]">
+                    <span className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Active: <strong>{serviceDays.length} days/week</strong>
                     </span>
                 </div>
@@ -193,8 +193,8 @@ export const AvailabilityPage: React.FC = () => {
                                 onClick={() => toggleDay(day)}
                                 className={`py-3 px-2 rounded-xl text-xs font-bold border transition-all text-center ${
                                     isSelected
-                                        ? "bg-[#E06236] text-white border-[#E06236] shadow-xs"
-                                        : "bg-[#FAF9F5] dark:bg-[#0B111A] text-[#5F6D66] dark:text-[#94A3B8] border-[#E7E5DE] dark:border-[#1E293B] hover:border-[#E06236]/50"
+                                        ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] border-[#B89A56] shadow-xs"
+                                        : "bg-[#FAF8F4] dark:bg-[#0B111A] text-[#6B675E] dark:text-[#94A3B8] border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56]/50"
                                 }`}
                             >
                                 <span className="block">{day.slice(0, 3)}</span>
@@ -210,13 +210,13 @@ export const AvailabilityPage: React.FC = () => {
             {/* Emergency Midnight Calls & Vacation Mode */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Emergency Toggle */}
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-3">
+                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-3">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-lg bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#E06236] flex items-center justify-center shrink-0">
+                            <div className="w-8 h-8 rounded-lg bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] flex items-center justify-center shrink-0">
                                 <Flame className="w-4 h-4" />
                             </div>
-                            <h4 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                            <h4 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Emergency Dispatch Mode
                             </h4>
                         </div>
@@ -224,33 +224,33 @@ export const AvailabilityPage: React.FC = () => {
                             type="checkbox"
                             checked={emergencyJobs}
                             onChange={(e) => setEmergencyJobs(e.target.checked)}
-                            className="w-5 h-5 rounded accent-[#E06236] text-[#E06236] focus:ring-[#E06236] cursor-pointer"
+                            className="w-5 h-5 rounded accent-[#E06236] text-[#9E7F46] focus:ring-[#E06236] cursor-pointer"
                         />
                     </div>
-                    <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Receive urgent late-night breakdowns (e.g. meter sparking, burst water main). Emergency jobs
                         carry an automatic <strong>1.5x rate multiplier</strong> credited to your earnings.
                     </p>
                 </div>
 
                 {/* Holiday / Vacation Mode */}
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-3">
+                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-3">
                     <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#E06236] flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] flex items-center justify-center shrink-0">
                             <Calendar className="w-4 h-4" />
                         </div>
-                        <h4 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                        <h4 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                             Temporary Vacation / Holiday Mode
                         </h4>
                     </div>
-                    <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Going out of town? Set a date to automatically pause jobs without affecting your platform CSAT rating.
                     </p>
                     <input
                         type="date"
                         value={temporaryOffDate}
                         onChange={(e) => setTemporaryOffDate(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                        className="w-full px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                     />
                 </div>
             </div>
@@ -260,7 +260,7 @@ export const AvailabilityPage: React.FC = () => {
                 <button
                     type="submit"
                     disabled={saving}
-                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition-all shadow-sm"
+                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs font-bold transition-all shadow-sm"
                 >
                     <Save className="w-4 h-4" />
                     <span>{saving ? "Saving Schedule…" : "Save Availability Settings"}</span>

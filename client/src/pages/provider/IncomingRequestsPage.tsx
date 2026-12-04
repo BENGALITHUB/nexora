@@ -34,11 +34,13 @@ export const IncomingRequestsPage: React.FC = () => {
     const [manpowerOffers, setManpowerOffers] = useState<ManpowerOfferRecord[]>([]);
     const [decliningId, setDecliningId] = useState<string | null>(null);
     const [declineReason, setDeclineReason] = useState("");
+    const [detailReq, setDetailReq] = useState<IncomingRequestItem | null>(null);
+    const [nowMs, setNowMs] = useState(Date.now());
 
     const loadRequests = async () => {
         try {
             const [data, offers] = await Promise.all([
-                getIncomingRequests(),
+                getIncomingRequests().catch(() => []),
                 fetchProviderManpowerOffers().catch(() => []),
             ]);
             setRequests(data);
@@ -49,6 +51,12 @@ export const IncomingRequestsPage: React.FC = () => {
 
     useEffect(() => {
         loadRequests();
+        const pollId = setInterval(loadRequests, 5000);
+        const tickId = setInterval(() => setNowMs(Date.now()), 1000);
+        return () => {
+            clearInterval(pollId);
+            clearInterval(tickId);
+        };
     }, []);
 
     const isKycVerified = profile.providerProfile.kycStatus === "verified";
@@ -80,25 +88,25 @@ export const IncomingRequestsPage: React.FC = () => {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5 w-full">
             {/* Page Header */}
             <PortalHeaderBanner>
                 <div>
-                    <h2 className="text-xl font-bold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
+                    <h2 className="text-xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Incoming Service Requests
                     </h2>
-                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Real-time match queue dispatched by NEXORA geo-routing for Dinhata & Cooch Behar
                     </p>
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <span className="text-xs font-semibold text-[#68736D] dark:text-[#94A3B8]">Queue Status:</span>
+                    <span className="text-xs font-semibold text-[#6B675E] dark:text-[#94A3B8]">Queue Status:</span>
                     <span
                         className={`px-3.5 py-1 rounded-full text-xs font-semibold ${
                             isOnline
                                 ? "bg-[#E6F4EC] dark:bg-emerald-500/20 text-[#177A4D] dark:text-emerald-400 border border-[#CBE7D6] dark:border-emerald-500/30"
-                                : "bg-[#EFECE4] dark:bg-[#1C273A] text-[#45524B] dark:text-[#CBD5E1]"
+                                : "bg-[#F2EFE9] dark:bg-[#1C273A] text-[#6B675E] dark:text-[#CBD5E1]"
                         }`}
                     >
                         {isOnline ? "Receiving Jobs" : "Dispatch Paused"}
@@ -138,14 +146,14 @@ export const IncomingRequestsPage: React.FC = () => {
 
             {/* Requests List */}
             {requests.length === 0 ? (
-                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B]">
-                    <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#FDF1EC] dark:bg-[#D4AF37]/15 flex items-center justify-center text-[#E06236]">
+                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B]">
+                    <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 flex items-center justify-center text-[#9E7F46]">
                         <Zap className="w-8 h-8" />
                     </div>
-                    <h3 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                    <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         No Pending Requests in Your Radius
                     </h3>
-                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8] max-w-md mx-auto mt-1">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] max-w-md mx-auto mt-1">
                         When customers in Dinhata book services matching your trade ({profile.providerProfile.mainCategory}),
                         they will appear here instantly with countdown timers.
                     </p>
@@ -160,7 +168,13 @@ export const IncomingRequestsPage: React.FC = () => {
                         return (
                             <div
                                 key={req.id}
-                                className="flex flex-col justify-between rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] p-5 shadow-[0_1px_2px_rgba(17,49,34,0.03)] hover:border-[#E06236] transition-all"
+                                className={`flex flex-col justify-between rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] border-l-[3px] ${
+                                    req.urgency === "EMERGENCY"
+                                        ? "border-l-[#F43F5E] dark:border-l-[#FB7185]"
+                                        : req.urgency === "SAME_DAY"
+                                        ? "border-l-[#D97706] dark:border-l-[#E2B94B]"
+                                        : "border-l-[#10B981] dark:border-l-[#34D399]"
+                                } p-5 shadow-[0_2px_10px_-3px_rgba(28,27,24,0.06)] dark:shadow-[0_6px_20px_-6px_rgba(0,0,0,0.45)] hover:border-[#B89A56]/60 transition-all`}
                             >
                                 <div className="space-y-3">
                                     {/* Header: Urgency & Budget */}
@@ -177,7 +191,7 @@ export const IncomingRequestsPage: React.FC = () => {
                                             {req.urgency}
                                         </span>
                                         <div className="text-right tabular-nums">
-                                            <span className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                            <span className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                 {req.budget}
                                             </span>
                                             <span className="block text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -188,42 +202,59 @@ export const IncomingRequestsPage: React.FC = () => {
 
                                     {/* Service Title & Category */}
                                     <div>
-                                        <span className="text-[11px] font-bold text-[#E06236] uppercase tracking-wider">
-                                            {req.category}
-                                        </span>
-                                        <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC] line-clamp-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] font-bold text-[#9E7F46] dark:text-[#E2B94B] uppercase tracking-wider">
+                                                {req.category} · {req.id}
+                                            </span>
+                                            <span className="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                                                {(() => {
+                                                    const rem = Math.max(
+                                                        0,
+                                                        Math.floor(
+                                                            (new Date(req.expiresAt).getTime() - nowMs) / 1000
+                                                        )
+                                                    );
+                                                    const m = Math.floor(rem / 60);
+                                                    const s = rem % 60;
+                                                    return rem > 0
+                                                        ? `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")} left`
+                                                        : "Expired";
+                                                })()}
+                                            </span>
+                                        </div>
+                                        <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC] line-clamp-2">
                                             {req.service}
                                         </h3>
                                     </div>
 
                                     {/* Description */}
-                                    <p className="text-xs text-[#5F6D66] dark:text-[#CBD5E1] bg-[#FAF9F5] dark:bg-[#0B111A] p-3 rounded-xl border border-[#E7E5DE] dark:border-[#1E293B]">
+                                    <p className="text-xs text-[#6B675E] dark:text-[#CBD5E1] bg-[#FAF8F4] dark:bg-[#0B111A] p-3 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B]">
                                         "{req.description}"
                                     </p>
 
                                     {/* Location & Time */}
-                                    <div className="space-y-1.5 text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                                    <div className="space-y-1.5 text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                         <div className="flex items-center gap-2">
-                                            <Navigation className="w-3.5 h-3.5 text-[#E06236] shrink-0" />
-                                            <span className="font-semibold text-[#14231C] dark:text-[#F8FAFC]">
+                                            <Navigation className="w-3.5 h-3.5 text-[#9E7F46] shrink-0" />
+                                            <span className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                 {req.distance}
                                             </span>
                                             <span className="truncate">• {req.location}</span>
                                         </div>
                                         <div className="flex items-center gap-2">
-                                            <Clock className="w-3.5 h-3.5 text-[#7A857F] shrink-0" />
+                                            <Clock className="w-3.5 h-3.5 text-[#8C877E] shrink-0" />
                                             <span>
                                                 Requested: <strong>{req.date}</strong> at <strong>{req.time}</strong>
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-2">
-                                            <PhoneCall className="w-3.5 h-3.5 text-[#7A857F] shrink-0" />
+                                            <PhoneCall className="w-3.5 h-3.5 text-[#8C877E] shrink-0" />
                                             <span>Customer: {req.customer}</span>
                                         </div>
                                     </div>
 
                                     {/* Commission Transparency Box */}
-                                    <div className="flex justify-between items-center text-[11px] pt-2 border-t border-[#E7E5DE] dark:border-[#1E293B] text-[#68736D] dark:text-[#94A3B8] tabular-nums">
+                                    <div className="flex justify-between items-center text-[11px] pt-2 border-t border-[#EAE6DC] dark:border-[#1E293B] text-[#6B675E] dark:text-[#94A3B8] tabular-nums">
                                         <span>Fee: ₹{commission} (10%)</span>
                                         <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
                                             You Earn: ₹{netEarnings}
@@ -232,19 +263,27 @@ export const IncomingRequestsPage: React.FC = () => {
                                 </div>
 
                                 {/* Action Buttons */}
-                                <div className="flex items-center gap-2 pt-4 mt-4 border-t border-[#E7E5DE] dark:border-[#1E293B]">
+                                <div className="flex items-center gap-2 pt-4 mt-4 border-t border-[#EAE6DC] dark:border-[#1E293B]">
                                     <button
                                         type="button"
                                         onClick={() => handleAccept(req.id)}
                                         disabled={!isKycVerified}
                                         className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-semibold text-xs transition-all shadow-xs ${
                                             isKycVerified
-                                                ? "bg-[#E06236] hover:bg-[#CA5329] text-white"
-                                                : "bg-[#EFECE4] dark:bg-[#1C273A] text-[#7A857F] dark:text-[#6E8579] cursor-not-allowed"
+                                                ? "bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A]"
+                                                : "bg-[#F2EFE9] dark:bg-[#1C273A] text-[#8C877E] dark:text-[#6E8579] cursor-not-allowed"
                                         }`}
                                     >
                                         <CheckCircle2 className="w-4 h-4" />
                                         <span>Accept Booking</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setDetailReq(req)}
+                                        className="px-3 py-2.5 rounded-xl text-xs font-semibold border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#FAF8F5] dark:hover:bg-[#182C43] transition-colors"
+                                    >
+                                        View Details
                                     </button>
 
                                     <button
@@ -261,24 +300,66 @@ export const IncomingRequestsPage: React.FC = () => {
                 </div>
             )}
 
+            {/* Offer Details Modal */}
+            {detailReq && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-sm">
+                    <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <span className="font-mono text-xs font-bold text-[#C6A56B]">
+                                    {detailReq.id}
+                                </span>
+                                <h3 className="text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                    {detailReq.service}
+                                </h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setDetailReq(null)}
+                                className="text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <div className="space-y-2 text-xs text-[#576561] dark:text-[#B3C1BD]">
+                            <p><strong>Category:</strong> {detailReq.category}</p>
+                            <p><strong>Customer:</strong> {detailReq.customer}</p>
+                            <p><strong>Location:</strong> {detailReq.location} ({detailReq.distance})</p>
+                            <p><strong>Scheduled:</strong> {detailReq.date} at {detailReq.time}</p>
+                            <p><strong>Budget:</strong> {detailReq.budget}</p>
+                            <p><strong>Description:</strong> {detailReq.description}</p>
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setDetailReq(null)}
+                                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#101F30] text-white"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Decline Reason Confirmation Modal */}
             {decliningId && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1D14]/70 backdrop-blur-sm">
-                    <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] space-y-4">
+                    <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] space-y-4">
                         <div className="flex items-center justify-between">
-                            <h3 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                            <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Pass Service Request?
                             </h3>
                             <button
                                 type="button"
                                 onClick={() => setDecliningId(null)}
-                                className="text-[#68736D] dark:text-[#94A3B8] hover:text-[#14231C] dark:hover:text-[#F8FAFC]"
+                                className="text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC]"
                             >
                                 ✕
                             </button>
                         </div>
 
-                        <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             Passing this request will immediately route it to the next certified technician in
                             Dinhata. Please indicate reason:
                         </p>
@@ -296,8 +377,8 @@ export const IncomingRequestsPage: React.FC = () => {
                                     onClick={() => setDeclineReason(reason)}
                                     className={`w-full text-left p-2.5 rounded-xl text-xs border transition-all ${
                                         declineReason === reason
-                                            ? "border-[#E06236] bg-[#FDF1EC] dark:bg-[#D4AF37]/15 font-semibold text-[#14231C] dark:text-[#F8FAFC]"
-                                            : "border-[#E7E5DE] dark:border-[#1E293B] text-[#5F6D66] dark:text-[#94A3B8]"
+                                            ? "border-[#B89A56] bg-[#FAF1DA] dark:bg-[#D4AF37]/15 font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
+                                            : "border-[#EAE6DC] dark:border-[#1E293B] text-[#6B675E] dark:text-[#94A3B8]"
                                     }`}
                                 >
                                     {reason}
@@ -316,7 +397,7 @@ export const IncomingRequestsPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setDecliningId(null)}
-                                className="flex-1 py-2.5 rounded-xl bg-[#F4F3EF] dark:bg-[#1C273A] text-[#45524B] dark:text-[#CBD5E1] font-semibold text-xs"
+                                className="flex-1 py-2.5 rounded-xl bg-[#F2EFE9] dark:bg-[#1C273A] text-[#6B675E] dark:text-[#CBD5E1] font-semibold text-xs"
                             >
                                 Cancel
                             </button>
@@ -326,18 +407,18 @@ export const IncomingRequestsPage: React.FC = () => {
             )}
 
             {/* Manpower Crew Offers Section */}
-            <div className="pt-4 border-t border-[#E7E5DE] dark:border-[#1E293B] space-y-4">
+            <div className="pt-4 border-t border-[#EAE6DC] dark:border-[#1E293B] space-y-4">
                 <div>
-                    <h3 className="text-base font-bold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
+                    <h3 className="text-base font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Manpower Crew Assignment Offers ({manpowerOffers.length})
                     </h3>
-                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Group labour and commercial site offers dispatched by NEXORA Operations
                     </p>
                 </div>
 
                 {manpowerOffers.length === 0 ? (
-                    <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs text-[#68736D] dark:text-[#94A3B8] text-center">
+                    <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-xs text-[#6B675E] dark:text-[#94A3B8] text-center">
                         No manpower crew offers pending right now.
                     </div>
                 ) : (
@@ -345,32 +426,32 @@ export const IncomingRequestsPage: React.FC = () => {
                         {manpowerOffers.map((offer) => (
                             <div
                                 key={offer.offerId}
-                                className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-3"
+                                className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-3"
                             >
                                 <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-[#E06236] tracking-tight">
+                                    <span className="text-xs font-bold text-[#9E7F46] tracking-tight">
                                         {offer.requirementId} • {offer.offerId}
                                     </span>
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#D6582D] dark:text-[#E2B94B]">
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B]">
                                         {offer.status}
                                     </span>
                                 </div>
                                 <div>
-                                    <h4 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                    <h4 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                         {offer.workTitle} ({offer.category})
                                     </h4>
                                     {offer.description && (
-                                        <p className="text-xs text-[#5F6D66] dark:text-[#CBD5E1] mt-1">
+                                        <p className="text-xs text-[#6B675E] dark:text-[#CBD5E1] mt-1">
                                             {offer.description}
                                         </p>
                                     )}
                                 </div>
-                                <div className="text-xs text-[#5F6D66] dark:text-[#94A3B8] space-y-1">
+                                <div className="text-xs text-[#6B675E] dark:text-[#94A3B8] space-y-1">
                                     <div>Location: {offer.workLocation}</div>
                                     <div>
                                         Schedule: {offer.startDate} ({offer.durationDays}d) • {offer.workingHours}
                                     </div>
-                                    <div className="font-semibold text-[#D6582D] dark:text-[#E2B94B] tabular-nums">
+                                    <div className="font-semibold text-[#9E7F46] dark:text-[#E2B94B] tabular-nums">
                                         Offered Daily Wage: ₹{offer.offeredDailyWage}/day
                                     </div>
                                 </div>

@@ -291,21 +291,21 @@ export const CustomerBookingsPage: React.FC = () => {
         <>
             {reviewModalBooking && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1D14]/75 backdrop-blur-sm">
-                    <div className="w-full max-w-md p-6 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] space-y-4">
-                        <div className="flex items-center justify-between pb-2 border-b border-[#E7E5DE] dark:border-[#1E293B]">
-                            <h3 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                    <div className="w-full max-w-md p-6 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] space-y-4">
+                        <div className="flex items-center justify-between pb-2 border-b border-[#EAE6DC] dark:border-[#1E293B]">
+                            <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Review {reviewModalBooking.providerName}
                             </h3>
                             <button
                                 type="button"
                                 onClick={() => setReviewModalBooking(null)}
-                                className="text-[#7A857F]"
+                                className="text-[#8C877E]"
                             >
                                 ✕
                             </button>
                         </div>
 
-                        <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             How was your experience for <strong>{reviewModalBooking.serviceName}</strong>?
                         </p>
 
@@ -329,7 +329,7 @@ export const CustomerBookingsPage: React.FC = () => {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold text-[#7A857F] mb-1 uppercase">
+                            <label className="block text-xs font-bold text-[#8C877E] mb-1 uppercase">
                                 Your Feedback
                             </label>
                             <textarea
@@ -337,7 +337,7 @@ export const CustomerBookingsPage: React.FC = () => {
                                 value={reviewComment}
                                 onChange={(e) => setReviewComment(e.target.value)}
                                 placeholder="Describe technician promptness, skill, neatness, and pricing…"
-                                className="w-full px-3 py-2 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs focus:outline-none focus:border-[#E06236]"
+                                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs focus:outline-none focus:border-[#B89A56]"
                             />
                         </div>
 
@@ -346,14 +346,14 @@ export const CustomerBookingsPage: React.FC = () => {
                                 type="button"
                                 disabled={actionBusy}
                                 onClick={() => void handleSubmitReview()}
-                                className="flex-1 py-2.5 rounded-xl bg-[#E06236] hover:bg-[#CA5329] disabled:opacity-50 text-white font-bold text-xs transition"
+                                className="flex-1 py-2.5 rounded-xl bg-[#B89A56] hover:bg-[#2E2C27] disabled:opacity-50 text-white font-bold text-xs transition"
                             >
                                 {actionBusy ? "Posting…" : "Post Review"}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setReviewModalBooking(null)}
-                                className="px-4 py-2.5 rounded-xl bg-[#F4F3EF] dark:bg-[#0B111A] text-[#2E3B35] dark:text-[#CBD5E1] text-xs font-bold"
+                                className="px-4 py-2.5 rounded-xl bg-[#F2EFE9] dark:bg-[#0B111A] text-[#2E2C27] dark:text-[#CBD5E1] text-xs font-bold"
                             >
                                 Cancel
                             </button>
@@ -368,7 +368,7 @@ export const CustomerBookingsPage: React.FC = () => {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="cancel-booking-heading"
-                        className="w-full max-w-md p-6 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] space-y-4"
+                        className="w-full max-w-md p-6 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] space-y-4"
                     >
                         <div className="flex items-center justify-between">
                             <h3
@@ -380,13 +380,13 @@ export const CustomerBookingsPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setCancelModalBooking(null)}
-                                className="text-[#7A857F]"
+                                className="text-[#8C877E]"
                             >
                                 ✕
                             </button>
                         </div>
 
-                        <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8]">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             Please tell us why you are cancelling{" "}
                             <strong>{cancelModalBooking.serviceName}</strong>. Cancellations are
                             only allowed before the provider arrives (<code>PROVIDER_ARRIVED</code>).
@@ -395,7 +395,7 @@ export const CustomerBookingsPage: React.FC = () => {
                         <div>
                             <label
                                 htmlFor="booking-cancel-reason"
-                                className="block text-[11px] font-bold uppercase text-[#7A857F] mb-1"
+                                className="block text-[11px] font-bold uppercase text-[#8C877E] mb-1"
                             >
                                 Cancellation Reason *
                             </label>
@@ -405,7 +405,7 @@ export const CustomerBookingsPage: React.FC = () => {
                                 value={cancelReason}
                                 onChange={(e) => setCancelReason(e.target.value)}
                                 placeholder="E.g. Schedule changed or issue already resolved…"
-                                className="w-full px-3 py-2 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs focus:outline-none focus:border-[#E06236]"
+                                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs focus:outline-none focus:border-[#B89A56]"
                             />
                             {cancelFormError && (
                                 <p className="mt-1.5 text-xs font-semibold text-rose-600">
@@ -426,7 +426,7 @@ export const CustomerBookingsPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => setCancelModalBooking(null)}
-                                className="px-4 py-2.5 rounded-xl bg-[#F4F3EF] dark:bg-[#0B111A] text-[#2E3B35] dark:text-[#CBD5E1] text-xs font-bold"
+                                className="px-4 py-2.5 rounded-xl bg-[#F2EFE9] dark:bg-[#0B111A] text-[#2E2C27] dark:text-[#CBD5E1] text-xs font-bold"
                             >
                                 Back
                             </button>
@@ -440,7 +440,7 @@ export const CustomerBookingsPage: React.FC = () => {
     if (routeBookingId) {
         if (detailLoading) {
             return (
-                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#7A857F]">
+                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-bold text-[#8C877E]">
                     Loading booking {routeBookingId}…
                 </div>
             );
@@ -451,7 +451,7 @@ export const CustomerBookingsPage: React.FC = () => {
                 <div className="space-y-4">
                     <Link
                         to="/customer/bookings"
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E06236] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9E7F46] hover:underline"
                     >
                         <ArrowLeft className="w-4 h-4" />
                         Back to All Bookings
@@ -496,7 +496,7 @@ export const CustomerBookingsPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Link
                         to="/customer/bookings"
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E06236] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9E7F46] hover:underline"
                     >
                         <ArrowLeft className="w-4 h-4" />
                         Back to All Bookings
@@ -505,22 +505,22 @@ export const CustomerBookingsPage: React.FC = () => {
                     <button
                         type="button"
                         onClick={() => void loadBookingDetail(selectedBooking.bookingId)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#131B29] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-bold text-[#5F6D66] dark:text-[#94A3B8] hover:border-[#E06236]"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] hover:border-[#B89A56]"
                     >
-                        <RefreshCw className="w-3.5 h-3.5 text-[#E06236]" />
+                        <RefreshCw className="w-3.5 h-3.5 text-[#9E7F46]" />
                         Refresh
                     </button>
                 </div>
 
-                <div className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] p-6 space-y-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
-                    <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#E7E5DE] dark:border-[#1E293B]">
+                <div className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-6 space-y-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
+                    <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#EAE6DC] dark:border-[#1E293B]">
                         <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-[#113122] text-white">
+                                <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-[#1C1B18] text-white">
                                     {selectedBooking.bookingId}
                                 </span>
                                 {selectedBooking.offerId && (
-                                    <span className="font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F4F3EF] dark:bg-[#0B111A] text-[#7A857F]">
+                                    <span className="font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F2EFE9] dark:bg-[#0B111A] text-[#8C877E]">
                                         Request: {selectedBooking.offerId}
                                     </span>
                                 )}
@@ -533,23 +533,23 @@ export const CustomerBookingsPage: React.FC = () => {
                                 </span>
                             </div>
 
-                            <h2 className="text-xl font-extrabold text-[#14231C] dark:text-[#F8FAFC] pt-1">
+                            <h2 className="text-xl font-extrabold text-[#1C1B18] dark:text-[#F8FAFC] pt-1">
                                 {selectedBooking.serviceName}
                             </h2>
-                            <p className="text-xs text-[#7A857F]">
+                            <p className="text-xs text-[#8C877E]">
                                 {selectedBooking.category}
                                 {selectedBooking.subcategory
                                     ? ` · ${selectedBooking.subcategory}`
                                     : ""}
                             </p>
                             {selectedBooking.description && (
-                                <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8] pt-1">
+                                <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] pt-1">
                                     {selectedBooking.description}
                                 </p>
                             )}
                         </div>
 
-                        <div className="text-right text-xs text-[#7A857F]">
+                        <div className="text-right text-xs text-[#8C877E]">
                             {selectedBooking.createdAt && (
                                 <p>Booked on {formatTimelineTimestamp(selectedBooking.createdAt)}</p>
                             )}
@@ -563,8 +563,8 @@ export const CustomerBookingsPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
                         {/* Provider Info */}
-                        <div className="p-4 rounded-2xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] space-y-2">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#7A857F]">
+                        <div className="p-4 rounded-2xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] space-y-2">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#8C877E]">
                                 Provider Information
                             </p>
                             <div className="flex items-center gap-3">
@@ -572,18 +572,18 @@ export const CustomerBookingsPage: React.FC = () => {
                                     <img
                                         src={selectedBooking.providerPhoto}
                                         alt={selectedBooking.providerName}
-                                        className="w-11 h-11 rounded-full object-cover border border-[#24523C]"
+                                        className="w-11 h-11 rounded-full object-cover border border-[#EAE6DC]"
                                     />
                                 ) : (
-                                    <div className="w-11 h-11 rounded-full bg-[#113122] text-white flex items-center justify-center font-extrabold text-sm">
+                                    <div className="w-11 h-11 rounded-full bg-[#1C1B18] text-white flex items-center justify-center font-extrabold text-sm">
                                         {selectedBooking.providerName.charAt(0).toUpperCase()}
                                     </div>
                                 )}
                                 <div>
-                                    <p className="font-bold text-sm text-[#14231C] dark:text-[#F8FAFC]">
+                                    <p className="font-bold text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                         {selectedBooking.providerName}
                                     </p>
-                                    <p className="text-[11px] text-[#7A857F]">
+                                    <p className="text-[11px] text-[#8C877E]">
                                         {selectedBooking.providerCategory || selectedBooking.category}
                                         {typeof selectedBooking.providerRating === "number"
                                             ? ` · ★ ${selectedBooking.providerRating}`
@@ -596,13 +596,13 @@ export const CustomerBookingsPage: React.FC = () => {
                             </div>
                             {selectedBooking.providerPhone && (
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <p className="flex items-center gap-1.5 text-[#5F6D66] dark:text-[#94A3B8]">
-                                        <Phone className="w-3.5 h-3.5 text-[#E06236]" />
+                                    <p className="flex items-center gap-1.5 text-[#6B675E] dark:text-[#94A3B8]">
+                                        <Phone className="w-3.5 h-3.5 text-[#9E7F46]" />
                                         <span>{selectedBooking.providerPhone}</span>
                                     </p>
                                     <a
                                         href={`tel:${selectedBooking.providerPhone}`}
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E06236] hover:bg-[#CA5329] text-white text-[11px] font-bold"
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-[11px] font-bold"
                                     >
                                         <Phone className="w-3 h-3" />
                                         <span>Call Provider</span>
@@ -610,15 +610,15 @@ export const CustomerBookingsPage: React.FC = () => {
                                 </div>
                             )}
                             {selectedBooking.providerServiceArea && (
-                                <p className="flex items-center gap-1.5 text-[#5F6D66] dark:text-[#94A3B8]">
-                                    <UserCheck className="w-3.5 h-3.5 text-[#E06236]" />
+                                <p className="flex items-center gap-1.5 text-[#6B675E] dark:text-[#94A3B8]">
+                                    <UserCheck className="w-3.5 h-3.5 text-[#9E7F46]" />
                                     <span>Area: {selectedBooking.providerServiceArea}</span>
                                 </p>
                             )}
                             {selectedBooking.providerId && (
                                 <Link
                                     to={`/customer/professionals/${encodeURIComponent(selectedBooking.providerId)}`}
-                                    className="inline-block text-[11px] font-bold text-[#E06236] hover:underline pt-1"
+                                    className="inline-block text-[11px] font-bold text-[#9E7F46] hover:underline pt-1"
                                 >
                                     View Provider Profile →
                                 </Link>
@@ -626,27 +626,27 @@ export const CustomerBookingsPage: React.FC = () => {
                         </div>
 
                         {/* Service Location & Schedule */}
-                        <div className="p-4 rounded-2xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] space-y-2">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#7A857F]">
+                        <div className="p-4 rounded-2xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] space-y-2">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#8C877E]">
                                 Service Location & Schedule
                             </p>
-                            <p className="flex items-start gap-1.5 text-[#14231C] dark:text-[#F8FAFC] font-semibold">
-                                <MapPin className="w-3.5 h-3.5 text-[#E06236] shrink-0 mt-0.5" />
+                            <p className="flex items-start gap-1.5 text-[#1C1B18] dark:text-[#F8FAFC] font-semibold">
+                                <MapPin className="w-3.5 h-3.5 text-[#9E7F46] shrink-0 mt-0.5" />
                                 <span>{selectedBooking.address}</span>
                             </p>
-                            <p className="flex items-center gap-1.5 text-[#5F6D66] dark:text-[#94A3B8]">
-                                <Clock className="w-3.5 h-3.5 text-[#E06236] shrink-0" />
+                            <p className="flex items-center gap-1.5 text-[#6B675E] dark:text-[#94A3B8]">
+                                <Clock className="w-3.5 h-3.5 text-[#9E7F46] shrink-0" />
                                 <span>
                                     {formatDisplayDate(selectedBooking.scheduledDate)} at{" "}
                                     {selectedBooking.scheduledTime}
                                 </span>
                             </p>
                             {showStartOtp && (
-                                <div className="mt-2 p-2.5 rounded-xl bg-[#FDF1EC] dark:bg-[#D4AF37]/15 border border-[#F8E2D7] dark:border-[#D4AF37]/30">
-                                    <span className="text-[10px] font-bold uppercase text-[#D6582D] dark:text-[#E2B94B] block">
+                                <div className="mt-2 p-2.5 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 border border-[#EDE0C2] dark:border-[#D4AF37]/30">
+                                    <span className="text-[10px] font-bold uppercase text-[#9E7F46] dark:text-[#E2B94B] block">
                                         Start-Job OTP
                                     </span>
-                                    <span className="font-mono text-base font-extrabold tracking-widest text-[#E06236]">
+                                    <span className="font-mono text-base font-extrabold tracking-widest text-[#9E7F46]">
                                         {selectedBooking.serviceOtp}
                                     </span>
                                 </div>
@@ -655,32 +655,32 @@ export const CustomerBookingsPage: React.FC = () => {
 
                         {/* Payment Information */}
                         <div
-                            className="p-4 rounded-2xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] space-y-2"
+                            className="p-4 rounded-2xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] space-y-2"
                             data-testid="booking-payment-info"
                         >
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#7A857F] flex items-center gap-1.5">
-                                <CreditCard className="w-3.5 h-3.5 text-[#E06236]" />
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#8C877E] flex items-center gap-1.5">
+                                <CreditCard className="w-3.5 h-3.5 text-[#9E7F46]" />
                                 Payment Information
                             </p>
                             <div className="flex justify-between">
-                                <span className="text-[#7A857F]">Total Amount:</span>
-                                <span className="font-extrabold text-sm text-[#14231C] dark:text-[#F8FAFC]">
+                                <span className="text-[#8C877E]">Total Amount:</span>
+                                <span className="font-extrabold text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                     ₹{selectedBooking.amount}
                                 </span>
                             </div>
                             <div className="flex justify-between text-[11px]">
-                                <span className="text-[#7A857F]">Payment Method:</span>
+                                <span className="text-[#8C877E]">Payment Method:</span>
                                 <span className="font-semibold">{selectedBooking.paymentMethod}</span>
                             </div>
                             <div className="flex justify-between text-[11px]">
-                                <span className="text-[#7A857F]">Payment Status:</span>
+                                <span className="text-[#8C877E]">Payment Status:</span>
                                 <span
                                     className={`font-bold ${
                                         selectedBooking.paymentStatus === "PAID"
                                             ? "text-emerald-600 dark:text-emerald-400"
                                             : selectedBooking.paymentStatus === "REFUNDED"
                                               ? "text-blue-600 dark:text-blue-400"
-                                              : "text-[#D6582D] dark:text-[#E2B94B]"
+                                              : "text-[#9E7F46] dark:text-[#E2B94B]"
                                     }`}
                                 >
                                     {selectedBooking.paymentStatus}
@@ -688,7 +688,7 @@ export const CustomerBookingsPage: React.FC = () => {
                             </div>
                             {selectedBooking.settlementStatus && (
                                 <div className="flex justify-between text-[11px]">
-                                    <span className="text-[#7A857F]">Settlement:</span>
+                                    <span className="text-[#8C877E]">Settlement:</span>
                                     <span className="font-semibold">
                                         {selectedBooking.settlementStatus}
                                     </span>
@@ -696,7 +696,7 @@ export const CustomerBookingsPage: React.FC = () => {
                             )}
                             {selectedBooking.paidAt && (
                                 <div className="flex justify-between text-[11px]">
-                                    <span className="text-[#7A857F]">Paid At:</span>
+                                    <span className="text-[#8C877E]">Paid At:</span>
                                     <span className="font-semibold">
                                         {formatTimelineTimestamp(selectedBooking.paidAt)}
                                     </span>
@@ -704,7 +704,7 @@ export const CustomerBookingsPage: React.FC = () => {
                             )}
                             {selectedBooking.transactionRef && (
                                 <div className="flex justify-between text-[11px]">
-                                    <span className="text-[#7A857F]">Transaction Ref:</span>
+                                    <span className="text-[#8C877E]">Transaction Ref:</span>
                                     <span className="font-mono font-semibold">
                                         {selectedBooking.transactionRef}
                                     </span>
@@ -723,10 +723,10 @@ export const CustomerBookingsPage: React.FC = () => {
                                 <XCircle className="w-4 h-4" />
                                 Cancellation Details
                             </p>
-                            <p className="text-[#14231C] dark:text-[#F8FAFC]">
+                            <p className="text-[#1C1B18] dark:text-[#F8FAFC]">
                                 <strong>Reason:</strong> {selectedBooking.cancellationDetails.reason}
                             </p>
-                            <p className="text-[#5F6D66] dark:text-[#94A3B8]">
+                            <p className="text-[#6B675E] dark:text-[#94A3B8]">
                                 <strong>Cancelled By:</strong>{" "}
                                 <span className="capitalize">
                                     {selectedBooking.cancellationDetails.cancelledBy}
@@ -769,15 +769,15 @@ export const CustomerBookingsPage: React.FC = () => {
 
                     {/* Booking Progress Timeline & Transition Timestamps */}
                     <div className="space-y-4 pt-2" data-testid="booking-timeline-section">
-                        <h3 className="text-sm font-extrabold text-[#14231C] dark:text-[#F8FAFC] flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-[#E06236]" />
+                        <h3 className="text-sm font-extrabold text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-[#9E7F46]" />
                             Booking Progress & Status Timeline
                         </h3>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {/* Lifecycle Milestones */}
                             <div className="space-y-2">
-                                <p className="text-[11px] font-bold uppercase text-[#7A857F]">
+                                <p className="text-[11px] font-bold uppercase text-[#8C877E]">
                                     Lifecycle Progress
                                 </p>
                                 <ol className="space-y-2">
@@ -793,10 +793,10 @@ export const CustomerBookingsPage: React.FC = () => {
                                                 key={step}
                                                 className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs ${
                                                     isCurrent
-                                                        ? "border-[#E06236] bg-[#FDF1EC] dark:bg-[#D4AF37]/15 font-bold"
+                                                        ? "border-[#B89A56] bg-[#FAF1DA] dark:bg-[#D4AF37]/15 font-bold"
                                                         : reached
                                                           ? "border-emerald-500/30 bg-emerald-500/5"
-                                                          : "border-[#E7E5DE] dark:border-[#1E293B] opacity-60"
+                                                          : "border-[#EAE6DC] dark:border-[#1E293B] opacity-60"
                                                 }`}
                                             >
                                                 <span className="flex items-center gap-2">
@@ -809,7 +809,7 @@ export const CustomerBookingsPage: React.FC = () => {
                                                     />
                                                     <span>{step.replace(/_/g, " ")}</span>
                                                 </span>
-                                                <span className="text-[11px] text-[#7A857F] font-mono">
+                                                <span className="text-[11px] text-[#8C877E] font-mono">
                                                     {recorded?.timestamp
                                                         ? formatTimelineTimestamp(recorded.timestamp)
                                                         : reached
@@ -824,11 +824,11 @@ export const CustomerBookingsPage: React.FC = () => {
 
                             {/* Recorded Transitions Log */}
                             <div className="space-y-2">
-                                <p className="text-[11px] font-bold uppercase text-[#7A857F]">
+                                <p className="text-[11px] font-bold uppercase text-[#8C877E]">
                                     Transition Audit Log ({selectedBooking.timeline.length})
                                 </p>
                                 {selectedBooking.timeline.length === 0 ? (
-                                    <p className="text-xs text-[#7A857F]">
+                                    <p className="text-xs text-[#8C877E]">
                                         No status transitions recorded yet.
                                     </p>
                                 ) : (
@@ -836,18 +836,18 @@ export const CustomerBookingsPage: React.FC = () => {
                                         {selectedBooking.timeline.map((event, idx) => (
                                             <div
                                                 key={`${event.status}-${idx}`}
-                                                className="p-3 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs space-y-1"
+                                                className="p-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs space-y-1"
                                             >
                                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                                    <span className="font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                                    <span className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                         {event.status.replace(/_/g, " ")}
                                                     </span>
-                                                    <span className="text-[11px] font-mono text-[#7A857F]">
+                                                    <span className="text-[11px] font-mono text-[#8C877E]">
                                                         {formatTimelineTimestamp(event.timestamp)}
                                                     </span>
                                                 </div>
                                                 {event.note && (
-                                                    <p className="text-[#5F6D66] dark:text-[#94A3B8]">
+                                                    <p className="text-[#6B675E] dark:text-[#94A3B8]">
                                                         {event.note}
                                                     </p>
                                                 )}
@@ -860,7 +860,7 @@ export const CustomerBookingsPage: React.FC = () => {
                     </div>
 
                     {/* Actions Footer */}
-                    <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[#E7E5DE] dark:border-[#1E293B]">
+                    <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[#EAE6DC] dark:border-[#1E293B]">
                         {selectedBooking.status === "SERVICE_COMPLETED" && (
                             <button
                                 type="button"
@@ -881,7 +881,7 @@ export const CustomerBookingsPage: React.FC = () => {
                                     type="button"
                                     disabled={actionBusy}
                                     onClick={() => setReviewModalBooking(selectedBooking)}
-                                    className="px-4 py-2 rounded-xl bg-[#E06236] hover:bg-[#CA5329] disabled:opacity-50 text-white font-bold text-xs shadow-xs flex items-center gap-1.5"
+                                    className="px-4 py-2 rounded-xl bg-[#B89A56] hover:bg-[#2E2C27] disabled:opacity-50 text-white font-bold text-xs shadow-xs flex items-center gap-1.5"
                                 >
                                     <Star className="w-3.5 h-3.5" />
                                     <span>Leave a Review</span>
@@ -896,7 +896,7 @@ export const CustomerBookingsPage: React.FC = () => {
                                     to={`/customer/messages?bookingId=${encodeURIComponent(
                                         selectedBooking.bookingId
                                     )}`}
-                                    className="px-3.5 py-2 rounded-xl bg-[#113122] hover:bg-[#194530] dark:bg-[#1C273A] dark:hover:bg-[#243044] text-white font-semibold text-xs flex items-center gap-1.5"
+                                    className="px-3.5 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#1C273A] dark:hover:bg-[#243044] text-white font-semibold text-xs flex items-center gap-1.5"
                                 >
                                     <MessageSquare className="w-3.5 h-3.5" />
                                     <span>Chat Provider</span>
@@ -925,16 +925,16 @@ export const CustomerBookingsPage: React.FC = () => {
         <div className="space-y-6">
             <PortalHeaderBanner>
                 <div>
-                    <h2 className="text-2xl font-extrabold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
+                    <h2 className="text-2xl font-extrabold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         My Service Bookings
                     </h2>
-                    <p className="text-xs text-[#64706A] dark:text-[#94A3B8] mt-0.5">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         View all bookings, filter by status and date, inspect timelines, confirm completion, or cancel before arrival
                     </p>
                 </div>
 
-                <div className="text-xs font-semibold text-[#7A857F] dark:text-[#94A3B8]">
-                    Total Bookings: <strong className="text-[#E06236] dark:text-[#E2B94B]">{bookings.length}</strong>
+                <div className="px-4 py-1.5 rounded-full border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-xs font-semibold text-[#6B675E] dark:text-[#94A3B8]">
+                    Total Bookings: <strong className="text-[#1C1B18] dark:text-[#E2B94B]">{bookings.length}</strong>
                 </div>
             </PortalHeaderBanner>
 
@@ -966,8 +966,8 @@ export const CustomerBookingsPage: React.FC = () => {
                             }
                             className={`px-4 py-2 rounded-full text-xs whitespace-nowrap transition-all ${
                                 activeTab === tab.key && statusFilter === "ALL"
-                                    ? "bg-[#E06236] text-white font-bold shadow-xs border border-[#E06236]"
-                                    : "bg-white dark:bg-[#131B29] text-[#2B3932] dark:text-[#CBD5E1] font-semibold border border-[#E5E3DC] dark:border-[#1E293B] hover:border-[#E06236]/60"
+                                    ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] font-bold shadow-xs border border-[#B89A56]"
+                                    : "bg-white dark:bg-[#131B29] text-[#2E2C27] dark:text-[#CBD5E1] font-semibold border border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56]/60"
                             }`}
                         >
                             {tab.label}
@@ -975,12 +975,12 @@ export const CustomerBookingsPage: React.FC = () => {
                     ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 p-3.5 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B]">
+                <div className="flex flex-wrap items-center gap-3 p-3.5 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B]">
                     <div className="flex items-center gap-2 text-xs">
-                        <Filter className="w-3.5 h-3.5 text-[#E06236]" />
+                        <Filter className="w-3.5 h-3.5 text-[#9E7F46]" />
                         <label
                             htmlFor="booking-status-filter"
-                            className="font-bold text-[#5F6D66] dark:text-[#94A3B8]"
+                            className="font-bold text-[#6B675E] dark:text-[#94A3B8]"
                         >
                             Status:
                         </label>
@@ -991,7 +991,7 @@ export const CustomerBookingsPage: React.FC = () => {
                             onChange={(e) =>
                                 updateSearchParam({ status: e.target.value })
                             }
-                            className="px-3 py-1.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="px-3 py-1.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         >
                             {STATUS_FILTER_OPTIONS.map((opt) => (
                                 <option key={opt.value} value={opt.value}>
@@ -1002,10 +1002,10 @@ export const CustomerBookingsPage: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2 text-xs">
-                        <Calendar className="w-3.5 h-3.5 text-[#E06236]" />
+                        <Calendar className="w-3.5 h-3.5 text-[#9E7F46]" />
                         <label
                             htmlFor="booking-date-filter"
-                            className="font-bold text-[#5F6D66] dark:text-[#94A3B8]"
+                            className="font-bold text-[#6B675E] dark:text-[#94A3B8]"
                         >
                             Scheduled Date:
                         </label>
@@ -1017,7 +1017,7 @@ export const CustomerBookingsPage: React.FC = () => {
                             onChange={(e) =>
                                 updateSearchParam({ date: e.target.value })
                             }
-                            className="px-3 py-1.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
+                            className="px-3 py-1.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
                     </div>
 
@@ -1027,7 +1027,7 @@ export const CustomerBookingsPage: React.FC = () => {
                             onClick={() =>
                                 updateSearchParam({ status: "ALL", date: "" })
                             }
-                            className="ml-auto px-3 py-1.5 rounded-full text-xs font-bold text-[#E06236] hover:underline"
+                            className="ml-auto px-3 py-1.5 rounded-full text-xs font-bold text-[#9E7F46] hover:underline"
                         >
                             Clear Filters
                         </button>
@@ -1036,21 +1036,21 @@ export const CustomerBookingsPage: React.FC = () => {
             </div>
 
             {loading ? (
-                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#7A857F]">
+                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-bold text-[#8C877E]">
                     Loading your bookings…
                 </div>
             ) : bookings.length === 0 ? (
-                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B]">
-                    <CalendarCheck className="w-10 h-10 mx-auto mb-3 text-[#E06236]" />
-                    <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B]">
+                    <CalendarCheck className="w-10 h-10 mx-auto mb-3 text-[#9E7F46]" />
+                    <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         No bookings match the selected filters
                     </h3>
-                    <p className="text-xs text-[#7A857F] mt-1 mb-4">
+                    <p className="text-xs text-[#8C877E] mt-1 mb-4">
                         Discover local services and post a request to schedule verified professionals.
                     </p>
                     <Link
                         to="/customer/services"
-                        className="inline-block px-5 py-2.5 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition"
+                        className="inline-block px-5 py-2.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs font-bold transition"
                     >
                         Explore Services
                     </Link>
@@ -1077,97 +1077,115 @@ export const CustomerBookingsPage: React.FC = () => {
 
                         const cancellable = isBookingCustomerCancellable(booking);
                         const adminOnlyCancel = requiresAdminCancelNotice(booking);
+                        const isCancelled = booking.status === "CANCELLED";
+
+                        const cardAccent = isCancelled
+                            ? {
+                                  leftBorder: "border-l-[#F43F5E] dark:border-l-[#FB7185]",
+                                  pill: "bg-[#FEECEC] dark:bg-rose-500/15 text-[#E11D48] dark:text-rose-400 border border-[#FECDD3] dark:border-rose-500/30",
+                                  dot: "bg-[#E11D48] dark:bg-rose-400",
+                              }
+                            : isCompleted
+                              ? {
+                                    leftBorder: "border-l-[#10B981] dark:border-l-[#34D399]",
+                                    pill: "bg-[#E6F4EC] dark:bg-emerald-500/15 text-[#16A34A] dark:text-emerald-400 border border-[#CBEAD7] dark:border-emerald-500/30",
+                                    dot: "bg-[#16A34A] dark:bg-emerald-400",
+                                }
+                              : {
+                                    leftBorder: "border-l-[#D97706] dark:border-l-[#E2B94B]",
+                                    pill: "bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/30",
+                                    dot: "bg-[#D97706] dark:bg-[#E2B94B]",
+                                };
 
                         return (
                             <div
                                 key={booking.id}
-                                className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4 hover:border-[#E06236]/50 transition-all"
+                                className={`rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] border-l-[3px] ${cardAccent.leftBorder} p-5 shadow-[0_2px_10px_-3px_rgba(28,27,24,0.06)] dark:shadow-[0_6px_20px_-6px_rgba(0,0,0,0.45)] space-y-4 hover:border-[#B89A56]/50 transition-all`}
                             >
-                                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E7E5DE] dark:border-[#1E293B]">
-                                    <div className="flex items-center gap-2">
-                                        <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-[#113122] text-white">
+                                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EAE6DC] dark:border-[#1E293B]">
+                                    <div className="flex items-center gap-2.5">
+                                        <span className="font-mono text-xs font-bold px-3 py-1 rounded-lg bg-[#1C1B18] dark:bg-[#1C273A] text-white dark:text-[#E2B94B]">
                                             {booking.bookingId}
                                         </span>
-                                        <span className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                        <span className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {booking.serviceName}
                                         </span>
                                     </div>
 
                                     <span
-                                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${getStatusBadgeClass(
-                                            booking.status
-                                        )}`}
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] font-bold uppercase tracking-wider ${cardAccent.pill}`}
                                     >
+                                        <span className={`w-1.5 h-1.5 rounded-full ${cardAccent.dot}`} />
                                         {booking.status.replace(/_/g, " ")}
                                     </span>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                                     <div className="space-y-1.5">
-                                        <p className="text-[#7A857F] uppercase font-bold text-[10px]">
+                                        <p className="text-[#8C877E] uppercase font-bold text-[10px]">
                                             Assigned Professional
                                         </p>
-                                        <p className="font-bold text-[#14231C] dark:text-[#F8FAFC]">
+                                        <p className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {booking.providerName}
                                         </p>
                                         {booking.providerPhone && (
-                                            <div className="flex items-center gap-2 text-[#5F6D66] dark:text-[#94A3B8]">
-                                                <Phone className="w-3.5 h-3.5 text-[#E06236]" />
+                                            <div className="flex items-center gap-2 text-[#6B675E] dark:text-[#94A3B8]">
+                                                <Phone className="w-3.5 h-3.5 text-[#9E7F46]" />
                                                 <a
                                                     href={`tel:${booking.providerPhone}`}
-                                                    className="font-semibold text-[#14231C] dark:text-[#F8FAFC] hover:text-[#E06236] underline decoration-[#E06236]/50"
+                                                    className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:text-[#9E7F46] underline decoration-[#E06236]/50"
                                                 >
                                                     {booking.providerPhone}
                                                 </a>
                                             </div>
                                         )}
-                                        <div className="flex items-center gap-1.5 text-[#5F6D66] dark:text-[#94A3B8]">
-                                            <MapPin className="w-3.5 h-3.5 text-[#E06236] shrink-0" />
+                                        <div className="flex items-center gap-1.5 text-[#6B675E] dark:text-[#94A3B8]">
+                                            <MapPin className="w-3.5 h-3.5 text-[#9E7F46] shrink-0" />
                                             <span className="truncate">{booking.address}</span>
                                         </div>
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <p className="text-[#7A857F] uppercase font-bold text-[10px]">
+                                        <p className="text-[#8C877E] uppercase font-bold text-[10px]">
                                             Scheduled Slot
                                         </p>
-                                        <div className="flex items-center gap-1.5 text-[#14231C] dark:text-[#F8FAFC] font-semibold">
-                                            <Clock className="w-3.5 h-3.5 text-[#E06236]" />
+                                        <div className="flex items-center gap-1.5 text-[#1C1B18] dark:text-[#F8FAFC] font-semibold">
+                                            <Clock className="w-3.5 h-3.5 text-[#9E7F46]" />
                                             <span>
                                                 {formatDisplayDate(booking.scheduledDate)} at{" "}
                                                 {booking.scheduledTime}
                                             </span>
                                         </div>
                                         {showStartOtp && (
-                                            <div className="p-2.5 rounded-xl bg-[#FDF1EC] dark:bg-[#D4AF37]/15 border border-[#F8E2D7] dark:border-[#D4AF37]/30 text-[#D6582D] dark:text-[#E2B94B]">
+                                            <div className="p-2.5 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 border border-[#EDE0C2] dark:border-[#D4AF37]/30 text-[#9E7F46] dark:text-[#E2B94B]">
                                                 <span className="text-[10px] uppercase font-bold block">
                                                     Start-Job OTP
                                                 </span>
-                                                <span className="font-mono text-base font-extrabold tracking-widest text-[#E06236]">
+                                                <span className="font-mono text-base font-extrabold tracking-widest text-[#9E7F46]">
                                                     {booking.serviceOtp}
                                                 </span>
                                             </div>
                                         )}
                                     </div>
 
-                                    <div className="p-3.5 rounded-2xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] space-y-1">
+                                    <div className="p-3.5 rounded-2xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] space-y-1">
                                         <div className="flex justify-between">
-                                            <span className="text-[#7A857F]">Total Payable:</span>
-                                            <span className="font-extrabold text-sm text-[#14231C] dark:text-[#F8FAFC]">
+                                            <span className="text-[#8C877E]">Total Payable:</span>
+                                            <span className="font-extrabold text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                                 ₹{booking.amount}
                                             </span>
                                         </div>
                                         <div className="flex justify-between text-[11px]">
-                                            <span className="text-[#7A857F]">Payment Method:</span>
+                                            <span className="text-[#8C877E]">Payment Method:</span>
                                             <span className="font-semibold">{booking.paymentMethod}</span>
                                         </div>
                                         <div className="flex justify-between text-[11px]">
-                                            <span className="text-[#7A857F]">Payment Status:</span>
+                                            <span className="text-[#8C877E]">Payment Status:</span>
                                             <span
                                                 className={`font-bold ${
                                                     booking.paymentStatus === "PAID"
                                                         ? "text-emerald-600 dark:text-emerald-400"
-                                                        : "text-[#D6582D] dark:text-[#E2B94B]"
+                                                        : "text-[#9E7F46] dark:text-[#E2B94B]"
                                                 }`}
                                             >
                                                 {booking.paymentStatus}
@@ -1197,13 +1215,13 @@ export const CustomerBookingsPage: React.FC = () => {
                                     </div>
                                 )}
 
-                                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E7E5DE] dark:border-[#1E293B]">
+                                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#EAE6DC] dark:border-[#1E293B]">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <Link
                                             to={`/customer/bookings/${encodeURIComponent(
                                                 booking.bookingId
                                             )}`}
-                                            className="px-3.5 py-2 rounded-xl border border-[#113122] dark:border-[#2F6349] text-[#14231C] dark:text-[#F8FAFC] hover:bg-[#113122] hover:text-white dark:hover:bg-[#1C273A] font-semibold text-xs transition-all"
+                                            className="px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-[#1C1B18] dark:text-[#F8FAFC] hover:border-[#B89A56] hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A] font-semibold text-xs transition-all"
                                         >
                                             View Details & Timeline
                                         </Link>
@@ -1228,7 +1246,7 @@ export const CustomerBookingsPage: React.FC = () => {
                                                     type="button"
                                                     disabled={actionBusy}
                                                     onClick={() => setReviewModalBooking(booking)}
-                                                    className="px-4 py-2 rounded-xl bg-[#E06236] hover:bg-[#CA5329] disabled:opacity-50 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5"
+                                                    className="px-4 py-2 rounded-xl bg-[#B89A56] hover:bg-[#2E2C27] disabled:opacity-50 text-white font-bold text-xs shadow-xs transition-all flex items-center gap-1.5"
                                                 >
                                                     <Star className="w-3.5 h-3.5" />
                                                     <span>Leave a Review</span>
@@ -1243,7 +1261,7 @@ export const CustomerBookingsPage: React.FC = () => {
                                                     to={`/customer/messages?bookingId=${encodeURIComponent(
                                                         booking.bookingId
                                                     )}`}
-                                                    className="px-3.5 py-2 rounded-xl bg-[#113122] hover:bg-[#194530] dark:bg-[#1C273A] dark:hover:bg-[#243044] text-white font-semibold text-xs transition-all flex items-center gap-1.5"
+                                                    className="px-3.5 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] font-semibold text-xs transition-all flex items-center gap-1.5"
                                                 >
                                                     <MessageSquare className="w-3.5 h-3.5" />
                                                     <span>Chat Provider</span>
@@ -1262,7 +1280,7 @@ export const CustomerBookingsPage: React.FC = () => {
                                         )}
                                     </div>
 
-                                    <div className="text-[11px] text-[#7A857F] font-mono">
+                                    <div className="text-[11px] text-[#8C877E] font-mono">
                                         {latestEvent
                                             ? `Last update: ${latestEvent.status.replace(/_/g, " ")} (${formatTimelineTimestamp(
                                                   latestEvent.timestamp

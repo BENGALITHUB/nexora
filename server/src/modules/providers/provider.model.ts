@@ -58,12 +58,20 @@ const serviceOfferSchema = new Schema(
             },
         ],
         matchingMeta: {
+            dispatchId: { type: String },
             candidatesEvaluated: { type: Number, default: 0 },
-            radiusTierKm: { type: Number, default: 10 },
+            radiusTierKm: { type: Number, default: 5 },
             providerAssignedName: { type: String },
             noMatchReason: { type: String },
             currentRound: { type: Number, default: 1 },
+            batchNumber: { type: Number },
+            isPaused: { type: Boolean },
+            pausedAt: { type: Date },
+            pausedReason: { type: String },
+            matchingRetryCount: { type: Number },
+            lastMatchingError: { type: String },
         },
+        matchingLockUntil: { type: Date, index: true },
         reviewStatus: {
             type: String,
             enum: ["PENDING_REVIEW", "APPROVED", "REJECTED", "NEEDS_CLARIFICATION"],
@@ -103,6 +111,7 @@ const serviceOfferSchema = new Schema(
                 providerName: { type: String, required: true },
                 distanceKm: { type: Number },
                 roundBand: { type: Number, default: 1 },
+                batchNumber: { type: Number, default: 1 },
                 sentAt: { type: Date, default: Date.now },
                 expiresAt: { type: Date, required: true },
                 status: {
@@ -152,7 +161,7 @@ export const ServiceOfferModel = model("ServiceOffer", serviceOfferSchema);
 const bookingSchema = new Schema(
     {
         bookingId: { type: String, required: true, unique: true, index: true },
-        offerId: { type: String, index: true },
+        offerId: { type: String },
         providerId: { type: Schema.Types.ObjectId, ref: "User", required: false, index: true },
         customerId: { type: Schema.Types.ObjectId, ref: "User" },
         customerName: { type: String, required: true },
@@ -207,6 +216,14 @@ const bookingSchema = new Schema(
         ],
     },
     { timestamps: true }
+);
+
+bookingSchema.index(
+    { offerId: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { offerId: { $type: "string" } },
+    }
 );
 
 export const BookingModel = model("Booking", bookingSchema);

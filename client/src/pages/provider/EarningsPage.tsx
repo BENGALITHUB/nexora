@@ -47,14 +47,14 @@ export const EarningsPage: React.FC = () => {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5 w-full">
             {/* Header */}
             <PortalHeaderBanner>
                 <div>
-                    <h2 className="text-xl font-bold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
+                    <h2 className="text-xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Earnings & Financial Statements
                     </h2>
-                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Transparent fee breakdown, job payouts, and automated weekly bank ledger
                     </p>
                 </div>
@@ -63,45 +63,45 @@ export const EarningsPage: React.FC = () => {
                     type="button"
                     onClick={handleExportCSV}
                     disabled={downloading}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] hover:border-[#E06236] transition-colors shadow-[0_1px_2px_rgba(17,49,34,0.03)]"
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:border-[#B89A56] transition-colors shadow-[0_1px_2px_rgba(17,49,34,0.03)]"
                 >
-                    <Download className="w-4 h-4 text-[#E06236]" />
+                    <Download className="w-4 h-4 text-[#9E7F46]" />
                     <span>{downloading ? "Generating CSV…" : "Export Statement (.CSV)"}</span>
                 </button>
             </PortalHeaderBanner>
 
             {/* KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)]">
-                    <span className="text-[11px] font-bold text-[#7A857F] dark:text-[#94A3B8] uppercase tracking-wider">Total Net Earned</span>
-                    <div className="text-2xl font-bold tracking-tight tabular-nums text-[#14231C] dark:text-[#F8FAFC] mt-1">
+                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)]">
+                    <span className="text-[11px] font-bold text-[#8C877E] dark:text-[#94A3B8] uppercase tracking-wider">Total Net Earned</span>
+                    <div className="text-2xl font-bold tracking-tight tabular-nums text-[#1C1B18] dark:text-[#F8FAFC] mt-1">
                         {earnings.totalEarnings}
                     </div>
-                    <p className="text-[11px] text-[#68736D] dark:text-[#94A3B8] mt-1">100% Realized Revenue</p>
+                    <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1">100% Realized Revenue</p>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)]">
-                    <span className="text-[11px] font-bold text-[#7A857F] dark:text-[#94A3B8] uppercase tracking-wider">This Month</span>
+                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)]">
+                    <span className="text-[11px] font-bold text-[#8C877E] dark:text-[#94A3B8] uppercase tracking-wider">This Month</span>
                     <div className="text-2xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">
                         {earnings.monthEarnings}
                     </div>
-                    <p className="text-[11px] text-[#68736D] dark:text-[#94A3B8] mt-1">November 2026</p>
+                    <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1">November 2026</p>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)]">
-                    <span className="text-[11px] font-bold text-[#7A857F] dark:text-[#94A3B8] uppercase tracking-wider">This Week</span>
-                    <div className="text-2xl font-bold tracking-tight tabular-nums text-[#14231C] dark:text-[#F8FAFC] mt-1">
+                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)]">
+                    <span className="text-[11px] font-bold text-[#8C877E] dark:text-[#94A3B8] uppercase tracking-wider">This Week</span>
+                    <div className="text-2xl font-bold tracking-tight tabular-nums text-[#1C1B18] dark:text-[#F8FAFC] mt-1">
                         {earnings.weekEarnings}
                     </div>
-                    <p className="text-[11px] text-[#68736D] dark:text-[#94A3B8] mt-1">Current Active Week</p>
+                    <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1">Current Active Week</p>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)]">
-                    <span className="text-[11px] font-bold text-[#7A857F] dark:text-[#94A3B8] uppercase tracking-wider">Pending Settlement</span>
-                    <div className="text-2xl font-bold tracking-tight tabular-nums text-[#E06236] mt-1">
+                <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)]">
+                    <span className="text-[11px] font-bold text-[#8C877E] dark:text-[#94A3B8] uppercase tracking-wider">Pending Settlement</span>
+                    <div className="text-2xl font-bold tracking-tight tabular-nums text-[#9E7F46] mt-1">
                         {earnings.pendingSettlements}
                     </div>
-                    <p className="text-[11px] text-[#68736D] dark:text-[#94A3B8] mt-1">IMPS Payout on Tuesday</p>
+                    <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1">IMPS Payout on Tuesday</p>
                 </div>
             </div>
 
@@ -109,7 +109,7 @@ export const EarningsPage: React.FC = () => {
             <div className="p-6 rounded-2xl bg-gradient-to-r from-[#102E20] via-[#17402C] to-[#1D4B34] border border-[#24523C] text-[#F5F4EE] shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#E06236] text-white">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A]">
                             Platform Transparency
                         </span>
                         <h3 className="text-sm font-bold text-white">
@@ -139,19 +139,19 @@ export const EarningsPage: React.FC = () => {
             </div>
 
             {/* Transactions Ledger Table */}
-            <div className="rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] overflow-hidden">
-                <div className="p-5 border-b border-[#E7E5DE] dark:border-[#1E293B] flex items-center justify-between">
+            <div className="rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] overflow-hidden">
+                <div className="p-5 border-b border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between">
                     <div>
-                        <h3 className="text-[15px] font-bold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
+                        <h3 className="text-[15px] font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                             Recent Job Transaction Ledger
                         </h3>
-                        <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">Audited itemized earnings per booking</p>
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">Audited itemized earnings per booking</p>
                     </div>
                 </div>
 
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                        <thead className="bg-[#FAF9F5] dark:bg-[#0B111A] text-[#7A857F] dark:text-[#94A3B8] uppercase font-bold text-[10px] tracking-wider border-b border-[#E7E5DE] dark:border-[#1E293B]">
+                        <thead className="bg-[#FAF8F4] dark:bg-[#0B111A] text-[#8C877E] dark:text-[#94A3B8] uppercase font-bold text-[10px] tracking-wider border-b border-[#EAE6DC] dark:border-[#1E293B]">
                             <tr>
                                 <th className="px-5 py-3.5">Booking / Date</th>
                                 <th className="px-5 py-3.5">Customer & Service</th>
@@ -163,20 +163,20 @@ export const EarningsPage: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-[#E7E5DE] dark:divide-[#1E293B] tabular-nums">
                             {earnings.recentTransactions.map((tx: any) => (
-                                <tr key={tx.id} className="hover:bg-[#FAF9F5] dark:hover:bg-[#1C273A]/40 transition-colors">
+                                <tr key={tx.id} className="hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A]/40 transition-colors">
                                     <td className="px-5 py-4">
-                                        <span className="font-bold text-[#E06236] block">
+                                        <span className="font-bold text-[#9E7F46] block">
                                             {tx.bookingId}
                                         </span>
-                                        <span className="text-[11px] text-[#68736D] dark:text-[#94A3B8]">{tx.date}</span>
+                                        <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">{tx.date}</span>
                                     </td>
                                     <td className="px-5 py-4">
-                                        <span className="font-semibold text-[#14231C] dark:text-[#F8FAFC] block">
+                                        <span className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC] block">
                                             {tx.service}
                                         </span>
-                                        <span className="text-[11px] text-[#68736D] dark:text-[#94A3B8]">Customer: {tx.customerName}</span>
+                                        <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">Customer: {tx.customerName}</span>
                                     </td>
-                                    <td className="px-5 py-4 text-right font-medium text-[#14231C] dark:text-[#F8FAFC]">
+                                    <td className="px-5 py-4 text-right font-medium text-[#1C1B18] dark:text-[#F8FAFC]">
                                         ₹{tx.grossAmount}
                                     </td>
                                     <td className="px-5 py-4 text-right text-rose-600 dark:text-rose-400 font-medium">
@@ -190,7 +190,7 @@ export const EarningsPage: React.FC = () => {
                                             className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                                                 tx.status === "SETTLED"
                                                     ? "bg-[#E6F4EC] dark:bg-emerald-500/20 text-[#177A4D] dark:text-emerald-400 border border-[#CBE7D6] dark:border-emerald-500/30"
-                                                    : "bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#D6582D] dark:text-[#E2B94B]"
+                                                    : "bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B]"
                                             }`}
                                         >
                                             {tx.status.replace(/_/g, " ")}

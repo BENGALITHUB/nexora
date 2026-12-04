@@ -187,7 +187,7 @@ export class ManpowerService {
                 ? { type: "Point" as const, coordinates: [data.longitude, data.latitude] }
                 : undefined;
 
-        const created = await ManpowerRequirementModel.create({
+        const docPayload = {
             requirementId,
             customerId: customer._id,
             customerName: customer.fullName,
@@ -213,9 +213,26 @@ export class ManpowerService {
             budgetEstimated: data.budgetEstimated,
             specialInstructions: data.specialInstructions,
             supportingImages: data.supportingImages || [],
-            status: "PENDING_REVIEW",
-            idempotencyKey: data.idempotencyKey,
-        });
+            status: "PENDING_REVIEW" as const,
+            ...(data.idempotencyKey ? { idempotencyKey: data.idempotencyKey } : {}),
+        };
+
+        let created: any;
+        try {
+            created = await ManpowerRequirementModel.create(docPayload);
+        } catch (err: any) {
+            const mongoCode = err?.code ?? err?.cause?.code;
+            if (mongoCode === 11000 && !data.idempotencyKey) {
+                // Drop legacy compound sparse index that treated undefined idempotencyKey as null
+                await ManpowerRequirementModel.collection
+                    .dropIndex("customerId_1_idempotencyKey_1")
+                    .catch(() => {});
+                await ManpowerRequirementModel.syncIndexes().catch(() => {});
+                created = await ManpowerRequirementModel.create(docPayload);
+            } else {
+                throw err;
+            }
+        }
 
         await addStatusHistory({
             requirementId: created.requirementId,
