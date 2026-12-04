@@ -177,7 +177,12 @@ export async function loginWithPassword(
     }
 
     // Account status check
-    if (user.status === "suspended" || user.status === "rejected") {
+    if (
+        user.status === "suspended" ||
+        user.accountStatus === "suspended" ||
+        user.status === "rejected" ||
+        user.accountStatus === "rejected"
+    ) {
         throw new ApiError(
             403,
             "ACCOUNT_SUSPENDED",
@@ -191,6 +196,24 @@ export async function loginWithPassword(
             403,
             "PROVIDER_NOT_ACTIVE",
             "Your professional account is currently pending verification. You will be able to log in once your application is approved."
+        );
+    }
+
+    // Email verification check for customers
+    if (user.role === "customer" && user.emailVerified === false) {
+        throw new ApiError(
+            403,
+            "EMAIL_NOT_VERIFIED",
+            "Please verify your email address before signing in."
+        );
+    }
+
+    // Customer active status check (auto-activated or migrated/approved)
+    if (user.role === "customer" && user.status !== "active") {
+        throw new ApiError(
+            403,
+            "CUSTOMER_NOT_ACTIVE",
+            "Your customer account is not active yet. Please contact support."
         );
     }
 

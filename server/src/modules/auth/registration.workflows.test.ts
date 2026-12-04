@@ -95,9 +95,10 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
                 fullName: "Aarav Sharma",
                 mobile: "9876543210",
                 role: "customer",
-                status: "pending",
-                accountStatus: "pending",
-                approvalStatus: "pending",
+                status: "active",
+                accountStatus: "active",
+                approvalStatus: "approved",
+                activationSource: "automatic",
                 emailVerified: true,
                 emailVerifiedAt: new Date(),
                 phoneVerified: false,
@@ -107,6 +108,7 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
             const savedAddressCreate = vi
                 .spyOn(SavedAddressModel, "create")
                 .mockResolvedValue({} as never);
+            vi.spyOn(emailService, "sendAccountActivation").mockResolvedValue(true);
 
             const req = {
                 body: { data: validCustomerInput },
@@ -118,25 +120,26 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
             };
 
             await registerCustomer(req as never, res as never);
-            expect(emailService.queueAccountEmail).toHaveBeenCalledOnce();
-            expect(emailService.queueAccountEmail).toHaveBeenCalledWith(
-                expect.objectContaining({ role: "customer" }),
-                "receipt"
+            expect(emailService.sendAccountActivation).toHaveBeenCalledOnce();
+            expect(emailService.sendAccountActivation).toHaveBeenCalledWith(
+                expect.objectContaining({ role: "customer" })
             );
 
             expect(res.status).toHaveBeenCalledWith(201);
             expect(res.json).toHaveBeenCalledWith(
                 expect.objectContaining({
                     success: true,
-                    message: "Registration submitted successfully. Your account is awaiting administrator approval.",
-                    data: {
+                    message: expect.stringContaining("account is active"),
+                    data: expect.objectContaining({
+                        activated: true,
+                        emailSent: true,
                         user: expect.objectContaining({
                             email: "aarav.sharma@example.com",
                             role: "customer",
-                            status: "pending",
+                            status: "active",
                             emailVerified: true,
                         }),
-                    },
+                    }),
                 })
             );
             expect(savedAddressCreate).toHaveBeenCalledWith(
@@ -357,10 +360,10 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
                         user: expect.objectContaining({
                             email: "biswajit.roy@example.com",
                             role: "provider",
-                            status: "pending",
+                            status: "active",
                             emailVerified: true,
                         }),
-                    },
+                    }),
                 })
             );
 
