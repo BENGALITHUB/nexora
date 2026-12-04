@@ -792,6 +792,39 @@ export function cancelAdminServiceRequest(
     );
 }
 
+export const BOOKING_STATUSES = [
+    "REQUESTED",
+    "PROVIDER_ASSIGNED",
+    "PROVIDER_ACCEPTED",
+    "PROVIDER_EN_ROUTE",
+    "PROVIDER_ARRIVED",
+    "SERVICE_STARTED",
+    "SERVICE_COMPLETED",
+    "CUSTOMER_CONFIRMED",
+    "PAYMENT_COMPLETED",
+    "RATING_COMPLETED",
+    "CANCELLED",
+] as const;
+
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+export function adminAssignBooking(
+    bookingId: string,
+    body: {
+        providerId: string;
+        overrideScheduleConflict?: boolean;
+        reason?: string;
+    }
+): Promise<unknown> {
+    return requestAdmin(
+        `/admin/bookings/${encodeURIComponent(bookingId)}/assign`,
+        {
+            method: "POST",
+            body: JSON.stringify(body),
+        }
+    );
+}
+
 export function actionAdminServiceRequest(
     offerId: string,
     body: {

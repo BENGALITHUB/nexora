@@ -64,7 +64,7 @@ export const mongoOtpRepository: OtpRepository = {
                 attempts: { $lt: 5 },
             },
             { $inc: { attempts: 1 } },
-            { new: true }
+            { returnDocument: "after" }
         ).lean();
         return result ? Number(result.attempts) : null;
     },
@@ -101,7 +101,7 @@ export const mongoOtpRepository: OtpRepository = {
                 resendCount: { $lt: maxResends },
             },
             { $set: { consumedAt: at } },
-            { new: false }
+            { returnDocument: "before" }
         )
             .select("+otpVerifier")
             .lean();

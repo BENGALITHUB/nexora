@@ -1246,95 +1246,192 @@ export class CustomerService {
             ? String(data.preferredProviderId).trim()
             : undefined;
 
-        const baseScheduleFiltered = rawCandidates.filter((cand) =>
-            isProviderAvailableForSlot(
-                cand.providerProfile,
-                data.preferredDate,
-                data.preferredTime,
-                urgency
-            )
-        );
-
         const reqStartMins = parseTimeToMinutes(data.preferredTime);
-        let ongoingBusyProviderIds = new Set<string>();
-        if (
-            baseScheduleFiltered.length > 0 &&
-            reqStartMins !== null &&
-            canQueryModel(OngoingEngagementModel)
-        ) {
-            const activeOngoing = await OngoingEngagementModel.find({
-                providerId: { $in: baseScheduleFiltered.map((c) => c._id) },
-                status: "ACTIVE",
-            })
-                .select("providerId agreedFrequency startDate endDate durationType recurringSchedule")
-                .lean();
-            const reqDurationMins = await resolveOneTimeServiceDurationMinutes({
-                serviceName: data.serviceName,
-                category: data.category,
+        const reqDurationMins = await resolveOneTimeServiceDurationMinutes({
+            serviceName: data.serviceName,
+            category: data.category,
+        });
+
+        let provider: any = undefined;
+        let matchedDist: number | null = null;
+        let evaluated: Array<{ cand: any; dist: number | null; withinRadius: boolean; score: number }> = [];
+
+        if (preferredProviderId) {
+            if (!Types.ObjectId.isValid(preferredProviderId)) {
+                throw new ApiError(400, "INVALID_PROVIDER_ID", "Selected provider ID is invalid.");
+            }
+            const prefProvider = await UserModel.findOne({
+                _id: preferredProviderId,
+                role: "provider",
+                status: "active",
+                accountStatus: { $in: ["active", null] },
+                approvalStatus: { $in: ["approved", null] },
+                "providerProfile.kycStatus": "verified",
             });
-            const reqEndMins = reqStartMins + reqDurationMins;
-            for (const eng of activeOngoing as any[]) {
-                const occ = getEngagementOccurrenceForDate(eng, data.preferredDate);
-                if (occ && intervalsOverlap(reqStartMins, reqEndMins, occ.startMinutes, occ.endMinutes)) {
-                    ongoingBusyProviderIds.add(String(eng.providerId));
+            if (!prefProvider) {
+                throw new ApiError(
+                    404,
+                    "PREFERRED_PROVIDER_NOT_FOUND",
+                    "The requested provider is not active or KYC-verified."
+                );
+            }
+            const pp = (prefProvider.providerProfile || {}) as Record<string, any>;
+            if (pp.isAvailable === false || pp.availability === "unavailable") {
+                throw new ApiError(
+                    409,
+                    "PREFERRED_PROVIDER_UNAVAILABLE",
+                    `${prefProvider.fullName} is currently offline or unavailable for new bookings.`
+                );
+            }
+            if (!isProviderAvailableForSlot(pp, data.preferredDate, data.preferredTime, urgency)) {
+                throw new ApiError(
+                    409,
+                    "PREFERRED_PROVIDER_UNAVAILABLE",
+                    `${prefProvider.fullName} is not available at ${data.preferredDate} ${data.preferredTime}. Please choose another time slot or submit without selecting a specific provider.`
+                );
+            }
+
+            const existingBookingConflict =
+                canQueryModel(BookingModel)
+                    ? await BookingModel.findOne({
+                          providerId: prefProvider._id,
+                          scheduledDate: data.preferredDate,
+                          scheduledTime: data.preferredTime,
+                          status: { $in: ACTIVE_BOOKING_STATUSES },
+                      } as any)
+                          .select("bookingId")
+                          .lean()
+                    : null;
+            if (existingBookingConflict) {
+                throw new ApiError(
+                    409,
+                    "PREFERRED_PROVIDER_BUSY",
+                    `${prefProvider.fullName} already has a conflicting booking at ${data.preferredDate} ${data.preferredTime}.`
+                );
+            }
+
+            if (reqStartMins !== null && canQueryModel(OngoingEngagementModel)) {
+                const activeOngoing = await OngoingEngagementModel.find({
+                    providerId: prefProvider._id,
+                    status: "ACTIVE",
+                })
+                    .select("providerId agreedFrequency startDate endDate durationType recurringSchedule")
+                    .lean();
+                const reqEndMins = reqStartMins + reqDurationMins;
+                for (const eng of activeOngoing as any[]) {
+                    const occ = getEngagementOccurrenceForDate(eng, data.preferredDate);
+                    if (occ && intervalsOverlap(reqStartMins, reqEndMins, occ.startMinutes, occ.endMinutes)) {
+                        throw new ApiError(
+                            409,
+                            "PREFERRED_PROVIDER_BUSY",
+                            `${prefProvider.fullName} has an ongoing schedule commitment at ${data.preferredDate} ${data.preferredTime}.`
+                        );
+                    }
                 }
             }
+
+            const provCoords = resolveKnownCoordinates({
+                latitude: (prefProvider.location as any)?.latitude,
+                longitude: (prefProvider.location as any)?.longitude,
+                pinCode: prefProvider.location?.pinCode,
+                city: prefProvider.location?.city,
+                district: prefProvider.location?.district,
+                area: pp.serviceArea,
+            });
+            matchedDist =
+                requestCoords && provCoords
+                    ? haversineDistanceKm(
+                          requestCoords.lat,
+                          requestCoords.lng,
+                          provCoords.lat,
+                          provCoords.lng
+                      )
+                    : null;
+            provider = prefProvider;
+            evaluated = [{ cand: prefProvider, dist: matchedDist, withinRadius: true, score: 100 }];
+        } else {
+            const baseScheduleFiltered = rawCandidates.filter((cand) =>
+                isProviderAvailableForSlot(
+                    cand.providerProfile,
+                    data.preferredDate,
+                    data.preferredTime,
+                    urgency
+                )
+            );
+
+            let ongoingBusyProviderIds = new Set<string>();
+            if (
+                baseScheduleFiltered.length > 0 &&
+                reqStartMins !== null &&
+                canQueryModel(OngoingEngagementModel)
+            ) {
+                const activeOngoing = await OngoingEngagementModel.find({
+                    providerId: { $in: baseScheduleFiltered.map((c) => c._id) },
+                    status: "ACTIVE",
+                })
+                    .select("providerId agreedFrequency startDate endDate durationType recurringSchedule")
+                    .lean();
+                const reqEndMins = reqStartMins + reqDurationMins;
+                for (const eng of activeOngoing as any[]) {
+                    const occ = getEngagementOccurrenceForDate(eng, data.preferredDate);
+                    if (occ && intervalsOverlap(reqStartMins, reqEndMins, occ.startMinutes, occ.endMinutes)) {
+                        ongoingBusyProviderIds.add(String(eng.providerId));
+                    }
+                }
+            }
+
+            const scheduleFilteredCandidates = baseScheduleFiltered.filter(
+                (cand) => !ongoingBusyProviderIds.has(String(cand._id))
+            );
+
+            evaluated = scheduleFilteredCandidates
+                .map((cand) => {
+                    const pp = (cand.providerProfile || {}) as Record<string, any>;
+                    const provCoords = resolveKnownCoordinates({
+                        latitude: (cand.location as any)?.latitude,
+                        longitude: (cand.location as any)?.longitude,
+                        pinCode: cand.location?.pinCode,
+                        city: cand.location?.city,
+                        district: cand.location?.district,
+                        area: pp.serviceArea,
+                    });
+                    const dist =
+                        requestCoords && provCoords
+                            ? haversineDistanceKm(
+                                  requestCoords.lat,
+                                  requestCoords.lng,
+                                  provCoords.lat,
+                                  provCoords.lng
+                              )
+                            : null;
+
+                    const exactPinMatch = Boolean(targetPin && cand.location?.pinCode === targetPin);
+                    const cityMatch = Boolean(
+                        targetCity &&
+                            (cand.location?.city?.toLowerCase() === targetCity ||
+                                String(pp.serviceArea || "").toLowerCase().includes(targetCity))
+                    );
+                    const withinRadius =
+                        dist !== null ? dist <= secondaryRadiusKm : exactPinMatch || cityMatch || !requestCoords;
+
+                    let score = 0;
+                    if (exactPinMatch) score += 10;
+                    if (cityMatch) score += 6;
+                    if (dist !== null) {
+                        if (dist <= primaryRadiusKm) score += 8;
+                        else if (dist <= secondaryRadiusKm) score += 4;
+                    }
+                    if (typeof pp.averageRating === "number") score += pp.averageRating;
+
+                    return { cand, dist, withinRadius, score };
+                })
+                .filter((item) => item.withinRadius)
+                .sort((a, b) => b.score - a.score);
+
+            const topMatch = evaluated[0];
+            provider = topMatch?.cand;
+            matchedDist = topMatch?.dist ?? null;
         }
-
-        const scheduleFilteredCandidates = baseScheduleFiltered.filter(
-            (cand) => !ongoingBusyProviderIds.has(String(cand._id))
-        );
-
-        const evaluated = scheduleFilteredCandidates
-            .map((cand) => {
-                const pp = (cand.providerProfile || {}) as Record<string, any>;
-                const provCoords = resolveKnownCoordinates({
-                    latitude: (cand.location as any)?.latitude,
-                    longitude: (cand.location as any)?.longitude,
-                    pinCode: cand.location?.pinCode,
-                    city: cand.location?.city,
-                    district: cand.location?.district,
-                    area: pp.serviceArea,
-                });
-                const dist =
-                    requestCoords && provCoords
-                        ? haversineDistanceKm(
-                              requestCoords.lat,
-                              requestCoords.lng,
-                              provCoords.lat,
-                              provCoords.lng
-                          )
-                        : null;
-
-                const exactPinMatch = Boolean(targetPin && cand.location?.pinCode === targetPin);
-                const cityMatch = Boolean(
-                    targetCity &&
-                        (cand.location?.city?.toLowerCase() === targetCity ||
-                            String(pp.serviceArea || "").toLowerCase().includes(targetCity))
-                );
-                const withinRadius =
-                    dist !== null ? dist <= secondaryRadiusKm : exactPinMatch || cityMatch || !requestCoords;
-
-                let score = 0;
-                if (preferredProviderId && (cand.id === preferredProviderId || String(cand._id) === preferredProviderId)) {
-                    score += 50;
-                }
-                if (exactPinMatch) score += 10;
-                if (cityMatch) score += 6;
-                if (dist !== null) {
-                    if (dist <= primaryRadiusKm) score += 8;
-                    else if (dist <= secondaryRadiusKm) score += 4;
-                }
-                if (typeof pp.averageRating === "number") score += pp.averageRating;
-
-                return { cand, dist, withinRadius, score };
-            })
-            .filter((item) => item.withinRadius)
-            .sort((a, b) => b.score - a.score);
-
-        const topMatch = evaluated[0];
-        const provider = topMatch?.cand;
-        const matchedDist = topMatch?.dist ?? null;
 
         let radiusTierKm = secondaryRadiusKm;
         if (matchedDist !== null && matchedDist <= primaryRadiusKm) {

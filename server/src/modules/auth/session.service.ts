@@ -566,7 +566,7 @@ export async function refreshAdminAuthSession(
                 lastActivityAt: new Date(now),
             },
         },
-        { new: true }
+        { returnDocument: "after" }
     );
 
     if (!rotated) {

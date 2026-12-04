@@ -274,7 +274,7 @@ export async function uploadAdminAvatar(req: Request, res: Response): Promise<vo
                     resourceType: media.resourceType,
                 },
             },
-            { new: true }
+            { returnDocument: "after" }
         );
 
         await recordAuditLog({

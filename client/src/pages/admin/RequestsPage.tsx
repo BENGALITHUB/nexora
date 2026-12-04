@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useOutletContext, useNavigate } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
 import { DetailDrawer } from "../../components/admin/DetailDrawer";
@@ -25,6 +25,9 @@ import {
     Search,
     Send,
     UserCheck,
+    Loader2,
+    CalendarCheck,
+    X,
 } from "lucide-react";
 
 const STATUS_FILTERS = [
@@ -35,6 +38,9 @@ const STATUS_FILTERS = [
     { value: "OFFER_SENT", label: "Offer Sent" },
     { value: "PROVIDER_ACCEPTED", label: "Provider Accepted" },
     { value: "ASSIGNED", label: "Assigned" },
+    { value: "IN_PROGRESS", label: "In Progress" },
+    { value: "COMPLETED", label: "Completed" },
+    { value: "CUSTOMER_CONFIRMED", label: "Customer Confirmed" },
     { value: "NO_MATCH", label: "No Match" },
     { value: "NEEDS_CLARIFICATION", label: "Needs Clarification" },
     { value: "REJECTED", label: "Rejected" },
@@ -43,7 +49,6 @@ const STATUS_FILTERS = [
 ];
 
 export const RequestsPage: React.FC = () => {
-    const navigate = useNavigate();
     const { showToast } = useOutletContext<{
         showToast: (msg: string, type?: "success" | "error" | "info") => void;
     }>();
@@ -63,7 +68,10 @@ export const RequestsPage: React.FC = () => {
         useState<AdminServiceRequestItem | null>(null);
     const [details, setDetails] =
         useState<AdminServiceRequestDetailsResponse | null>(null);
+    const [detailsLoading, setDetailsLoading] = useState(false);
+    const [detailsError, setDetailsError] = useState<string | null>(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+    const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
 
     // Action Modals
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
@@ -128,24 +136,44 @@ export const RequestsPage: React.FC = () => {
         { key: "assignedProvider", label: "Assigned Provider" },
     ];
 
+    const loadRequestDetails = useCallback(
+        async (offerId: string) => {
+            setDetailsLoading(true);
+            setDetailsError(null);
+            try {
+                const full = await getAdminServiceRequestDetails(offerId);
+                setDetails(full);
+                return full;
+            } catch (err) {
+                const msg =
+                    err instanceof Error
+                        ? err.message
+                        : "Failed to load service request details.";
+                setDetails(null);
+                setDetailsError(msg);
+                showToast(msg, "error");
+                return null;
+            } finally {
+                setDetailsLoading(false);
+            }
+        },
+        [showToast]
+    );
+
     const openDetailsDrawer = async (row: Record<string, any>) => {
         const item =
             requests.find((r) => r.id === row.id) || (row as AdminServiceRequestItem);
         setSelectedRequest(item);
+        setDetails(null);
+        setDetailsError(null);
         setIsDrawerOpen(true);
-        try {
-            const full = await getAdminServiceRequestDetails(item.offerId);
-            setDetails(full);
-        } catch {
-            setDetails(null);
-        }
+        await loadRequestDetails(item.offerId);
     };
 
     const refreshAll = async (offerId?: string) => {
         await loadRequests();
         if (offerId && isDrawerOpen) {
-            const full = await getAdminServiceRequestDetails(offerId).catch(() => null);
-            if (full) setDetails(full);
+            await loadRequestDetails(offerId);
         }
     };
 
@@ -351,6 +379,17 @@ export const RequestsPage: React.FC = () => {
     const isTerminal = ["REJECTED", "CANCELLED", "COMPLETED", "CUSTOMER_CONFIRMED"].includes(
         currentStatus
     );
+    const linkedBooking = details?.booking || null;
+    const linkedBookingId =
+        linkedBooking?.bookingId || selectedRequest?.bookingId || "";
+
+    const handleOpenLinkedBooking = async () => {
+        if (!selectedRequest) return;
+        setIsBookingModalOpen(true);
+        if (!details?.booking && !detailsLoading) {
+            await loadRequestDetails(selectedRequest.offerId);
+        }
+    };
 
     return (
         <div className="space-y-6">
@@ -459,6 +498,13 @@ export const RequestsPage: React.FC = () => {
                 subtitle="Customer location, urgency level, matching history, and provider allocation"
                 data={drawerMergedData}
                 type="request"
+                loading={detailsLoading}
+                error={detailsError}
+                onRetry={() => {
+                    if (selectedRequest) {
+                        void loadRequestDetails(selectedRequest.offerId);
+                    }
+                }}
                 onClose={() => setIsDrawerOpen(false)}
                 topActionLabel={
                     currentStatus === "PENDING_REVIEW" ||
@@ -476,17 +522,24 @@ export const RequestsPage: React.FC = () => {
                           ? () => handleStartMatching()
                           : undefined
                 }
-                primaryActionLabel={!isTerminal ? "Assign Provider" : "View Bookings"}
+                primaryActionLabel={
+                    !isTerminal
+                        ? "Assign Provider"
+                        : linkedBookingId
+                          ? "View Linked Booking"
+                          : undefined
+                }
                 onPrimaryAction={
                     !isTerminal
                         ? () => {
                               setSelectedProviderId("");
                               setIsAssignModalOpen(true);
                           }
-                        : () => {
-                              setIsDrawerOpen(false);
-                              navigate("/admin/bookings");
-                          }
+                        : linkedBookingId
+                          ? () => {
+                                void handleOpenLinkedBooking();
+                            }
+                          : undefined
                 }
                 secondaryActionLabel={!isTerminal ? "Reject Request" : undefined}
                 onSecondaryAction={
@@ -532,17 +585,14 @@ export const RequestsPage: React.FC = () => {
                         <Radar className="w-3.5 h-3.5 text-[#C6A56B]" />
                         <span>Retry Round 3 (10–20 km)</span>
                     </button>
-                    {details?.booking?.bookingId && (
+                    {linkedBookingId && (
                         <button
                             type="button"
-                            onClick={() => {
-                                setIsDrawerOpen(false);
-                                navigate("/admin/bookings");
-                            }}
-                            className="w-full py-1.5 px-3 rounded-lg border border-[#C6A56B]/50 text-[#9E7F46] dark:text-[#E0C797] font-semibold flex items-center gap-1.5"
+                            onClick={() => void handleOpenLinkedBooking()}
+                            className="w-full py-1.5 px-3 rounded-lg border border-[#C6A56B]/50 text-[#9E7F46] dark:text-[#E0C797] font-semibold flex items-center gap-1.5 hover:bg-[#C6A56B]/10"
                         >
                             <ExternalLink className="w-3.5 h-3.5" />
-                            <span>View Booking ({details.booking.bookingId})</span>
+                            <span>View Booking ({linkedBookingId})</span>
                         </button>
                     )}
                     <button
@@ -585,7 +635,26 @@ export const RequestsPage: React.FC = () => {
                             </div>
 
                             <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                                {eligibleList.length === 0 ? (
+                                {detailsLoading ? (
+                                    <div className="py-6 flex items-center justify-center gap-2 text-xs text-[#83918D]">
+                                        <Loader2 className="w-4 h-4 animate-spin text-[#C6A56B]" />
+                                        <span>Loading eligible providers...</span>
+                                    </div>
+                                ) : detailsError ? (
+                                    <div className="p-3 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 text-xs text-red-700 dark:text-red-300 flex items-center justify-between gap-2">
+                                        <span>{detailsError}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                selectedRequest &&
+                                                void loadRequestDetails(selectedRequest.offerId)
+                                            }
+                                            className="px-2 py-1 rounded border border-red-300 font-semibold shrink-0"
+                                        >
+                                            Retry
+                                        </button>
+                                    </div>
+                                ) : eligibleList.length === 0 ? (
                                     <p className="text-xs text-[#83918D] py-6 text-center">
                                         No KYC-verified active providers match the current filter.
                                     </p>
@@ -750,6 +819,181 @@ export const RequestsPage: React.FC = () => {
                                 className="px-4 py-2 rounded-lg bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] font-bold disabled:opacity-50"
                             >
                                 Send Clarification
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Linked Booking Details Modal (from real getAdminServiceRequestDetails.booking) */}
+            {isBookingModalOpen && (
+                <div className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-xs">
+                    <div className="w-full max-w-xl rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-2xl overflow-hidden text-xs">
+                        <div className="px-5 py-4 border-b border-[#E9E5DD] dark:border-[#1E344F] flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                                <CalendarCheck className="w-4 h-4 text-[#C6A56B]" />
+                                <div>
+                                    <h3 className="font-headline font-bold text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                                        Linked Booking {linkedBookingId ? `— ${linkedBookingId}` : ""}
+                                    </h3>
+                                    <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                                        Request {selectedRequest?.offerId}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                aria-label="Close linked booking details"
+                                onClick={() => setIsBookingModalOpen(false)}
+                                className="p-1.5 rounded-lg text-[#576561] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43]"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="p-5 max-h-[70vh] overflow-y-auto space-y-4">
+                            {detailsLoading ? (
+                                <div className="py-8 flex items-center justify-center gap-2 text-[#83918D]">
+                                    <Loader2 className="w-4 h-4 animate-spin text-[#C6A56B]" />
+                                    <span>Loading linked booking details...</span>
+                                </div>
+                            ) : detailsError ? (
+                                <div
+                                    role="alert"
+                                    className="p-3 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 flex items-center justify-between gap-2"
+                                >
+                                    <span>{detailsError}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            selectedRequest &&
+                                            void loadRequestDetails(selectedRequest.offerId)
+                                        }
+                                        className="px-2.5 py-1 rounded border border-red-300 font-semibold shrink-0"
+                                    >
+                                        Retry
+                                    </button>
+                                </div>
+                            ) : !linkedBooking ? (
+                                <p className="py-6 text-center text-[#83918D]">
+                                    No booking record is linked to this service request yet.
+                                </p>
+                            ) : (
+                                <>
+                                    <div className="grid grid-cols-2 gap-3 p-3.5 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F]">
+                                        <div>
+                                            <span className="text-[#83918D]">Booking Status</span>
+                                            <div className="font-bold text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                                                {String(linkedBooking.status || "—").replaceAll("_", " ")}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span className="text-[#83918D]">Schedule</span>
+                                            <div className="font-semibold text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                                                {linkedBooking.scheduledDate} {linkedBooking.scheduledTime}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span className="text-[#83918D]">Service</span>
+                                            <div className="font-semibold text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                                                {linkedBooking.serviceName} ({linkedBooking.category})
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span className="text-[#83918D]">Assigned Provider</span>
+                                            <div className="font-semibold text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                                                {details?.request?.providerId?.fullName ||
+                                                    selectedRequest?.assignedProvider ||
+                                                    "Unassigned"}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span className="text-[#83918D]">Customer</span>
+                                            <div className="font-semibold text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                                                {linkedBooking.customerName} ({linkedBooking.customerPhone})
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span className="text-[#83918D]">Service OTP</span>
+                                            <div className="font-mono font-bold text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                                                {linkedBooking.serviceOtp || "—"}
+                                            </div>
+                                        </div>
+                                        <div className="col-span-2">
+                                            <span className="text-[#83918D]">Address</span>
+                                            <div className="font-medium text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                                                {linkedBooking.address}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-3 gap-3 p-3.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F]">
+                                        <div>
+                                            <span className="text-[#83918D]">Total Amount</span>
+                                            <div className="font-bold text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                                                ₹{linkedBooking.amount ?? 0}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span className="text-[#83918D]">Commission / Net</span>
+                                            <div className="font-semibold text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                                                ₹{linkedBooking.commission ?? 0} / ₹{linkedBooking.providerNet ?? 0}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <span className="text-[#83918D]">Payment</span>
+                                            <div className="font-semibold text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                                                {linkedBooking.paymentMethod || "—"} · {linkedBooking.paymentStatus || "—"}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {linkedBooking.cancellation?.reason && (
+                                        <div className="p-3 rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-300">
+                                            <strong>Cancellation:</strong> {linkedBooking.cancellation.reason}
+                                            {linkedBooking.cancellation.cancelledBy
+                                                ? ` (by ${linkedBooking.cancellation.cancelledBy})`
+                                                : ""}
+                                        </div>
+                                    )}
+
+                                    {Array.isArray(linkedBooking.timeline) &&
+                                        linkedBooking.timeline.length > 0 && (
+                                            <div className="space-y-2">
+                                                <div className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                                    Booking Timeline ({linkedBooking.timeline.length})
+                                                </div>
+                                                <ol className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                                                    {linkedBooking.timeline.map(
+                                                        (entry: any, idx: number) => (
+                                                            <li
+                                                                key={`${entry.status}-${idx}`}
+                                                                className="border-l-2 border-[#C6A56B] pl-3 py-0.5"
+                                                            >
+                                                                <div className="font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                                                                    {String(entry.status || "").replaceAll("_", " ")}
+                                                                </div>
+                                                                {entry.note && (
+                                                                    <div className="text-[#576561] dark:text-[#B3C1BD]">
+                                                                        {entry.note}
+                                                                    </div>
+                                                                )}
+                                                            </li>
+                                                        )
+                                                    )}
+                                                </ol>
+                                            </div>
+                                        )}
+                                </>
+                            )}
+                        </div>
+
+                        <div className="px-5 py-3 border-t border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex justify-end">
+                            <button
+                                type="button"
+                                onClick={() => setIsBookingModalOpen(false)}
+                                className="px-4 py-2 rounded-lg text-xs font-semibold border border-[#E9E5DD] dark:border-[#1E344F]"
+                            >
+                                Close
                             </button>
                         </div>
                     </div>

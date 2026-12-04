@@ -904,7 +904,7 @@ export class ManpowerService {
                         sentBy: admin.id,
                     },
                 },
-                { upsert: true, new: true }
+                { upsert: true, returnDocument: "after" }
             );
             createdOffers.push(offer);
 
@@ -1012,7 +1012,7 @@ export class ManpowerService {
                     ...(action === "decline" && reason ? { declineReason: reason } : {}),
                 },
             },
-            { new: true }
+            { returnDocument: "after" }
         ).lean();
 
         if (!updated) {
@@ -1511,7 +1511,7 @@ export class ManpowerService {
                     ...attSet,
                 },
             },
-            { upsert: true, new: true }
+            { upsert: true, returnDocument: "after" }
         ).lean();
 
         return { assignment: assignment.toObject(), attendance, requirementStatus: reqDoc.status };

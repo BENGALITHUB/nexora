@@ -914,7 +914,7 @@ export class MatchingService {
                 {
                     $set: { matchingLockUntil: lockUntil },
                 },
-                { new: true }
+                { returnDocument: "after" }
             );
 
             if (!claimed) break;

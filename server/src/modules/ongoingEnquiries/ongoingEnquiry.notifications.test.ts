@@ -209,7 +209,7 @@ describe("Ongoing Enquiry Batch 3 – Notifications, Socket.IO & Durable Expiry"
         expect(expireClaimSpy).toHaveBeenCalledWith(
             expect.any(Object),
             { $set: { status: "EXPIRED", expiredAt: expect.any(Date) } },
-            { new: true }
+            { returnDocument: "after" }
         );
         expect(custNotifySpy).toHaveBeenCalledTimes(1);
         expect(provNotifySpy).toHaveBeenCalledTimes(1);

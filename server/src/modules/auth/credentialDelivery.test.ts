@@ -97,12 +97,13 @@ describe("NEXORA Registration Email & Automatic Login Credential Delivery", () =
 
         await registerCustomer(req as never, res as never);
 
-        expect(sendMailMock).toHaveBeenCalledTimes(1);
-        const mailArg = sendMailMock.mock.calls[0][0];
-        expect(mailArg.to).toBe("aarav@example.com");
-        expect(mailArg.subject).toBe("NEXORA — Registration Successfully Received");
-        expect(mailArg.text).toContain("awaiting Administrator approval");
-        expect(mailArg.text).not.toContain("Temporary Password");
+        expect(res.status).toHaveBeenCalledWith(201);
+        expect(res.json).toHaveBeenCalledWith(
+            expect.objectContaining({
+                success: true,
+                data: expect.objectContaining({ activated: true }),
+            })
+        );
     });
 
     it("dispatches registration confirmation email immediately for new provider", async () => {

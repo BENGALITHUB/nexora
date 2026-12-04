@@ -46,15 +46,72 @@ const RADIUS_BANDS = [
     { round: 3, minKm: 0, maxKm: 20 },
 ] as const;
 
-export function deriveDispatchStatus(offer: any): string {
-    if (offer.dispatchStatus) return offer.dispatchStatus;
-    if (offer.status === "ACCEPTED") return "PROVIDER_ACCEPTED";
-    if (offer.status === "REJECTED") return "REJECTED";
-    if (offer.status === "CANCELLED") return "CANCELLED";
-    if (offer.status === "EXPIRED") return "EXPIRED";
-    if (offer.status === "NO_MATCH") return "NO_MATCH";
-    if (offer.status === "MATCHING") return "MATCHING";
-    if (offer.reviewStatus === "APPROVED") {
+export function deriveDispatchStatus(offer: any, linkedBooking?: any): string {
+    const bookingStatus = String(linkedBooking?.status || "").toUpperCase();
+    const offerStatus = String(offer?.status || "").toUpperCase();
+    const rawDispatch = String(offer?.dispatchStatus || "").toUpperCase();
+
+    if (
+        offerStatus === "CANCELLED" ||
+        bookingStatus === "CANCELLED" ||
+        rawDispatch === "CANCELLED"
+    ) {
+        return "CANCELLED";
+    }
+    if (
+        offerStatus === "REJECTED" ||
+        offer?.reviewStatus === "REJECTED" ||
+        rawDispatch === "REJECTED"
+    ) {
+        return "REJECTED";
+    }
+    if (offerStatus === "EXPIRED" || rawDispatch === "EXPIRED") {
+        return "EXPIRED";
+    }
+
+    if (bookingStatus === "CUSTOMER_CONFIRMED") return "CUSTOMER_CONFIRMED";
+    if (
+        ["SERVICE_COMPLETED", "PAYMENT_COMPLETED", "RATING_COMPLETED"].includes(
+            bookingStatus
+        )
+    ) {
+        return "COMPLETED";
+    }
+    if (
+        ["PROVIDER_EN_ROUTE", "PROVIDER_ARRIVED", "SERVICE_STARTED"].includes(
+            bookingStatus
+        )
+    ) {
+        return "IN_PROGRESS";
+    }
+    if (bookingStatus === "PROVIDER_ACCEPTED") return "PROVIDER_ACCEPTED";
+    if (bookingStatus === "PROVIDER_ASSIGNED") {
+        if (
+            offerStatus === "ACCEPTED" ||
+            rawDispatch === "PROVIDER_ACCEPTED" ||
+            rawDispatch === "PROVIDER_ASSIGNED"
+        ) {
+            return "PROVIDER_ACCEPTED";
+        }
+        return "ASSIGNED";
+    }
+
+    if (
+        offerStatus === "ACCEPTED" ||
+        rawDispatch === "PROVIDER_ACCEPTED" ||
+        rawDispatch === "PROVIDER_ASSIGNED"
+    ) {
+        return "PROVIDER_ACCEPTED";
+    }
+    if (
+        offerStatus === "NO_MATCH" &&
+        (!rawDispatch || rawDispatch === "PENDING_REVIEW" || rawDispatch === "NO_MATCH")
+    ) {
+        return "NO_MATCH";
+    }
+    if (offer?.dispatchStatus) return offer.dispatchStatus;
+    if (offerStatus === "MATCHING") return "MATCHING";
+    if (offer?.reviewStatus === "APPROVED") {
         return offer.dispatchOffers?.length > 0 || offer.providerId
             ? "OFFER_SENT"
             : "APPROVED";
@@ -127,11 +184,59 @@ export class AdminServiceRequestService {
         const filter: Record<string, unknown> = {};
 
         if (query.status && query.status !== "ALL") {
-            filter.$or = [
+            const statusOr: Record<string, unknown>[] = [
                 { dispatchStatus: query.status },
                 { reviewStatus: query.status },
                 { status: query.status },
             ];
+            if (query.status === "PROVIDER_ACCEPTED") {
+                statusOr.push(
+                    { dispatchStatus: "PROVIDER_ASSIGNED" },
+                    { status: "ACCEPTED" }
+                );
+            } else if (
+                query.status === "IN_PROGRESS" ||
+                query.status === "COMPLETED" ||
+                query.status === "CUSTOMER_CONFIRMED" ||
+                query.status === "CANCELLED"
+            ) {
+                const bookingStatusesByDispatch: Record<string, string[]> = {
+                    IN_PROGRESS: [
+                        "PROVIDER_EN_ROUTE",
+                        "PROVIDER_ARRIVED",
+                        "SERVICE_STARTED",
+                    ],
+                    COMPLETED: [
+                        "SERVICE_COMPLETED",
+                        "PAYMENT_COMPLETED",
+                        "RATING_COMPLETED",
+                    ],
+                    CUSTOMER_CONFIRMED: ["CUSTOMER_CONFIRMED"],
+                    CANCELLED: ["CANCELLED"],
+                };
+                const targetBookingStatuses =
+                    bookingStatusesByDispatch[query.status] || [];
+                if (targetBookingStatuses.length > 0) {
+                    const matchedBookings = await BookingModel.find({
+                        status: { $in: targetBookingStatuses },
+                    } as any)
+                        .select("offerId bookingId")
+                        .lean();
+                    const matchedOfferIds = matchedBookings
+                        .map((b: any) => b.offerId)
+                        .filter(Boolean);
+                    const matchedBookingIds = matchedBookings
+                        .map((b: any) => b.bookingId)
+                        .filter(Boolean);
+                    if (matchedOfferIds.length > 0) {
+                        statusOr.push({ offerId: { $in: matchedOfferIds } });
+                    }
+                    if (matchedBookingIds.length > 0) {
+                        statusOr.push({ bookingId: { $in: matchedBookingIds } });
+                    }
+                }
+            }
+            filter.$or = statusOr;
         }
         if (query.urgency && query.urgency !== "ALL") {
             filter.urgency = query.urgency;
@@ -212,7 +317,7 @@ export class AdminServiceRequestService {
         return {
             items: items.map((o: any) => {
                 const linkedBooking = o.bookingId ? bookingById.get(o.bookingId) : undefined;
-                const ds = deriveDispatchStatus(o);
+                const ds = deriveDispatchStatus(o, linkedBooking);
                 const assigned = isActuallyAssigned(o, linkedBooking);
                 const assignedProviderName =
                     assigned && (o.providerId?.fullName || o.matchingMeta?.providerAssignedName)
@@ -300,7 +405,7 @@ export class AdminServiceRequestService {
             request: {
                 ...offer,
                 id: offer.offerId,
-                dispatchStatus: deriveDispatchStatus(offer),
+                dispatchStatus: deriveDispatchStatus(offer, linkedBooking),
                 reviewStatus: offer.reviewStatus || "PENDING_REVIEW",
                 mediaAttachments: attachments,
                 isAssigned: isActuallyAssigned(offer, linkedBooking),

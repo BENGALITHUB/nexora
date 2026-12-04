@@ -302,10 +302,10 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
                         user: expect.objectContaining({
                             email: "biswajit.roy@example.com",
                             role: "provider",
-                            status: "active",
+                            status: "pending",
                             emailVerified: true,
                         }),
-                    }),
+                    },
                 })
             );
 

@@ -338,7 +338,7 @@ export async function reviewRegistration(
                 approvalRemarks: remarks || "Under administrative examination.",
             },
         },
-        { new: true }
+        { returnDocument: "after" }
     );
 
     if (!user) {
@@ -569,7 +569,7 @@ export async function rejectRegistration(
                 ...clearPasswordLink,
             },
         },
-        { new: true }
+        { returnDocument: "after" }
     )) as UserDocument;
 
     // Immediately revoke any existing authenticated sessions for this user
@@ -659,7 +659,7 @@ export async function decideProviderKyc(
     const updatedProvider = await UserModel.findByIdAndUpdate(
         providerId,
         { $set: updateFields, ...(isVerified ? {} : { $unset: clearPasswordLink }) },
-        { new: true }
+        { returnDocument: "after" }
     );
 
     if (isVerified && updatedProvider?.approvalStatus === "approved") {
@@ -751,7 +751,7 @@ export async function updateAccountStatus(
                       activatedAt: target.activatedAt || now,
                   },
         },
-        { new: true }
+        { returnDocument: "after" }
     );
 
     if (isSuspend) {

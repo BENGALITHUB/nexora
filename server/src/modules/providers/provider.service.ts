@@ -1001,7 +1001,7 @@ export class ProviderService {
                     $set: { status: "EXPIRED" },
                     $addToSet: { rejectedProviderIds: stale.providerId },
                 },
-                { new: true }
+                { returnDocument: "after" }
             );
             if (claimed) {
                 emitProviderScheduleUpdated(userId, {
@@ -1024,6 +1024,34 @@ export class ProviderService {
         excludedProviderId: string,
         noteReason: string
     ): Promise<{ reassignedToProviderId?: string }> {
+        // If customer explicitly requested a specific provider, do not auto-reassign to someone else
+        if (offer.preferredProviderId) {
+            offer.providerId = undefined;
+            offer.status = "NO_MATCH";
+            offer.matchingMeta = {
+                ...(offer.matchingMeta || {}),
+                noMatchReason: "Requested provider declined or did not respond in time.",
+            };
+            await offer.save();
+
+            if (offer.bookingId) {
+                await BookingModel.updateOne(
+                    { bookingId: offer.bookingId, status: { $in: ["REQUESTED", "PROVIDER_ASSIGNED"] } },
+                    {
+                        $unset: { providerId: 1 },
+                        $push: {
+                            timeline: {
+                                status: "NO_MATCH",
+                                timestamp: new Date(),
+                                note: `Requested provider declined/expired (${noteReason})`,
+                            },
+                        },
+                    }
+                );
+            }
+            return {};
+        }
+
         const excludedIds = [
             excludedProviderId,
             ...((offer.rejectedProviderIds || []).map((id: any) => String(id)) as string[]),
@@ -1175,7 +1203,7 @@ export class ProviderService {
                 {
                     $addToSet: { rejectedProviderIds: user._id },
                 },
-                { new: true }
+                { returnDocument: "after" }
             );
             if (!rejectedOffer) {
                 throw new ApiError(404, "OFFER_NOT_FOUND", "Offer not found or no longer pending.");
@@ -1350,7 +1378,7 @@ export class ProviderService {
                         acceptedAt: now,
                     },
                 },
-                { new: true, ...(session ? { session } : {}) }
+                { returnDocument: "after", ...(session ? { session } : {}) }
             );
             if (!claimedOffer) {
                 const latestOffer: any =
@@ -1494,7 +1522,7 @@ export class ProviderService {
                     ],
                     session ? { session } : undefined
                 );
-                booking = created[0];
+                booking = Array.isArray(created) ? created[0] : created;
             }
 
             claimedOffer.status = "ACCEPTED";

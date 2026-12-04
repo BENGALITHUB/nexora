@@ -22,7 +22,7 @@ export async function consumeSharedRateLimit(
     try {
         record = await OtpRateLimitModel.findOneAndUpdate(filter, update, {
             upsert: true,
-            new: true,
+            returnDocument: "after",
             setDefaultsOnInsert: true,
         }).lean();
     } catch (error) {
@@ -32,7 +32,7 @@ export async function consumeSharedRateLimit(
         record = await OtpRateLimitModel.findOneAndUpdate(
             filter,
             { $inc: { count: 1 } },
-            { new: true }
+            { returnDocument: "after" }
         ).lean();
     }
 

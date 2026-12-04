@@ -212,7 +212,7 @@ export class OngoingEnquiryService {
                     expiresAt: { $lte: now },
                 },
                 { $set: { status: "EXPIRED", expiredAt: now } },
-                { new: true }
+                { returnDocument: "after" }
             );
             if (!updated) {
                 return {
@@ -1082,7 +1082,7 @@ export class OngoingEnquiryService {
                         selectedResponseObjectId: selectedResponse._id,
                     },
                 },
-                { new: true, ...(session ? { session } : {}) }
+                { returnDocument: "after", ...(session ? { session } : {}) }
             );
 
             if (!claimed) {

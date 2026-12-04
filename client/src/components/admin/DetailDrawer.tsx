@@ -15,6 +15,8 @@ import {
     CheckCircle2,
     UserPlus,
     Zap,
+    Loader2,
+    RefreshCw,
 } from "lucide-react";
 
 interface StoredDocumentAsset {
@@ -165,6 +167,9 @@ interface DetailDrawerProps {
     primaryActionLabel?: string;
     onSecondaryAction?: () => void;
     secondaryActionLabel?: string;
+    loading?: boolean;
+    error?: string | null;
+    onRetry?: () => void;
 }
 
 const SECTION_TITLE_BY_TYPE: Record<string, string> = {
@@ -242,6 +247,9 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
     primaryActionLabel = "Approve & Save",
     onSecondaryAction,
     secondaryActionLabel = "Reject / Suspend",
+    loading = false,
+    error = null,
+    onRetry,
 }) => {
     if (!isOpen || !data) return null;
 
@@ -363,6 +371,36 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
 
                     {/* Drawer Body */}
                     <div className="p-4 overflow-y-auto space-y-3.5 text-xs text-[#101F30] dark:text-[#F8F6F1] flex-1">
+                        {loading && (
+                            <div className="p-3 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] flex items-center gap-2.5 text-xs font-medium text-[#576561] dark:text-[#B3C1BD]">
+                                <Loader2 className="w-4 h-4 animate-spin text-[#C6A56B] shrink-0" />
+                                <span>Loading full details from server...</span>
+                            </div>
+                        )}
+
+                        {error && (
+                            <div
+                                role="alert"
+                                className="p-3 rounded-xl border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 flex items-center justify-between gap-2 text-xs text-red-700 dark:text-red-300"
+                            >
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <AlertCircle className="w-4 h-4 shrink-0" />
+                                    <span className="break-words">{error}</span>
+                                </div>
+                                {onRetry && (
+                                    <button
+                                        type="button"
+                                        onClick={onRetry}
+                                        disabled={loading}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#182C43] border border-red-200 dark:border-red-500/40 font-semibold text-red-700 dark:text-red-200 hover:bg-red-100/60 shrink-0 disabled:opacity-50"
+                                    >
+                                        <RefreshCw className="w-3 h-3" />
+                                        <span>Retry</span>
+                                    </button>
+                                )}
+                            </div>
+                        )}
+
                         {/* Callout Note Banner */}
                         {noteText && (
                             <div className="p-3.5 rounded-xl bg-[#FEF9E7] dark:bg-[#C6A56B]/10 border border-[#F3D999] dark:border-[#C6A56B]/30 space-y-1">
