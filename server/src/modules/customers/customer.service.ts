@@ -17,6 +17,7 @@ import {
     emitCustomerNotificationRead,
 } from "../../socket/chatEmitter.js";
 import { createCustomerNotification } from "./notificationDispatcher.js";
+import { supportTicketService } from "../support/supportTicket.service.js";
 import {
     BOOKING_STATUSES,
     PLATFORM_COMMISSION_PERCENT,
@@ -2446,59 +2447,40 @@ export class CustomerService {
     /**
      * Create Support Grievance Complaint
      */
-    async createSupportTicket(userId: string, data: any) {
-        const ticketId = `TKT-${Math.floor(1000 + Math.random() * 9000)}-${Date.now().toString().slice(-3)}`;
-        const ticket = await SupportTicketModel.create({
-            ticketId,
-            providerId: userId, // polymorphic creator id
-            category: data.category,
-            subject: data.subject,
-            description: data.description,
-            bookingId: data.bookingId || undefined,
-            status: "OPEN",
-        });
-
-        await createCustomerNotification(
-            userId,
-            "SYSTEM",
-            `Support Ticket Opened: #${ticketId}`,
-            `Your support complaint "${data.subject}" has been logged with the NEXORA team.`,
-            "/customer/support",
-            {
-                emailEventType: "COMPLAINT_UPDATED",
-                idempotencyKey: `ticket-open-${ticketId}`,
-            }
-        );
-
-        return {
-            id: String(ticket._id),
-            ticketId: ticket.ticketId,
-            category: ticket.category,
-            subject: ticket.subject,
-            description: ticket.description,
-            bookingId: ticket.bookingId || undefined,
-            status: ticket.status,
-            createdAt: ticket.createdAt ? new Date(ticket.createdAt).toISOString() : "",
-            resolutionNote: ticket.adminRemarks || undefined,
-        };
+    async createSupportTicket(
+        userId: string,
+        data: any,
+        files: Express.Multer.File[] = []
+    ) {
+        return supportTicketService.createTicket(userId, "customer", data, files);
     }
 
     /**
      * Get Support Tickets for authenticated Customer
      */
     async getSupportTickets(userId: string) {
-        const docs = await SupportTicketModel.find({ providerId: userId }).sort({ createdAt: -1 });
-        return docs.map((t) => ({
-            id: String(t._id),
-            ticketId: t.ticketId,
-            category: t.category,
-            subject: t.subject,
-            description: t.description,
-            bookingId: t.bookingId || undefined,
-            status: t.status,
-            createdAt: t.createdAt ? new Date(t.createdAt).toISOString() : "",
-            resolutionNote: t.adminRemarks || undefined,
-        }));
+        return supportTicketService.getUserTickets(userId);
+    }
+
+    async getSupportTicketMessages(userId: string, ticketId: string) {
+        return supportTicketService.getTicketMessages(ticketId, userId, "customer");
+    }
+
+    async sendSupportTicketMessage(
+        userId: string,
+        ticketId: string,
+        senderName: string | undefined,
+        text: string,
+        files: Express.Multer.File[] = []
+    ) {
+        return supportTicketService.sendTicketMessage(
+            ticketId,
+            userId,
+            "customer",
+            senderName,
+            text,
+            files
+        );
     }
 }
 

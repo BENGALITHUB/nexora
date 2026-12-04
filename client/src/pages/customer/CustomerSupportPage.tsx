@@ -13,13 +13,21 @@ import {
     ChevronUp,
     ShieldAlert,
     RefreshCw,
+    MessageSquare,
 } from "lucide-react";
 import {
     getCustomerSupportTickets,
     createComplaint,
+    getCustomerTicketMessages,
+    sendCustomerTicketMessage,
     formatDisplayDateTime,
     type CustomerComplaintItem,
 } from "../../features/customer/customerApi";
+import {
+    TicketAttachmentPicker,
+    TicketAttachmentsList,
+} from "../../components/support/TicketAttachmentPicker";
+import { TicketSupportChatBox } from "../../components/support/TicketSupportChatBox";
 
 interface OutletContextType {
     refreshData: () => Promise<void>;
@@ -37,6 +45,7 @@ export const CustomerSupportPage: React.FC = () => {
     const [bookingId, setBookingId] = useState("");
     const [subject, setSubject] = useState("");
     const [description, setDescription] = useState("");
+    const [attachments, setAttachments] = useState<File[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
 
@@ -68,13 +77,16 @@ export const CustomerSupportPage: React.FC = () => {
                 subject,
                 description,
                 bookingId: bookingId.trim() || undefined,
+                attachments,
             });
             setTickets((prev) => [newTicket, ...prev]);
+            setExpandedTicketId(newTicket.id);
             await refreshData();
             showToast(`Support Ticket #${newTicket.ticketId} registered! Our team will contact you shortly.`);
             setSubject("");
             setDescription("");
             setBookingId("");
+            setAttachments([]);
         } catch (err) {
             showToast(
                 err instanceof Error
@@ -273,6 +285,13 @@ export const CustomerSupportPage: React.FC = () => {
                             />
                         </div>
 
+                        {/* File Attachments */}
+                        <TicketAttachmentPicker
+                            id="customer-ticket-attachments"
+                            files={attachments}
+                            onChange={setAttachments}
+                        />
+
                         <div className="flex items-center justify-end pt-2">
                             <button
                                 type="submit"
@@ -380,35 +399,58 @@ export const CustomerSupportPage: React.FC = () => {
                                                 {t.subject}
                                             </span>
                                         </div>
-                                        <div className="flex items-center gap-3">
+                                        <div className="flex items-center gap-2.5">
                                             {getStatusBadge(t.status)}
                                             <button
                                                 type="button"
                                                 onClick={() => setExpandedTicketId(isExpanded ? null : t.id)}
-                                                className="p-1 text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                                                className="inline-flex items-center gap-1 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] px-2.5 py-1 text-[11px] font-bold text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B] transition"
                                             >
-                                                {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                                                <MessageSquare className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                                <span>{isExpanded ? "Hide Chat" : "Support Chat"}</span>
+                                                {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                                             </button>
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center gap-4 text-[11px] text-[#83918D] mt-2">
+                                    <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#83918D] mt-2">
                                         <span>Category: {getCategoryLabel(t.category)}</span>
                                         {t.bookingId && <span>Booking: {t.bookingId}</span>}
                                         <span>Filed: {formatDisplayDateTime(t.createdAt)}</span>
+                                        {t.attachments && t.attachments.length > 0 && (
+                                            <span>{t.attachments.length} file(s) attached</span>
+                                        )}
                                     </div>
 
                                     {isExpanded && (
-                                        <div className="mt-3 pt-3 border-t border-[#E9E5DD] dark:border-[#1E344F] space-y-2 text-xs">
+                                        <div className="mt-3 pt-3 border-t border-[#E9E5DD] dark:border-[#1E344F] space-y-3 text-xs">
                                             <p className="text-[#101F30] dark:text-[#F8F6F1] font-semibold">
                                                 {t.description}
                                             </p>
+                                            <TicketAttachmentsList attachments={t.attachments} />
                                             {t.resolutionNote && (
                                                 <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300">
                                                     <span className="font-bold block">Resolution Note from Admin:</span>
                                                     {t.resolutionNote}
                                                 </div>
                                             )}
+                                            <TicketSupportChatBox
+                                                key={t.ticketId}
+                                                ticketId={t.ticketId}
+                                                ticketStatus={t.status}
+                                                viewerRole="customer"
+                                                fetchMessages={getCustomerTicketMessages}
+                                                sendMessage={sendCustomerTicketMessage}
+                                                onStatusUpdate={(nextStatus) => {
+                                                    setTickets((prev) =>
+                                                        prev.map((item) =>
+                                                            item.ticketId === t.ticketId
+                                                                ? { ...item, status: nextStatus }
+                                                                : item
+                                                        )
+                                                    );
+                                                }}
+                                            />
                                         </div>
                                     )}
                                 </div>

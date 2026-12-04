@@ -4,9 +4,15 @@ import type { Server as SocketIOServer, Socket } from "socket.io";
 import { env } from "../config/environment.js";
 import { AuthSessionModel } from "../modules/auth/authSession.model.js";
 import { isEligiblePublicAccount } from "../modules/auth/passwordPolicy.js";
-import { ACCESS_COOKIE } from "../modules/auth/session.service.js";
+import {
+    ACCESS_COOKIE,
+    ADMIN_ACCESS_COOKIE,
+} from "../modules/auth/session.service.js";
 import { UserModel } from "../modules/users/user.model.js";
-import { BookingModel } from "../modules/providers/provider.model.js";
+import {
+    BookingModel,
+    SupportTicketModel,
+} from "../modules/providers/provider.model.js";
 import { getPlatformPreferences } from "../modules/admin/platformPreferences.model.js";
 import {
     DEFAULT_CHAT_READ_ONLY_HOURS_AFTER_CLOSURE,
@@ -38,10 +44,13 @@ function parseCookieHeader(rawHeader: string): Record<string, string> {
     return result;
 }
 
-function unsignAccessCookie(rawHeader?: string): string | null {
+function unsignAccessCookie(
+    rawHeader?: string,
+    cookieName: string = ACCESS_COOKIE
+): string | null {
     if (!rawHeader) return null;
     const parsed = parseCookieHeader(rawHeader);
-    const rawCookie = parsed[ACCESS_COOKIE];
+    const rawCookie = parsed[cookieName];
     if (!rawCookie) return null;
     if (rawCookie.startsWith("s:")) {
         const unsigned = (
@@ -55,9 +64,12 @@ function unsignAccessCookie(rawHeader?: string): string | null {
 }
 
 export async function authenticateSocketHandshake(
-    cookieHeader?: string
+    cookieHeader?: string,
+    portal?: string
 ): Promise<SocketAuthData> {
-    const token = unsignAccessCookie(cookieHeader);
+    const cookieName =
+        portal === "admin" ? ADMIN_ACCESS_COOKIE : ACCESS_COOKIE;
+    const token = unsignAccessCookie(cookieHeader, cookieName);
     if (!token) {
         throw new Error("UNAUTHENTICATED");
     }
@@ -86,6 +98,14 @@ export async function authenticateSocketHandshake(
         throw new Error("SESSION_EXPIRED");
     }
 
+    if (portal === "admin" && user.role !== "admin") {
+        throw new Error("UNAUTHORIZED");
+    }
+
+    if (portal !== "admin" && user.role === "admin") {
+        throw new Error("UNAUTHORIZED");
+    }
+
     if (
         user.role !== "admin" &&
         (!isEligiblePublicAccount(user) ||
@@ -106,8 +126,13 @@ export function attachChatSocket(io: SocketIOServer): void {
 
     io.use(async (socket, next) => {
         try {
+            const portal =
+                typeof socket.handshake.auth?.portal === "string"
+                    ? socket.handshake.auth.portal
+                    : undefined;
             const auth = await authenticateSocketHandshake(
-                socket.handshake.headers.cookie
+                socket.handshake.headers.cookie,
+                portal
             );
             (socket.data as SocketAuthData) = auth;
             next();
@@ -255,5 +280,44 @@ export function attachChatSocket(io: SocketIOServer): void {
                 }
             }
         );
+
+        socket.on(
+            "support:join",
+            async (
+                payload: { ticketId?: string },
+                ack?: (res: Record<string, unknown>) => void
+            ) => {
+                try {
+                    const ticketId = String(payload?.ticketId || "").trim();
+                    if (!ticketId) {
+                        ack?.({ ok: false, error: "TICKET_REQUIRED" });
+                        return;
+                    }
+                    const ticket = await SupportTicketModel.findOne({ ticketId }).lean();
+                    if (!ticket) {
+                        ack?.({ ok: false, error: "TICKET_NOT_FOUND" });
+                        return;
+                    }
+                    if (
+                        auth.role !== "admin" &&
+                        String(ticket.providerId) !== String(auth.userId)
+                    ) {
+                        ack?.({ ok: false, error: "FORBIDDEN" });
+                        return;
+                    }
+                    await socket.join(`support:${ticket.ticketId}`);
+                    ack?.({ ok: true, ticketId: ticket.ticketId });
+                } catch {
+                    ack?.({ ok: false, error: "JOIN_FAILED" });
+                }
+            }
+        );
+
+        socket.on("support:leave", (payload: { ticketId?: string }) => {
+            const ticketId = String(payload?.ticketId || "").trim();
+            if (ticketId) {
+                void socket.leave(`support:${ticketId}`);
+            }
+        });
     });
 }

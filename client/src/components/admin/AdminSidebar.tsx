@@ -20,6 +20,8 @@ import {
     Settings,
     UserCheck,
     ScrollText,
+    FileText,
+    Shield,
     X,
     LogOut,
     ChevronLeft,
@@ -83,6 +85,8 @@ const iconMap: Record<string, React.ElementType> = {
     Settings,
     UserCheck,
     ScrollText,
+    FileText,
+    Shield,
 };
 
 interface AdminSidebarProps {
