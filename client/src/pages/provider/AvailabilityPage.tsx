@@ -110,26 +110,32 @@ export const AvailabilityPage: React.FC = () => {
     const [newExReason, setNewExReason] = useState("");
 
     const [saving, setSaving] = useState(false);
+    const [isDirty, setIsDirty] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
     useEffect(() => {
+        if (isDirty) return;
         setIsAvailable(pp.isAvailable);
         setWeeklySchedule(buildInitialWeekly(pp));
         setExceptions(buildInitialExceptions(pp));
         setEmergencyJobs(Boolean(pp.emergencyJobsEnabled));
-    }, [pp]);
+    }, [pp, isDirty]);
 
     const updateDay = (
         dayName: WeekdayScheduleEntry["day"],
         updater: (prev: WeekdayScheduleEntry) => WeekdayScheduleEntry
     ) => {
         setErrorMessage(null);
+        setSuccessMessage(null);
+        setIsDirty(true);
         setWeeklySchedule((prev) => prev.map((d) => (d.day === dayName ? updater(d) : d)));
     };
 
     const handleCopyFirstActiveToAll = () => {
         const source = weeklySchedule.find((d) => d.enabled) || weeklySchedule[0];
+        setSuccessMessage(null);
+        setIsDirty(true);
         setWeeklySchedule((prev) =>
             prev.map((d) =>
                 d.enabled
@@ -188,6 +194,8 @@ export const AvailabilityPage: React.FC = () => {
                 reason: newExReason.trim() || "Temporary Unavailable",
             },
         ]);
+        setSuccessMessage(null);
+        setIsDirty(true);
         setNewExDate("");
         setNewExReason("");
     };
@@ -247,6 +255,7 @@ export const AvailabilityPage: React.FC = () => {
                 emergencyJobsEnabled: emergencyJobs,
             });
             setProfile(updated);
+            setIsDirty(false);
             setSuccessMessage("Weekly schedule, breaks, and availability settings saved.");
             showToast("Availability and weekly working hours saved!");
         } catch (err) {
@@ -331,7 +340,11 @@ export const AvailabilityPage: React.FC = () => {
 
                     <button
                         type="button"
-                        onClick={() => setIsAvailable(!isAvailable)}
+                        onClick={() => {
+                            setSuccessMessage(null);
+                            setIsDirty(true);
+                            setIsAvailable(!isAvailable);
+                        }}
                         className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-black transition-all shadow-md shrink-0 ${
                             isAvailable
                                 ? "bg-emerald-600 hover:bg-emerald-700 text-white"
@@ -360,14 +373,21 @@ export const AvailabilityPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={handleCopyFirstActiveToAll}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B] self-start sm:self-auto"
-                    >
-                        <Copy className="w-3.5 h-3.5 text-[#C6A56B]" />
-                        <span>Copy Hours to All Active Days</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                        {isDirty && (
+                            <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[11px] font-bold">
+                                Unsaved changes
+                            </span>
+                        )}
+                        <button
+                            type="button"
+                            onClick={handleCopyFirstActiveToAll}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B]"
+                        >
+                            <Copy className="w-3.5 h-3.5 text-[#C6A56B]" />
+                            <span>Copy Hours to All Active Days</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div className="space-y-3">
@@ -547,7 +567,11 @@ export const AvailabilityPage: React.FC = () => {
                         <input
                             type="checkbox"
                             checked={emergencyJobs}
-                            onChange={(e) => setEmergencyJobs(e.target.checked)}
+                            onChange={(e) => {
+                                setSuccessMessage(null);
+                                setIsDirty(true);
+                                setEmergencyJobs(e.target.checked);
+                            }}
                             className="w-5 h-5 rounded text-[#C6A56B] focus:ring-[#C6A56B] cursor-pointer"
                         />
                     </div>
@@ -667,9 +691,11 @@ export const AvailabilityPage: React.FC = () => {
                                     </div>
                                     <button
                                         type="button"
-                                        onClick={() =>
-                                            setExceptions((prev) => prev.filter((_, i) => i !== idx))
-                                        }
+                                        onClick={() => {
+                                            setSuccessMessage(null);
+                                            setIsDirty(true);
+                                            setExceptions((prev) => prev.filter((_, i) => i !== idx));
+                                        }}
                                         aria-label={`Remove exception ${ex.date}`}
                                         className="p-1 text-rose-500 hover:text-rose-600"
                                     >

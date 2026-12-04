@@ -32,11 +32,12 @@ interface OutletContextType {
 }
 
 function getTodayIso(): string {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(new Date());
 }
 
 function shiftIsoDate(isoDate: string, deltaDays: number): string {
@@ -201,6 +202,7 @@ export const MySchedulePage: React.FC = () => {
 
     const renderSlotRow = (slot: ScheduleSlotItem) => {
         const isBooked = slot.type === "BOOKED";
+        const isOngoing = slot.type === "ONGOING";
         const isBreak = slot.type === "BREAK";
         const isUnavailable = slot.type === "UNAVAILABLE";
 
@@ -210,6 +212,8 @@ export const MySchedulePage: React.FC = () => {
                 className={`flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-xl border transition-all ${
                     isBooked
                         ? "bg-white dark:bg-[#101F30] border-[#C6A56B]/70 shadow-xs"
+                        : isOngoing
+                        ? "bg-indigo-500/5 dark:bg-indigo-500/10 border-indigo-400/60 dark:border-indigo-500/40 shadow-xs"
                         : isBreak
                         ? "bg-amber-500/5 dark:bg-amber-500/10 border-dashed border-amber-500/40"
                         : isUnavailable
@@ -226,6 +230,8 @@ export const MySchedulePage: React.FC = () => {
                         className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
                             isBooked
                                 ? "bg-[#C6A56B] text-[#0A1420]"
+                                : isOngoing
+                                ? "bg-indigo-600 text-white"
                                 : isBreak
                                 ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
                                 : isUnavailable
@@ -233,8 +239,13 @@ export const MySchedulePage: React.FC = () => {
                                 : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
                         }`}
                     >
-                        {slot.type}
+                        {isOngoing ? "ONGOING" : slot.type}
                     </span>
+                    {isOngoing && slot.agreedFrequency && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+                            {slot.agreedFrequency}
+                        </span>
+                    )}
                     {isBooked && slot.stage && (
                         <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${getStageBadge(
@@ -248,19 +259,25 @@ export const MySchedulePage: React.FC = () => {
 
                 {/* Details */}
                 <div className="flex-1 min-w-0">
-                    {isBooked ? (
+                    {isBooked || isOngoing ? (
                         <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-mono text-xs font-bold text-[#9E7F46] dark:text-[#C6A56B]">
-                                    {slot.bookingId}
+                                    {isOngoing ? slot.engagementId : slot.bookingId}
                                 </span>
                                 <h4 className="text-xs sm:text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
                                     {slot.serviceName}
                                 </h4>
-                                {slot.bookingStatus && (
-                                    <span className="text-[10px] font-semibold text-[#83918D]">
-                                        ({slot.bookingStatus.replace(/_/g, " ")})
+                                {isOngoing ? (
+                                    <span className="text-[10px] font-semibold text-indigo-700 dark:text-indigo-300">
+                                        (Ongoing Commitment)
                                     </span>
+                                ) : (
+                                    slot.bookingStatus && (
+                                        <span className="text-[10px] font-semibold text-[#83918D]">
+                                            ({slot.bookingStatus.replace(/_/g, " ")})
+                                        </span>
+                                    )
                                 )}
                             </div>
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#576561] dark:text-[#B3C1BD]">
@@ -304,7 +321,14 @@ export const MySchedulePage: React.FC = () => {
 
                 {/* Action */}
                 <div className="shrink-0 flex items-center justify-end">
-                    {isBooked && slot.bookingId ? (
+                    {isOngoing ? (
+                        <Link
+                            to="/provider/ongoing-engagements"
+                            className="inline-flex items-center px-3.5 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:opacity-90 transition"
+                        >
+                            Manage Engagement
+                        </Link>
+                    ) : isBooked && slot.bookingId ? (
                         <Link
                             to={`/provider/bookings?id=${encodeURIComponent(slot.bookingId)}`}
                             className="inline-flex items-center px-3.5 py-2 rounded-lg bg-[#101F30] dark:bg-[#182C43] text-[#F8F6F1] dark:text-[#C6A56B] text-xs font-bold hover:opacity-90 transition"
@@ -330,7 +354,9 @@ export const MySchedulePage: React.FC = () => {
     };
 
     const renderWeeklyDayCard = (day: ScheduleDaySummary) => {
-        const bookedSlots = day.slots.filter((s) => s.type === "BOOKED");
+        const scheduledSlots = day.slots.filter(
+            (s) => s.type === "BOOKED" || s.type === "ONGOING"
+        );
         const isToday = day.date === todayIso;
 
         return (
@@ -375,6 +401,11 @@ export const MySchedulePage: React.FC = () => {
                         <span className="px-2 py-0.5 rounded bg-[#C6A56B]/15 text-[#9E7F46] dark:text-[#E0C797]">
                             {day.bookedJobsCount} Booked
                         </span>
+                        {(day.ongoingCommitmentsCount ?? 0) > 0 && (
+                            <span className="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+                                {day.ongoingCommitmentsCount} Ongoing
+                            </span>
+                        )}
                         <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                             {day.availableSlotsCount} Open
                         </span>
@@ -385,48 +416,67 @@ export const MySchedulePage: React.FC = () => {
                         )}
                     </div>
 
-                    {day.unavailableReason && bookedSlots.length === 0 ? (
+                    {day.unavailableReason && scheduledSlots.length === 0 ? (
                         <p className="text-xs text-[#83918D] italic py-2">
                             {day.unavailableReason}
                         </p>
-                    ) : bookedSlots.length === 0 ? (
+                    ) : scheduledSlots.length === 0 ? (
                         <p className="text-xs text-[#83918D] py-2">
                             No confirmed bookings on this day. {day.availableSlotsCount} open slots
                             available.
                         </p>
                     ) : (
                         <div className="space-y-2">
-                            {bookedSlots.map((slot) => (
+                            {scheduledSlots.map((slot) => (
                                 <div
                                     key={slot.id}
-                                    className="p-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] space-y-1"
+                                    className={`p-2.5 rounded-xl border space-y-1 ${
+                                        slot.type === "ONGOING"
+                                            ? "bg-indigo-500/5 dark:bg-indigo-500/10 border-indigo-400/40"
+                                            : "bg-[#F8F6F1] dark:bg-[#0A1420] border-[#E9E5DD] dark:border-[#1E344F]"
+                                    }`}
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="font-mono text-[11px] font-bold text-[#9E7F46] dark:text-[#C6A56B]">
                                             {slot.startTime}
                                         </span>
-                                        <span
-                                            className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${getStageBadge(
-                                                slot.stage
-                                            )}`}
-                                        >
-                                            {slot.stage}
-                                        </span>
+                                        {slot.type === "ONGOING" ? (
+                                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-indigo-600 text-white">
+                                                {slot.agreedFrequency || "ONGOING"}
+                                            </span>
+                                        ) : (
+                                            <span
+                                                className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${getStageBadge(
+                                                    slot.stage
+                                                )}`}
+                                            >
+                                                {slot.stage}
+                                            </span>
+                                        )}
                                     </div>
                                     <p className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] truncate">
                                         {slot.serviceName}
                                     </p>
                                     <div className="flex items-center justify-between gap-2 text-[11px] text-[#83918D]">
                                         <span className="truncate">{slot.customerName}</span>
-                                        {slot.bookingId && (
+                                        {slot.type === "ONGOING" ? (
                                             <Link
-                                                to={`/provider/bookings?id=${encodeURIComponent(
-                                                    slot.bookingId
-                                                )}`}
-                                                className="font-bold text-[#C6A56B] hover:underline shrink-0"
+                                                to="/provider/ongoing-engagements"
+                                                className="font-bold text-indigo-600 dark:text-indigo-300 hover:underline shrink-0"
                                             >
-                                                Open Job Dossier
+                                                Manage Engagement
                                             </Link>
+                                        ) : (
+                                            slot.bookingId && (
+                                                <Link
+                                                    to={`/provider/bookings?id=${encodeURIComponent(
+                                                        slot.bookingId
+                                                    )}`}
+                                                    className="font-bold text-[#C6A56B] hover:underline shrink-0"
+                                                >
+                                                    Open Job Dossier
+                                                </Link>
+                                            )
                                         )}
                                     </div>
                                 </div>
@@ -571,10 +621,21 @@ export const MySchedulePage: React.FC = () => {
                         <div className="flex items-center gap-2 text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
                             <Clock className="w-4 h-4 text-[#C6A56B]" />
                             <span>
-                                Configured Shift:{" "}
-                                <strong>
-                                    {formatTime12(workingStart)} – {formatTime12(workingEnd)}
-                                </strong>
+                                {view === "daily" && currentDay?.dayStatus === "DAY_OFF" ? (
+                                    <>
+                                        Configured Shift:{" "}
+                                        <strong className="text-slate-500 dark:text-slate-300">
+                                            Day Off ({currentDay.weekday})
+                                        </strong>
+                                    </>
+                                ) : (
+                                    <>
+                                        Configured Shift:{" "}
+                                        <strong>
+                                            {formatTime12(workingStart)} – {formatTime12(workingEnd)}
+                                        </strong>
+                                    </>
+                                )}
                             </span>
                         </div>
                         <Link
@@ -588,6 +649,11 @@ export const MySchedulePage: React.FC = () => {
                         {schedule && (
                             <span>
                                 {schedule.workingHours.activeWindowHours} hrs active window
+                            </span>
+                        )}
+                        {schedule && !schedule.workingHours.isAvailable && (
+                            <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
+                                Dispatch Offline (weekly hours preserved)
                             </span>
                         )}
                         {breakStart && breakEnd && (

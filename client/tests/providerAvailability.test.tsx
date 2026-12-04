@@ -2,7 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { AvailabilityPage } from "../src/pages/provider/AvailabilityPage";
 import type { ProviderProfileData } from "../src/features/provider/providerApi";
@@ -49,6 +49,7 @@ const baseProfile = {
 
 describe("Batch 2: Provider Working Hours & Availability UI", () => {
     beforeEach(() => {
+        cleanup();
         vi.restoreAllMocks();
     });
 
@@ -114,5 +115,113 @@ describe("Batch 2: Provider Working Hours & Availability UI", () => {
         await waitFor(() => {
             expect(screen.getByRole("alert")).toHaveTextContent("BK-101");
         });
+    });
+
+    it("toggles Sunday to Working, persists across save without reverting, and preserves edits on background profile refresh", async () => {
+        const savedProfile: ProviderProfileData = {
+            ...baseProfile,
+            providerProfile: {
+                ...baseProfile.providerProfile,
+                serviceDays: [
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday",
+                    "Saturday",
+                    "Sunday",
+                ],
+                weeklySchedule: (
+                    [
+                        "Monday",
+                        "Tuesday",
+                        "Wednesday",
+                        "Thursday",
+                        "Friday",
+                        "Saturday",
+                        "Sunday",
+                    ] as const
+                ).map((day) => ({
+                    day,
+                    enabled: true,
+                    startTime: "09:00",
+                    endTime: "18:00",
+                    breaks: [],
+                })),
+            },
+        };
+
+        globalThis.fetch = vi
+            .fn()
+            .mockResolvedValueOnce({
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    success: true,
+                    data: savedProfile.providerProfile,
+                }),
+            } as Response)
+            .mockResolvedValueOnce({
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    success: true,
+                    data: savedProfile,
+                }),
+            } as Response);
+
+        const showToast = vi.fn();
+        const StatefulWrapper = ({ initial }: { initial: ProviderProfileData }) => {
+            const [profile, setProfile] = React.useState<ProviderProfileData | null>(initial);
+            return <Outlet context={{ profile, setProfile, showToast }} />;
+        };
+
+        const { rerender } = render(
+            <MemoryRouter initialEntries={["/provider/availability"]}>
+                <Routes>
+                    <Route element={<StatefulWrapper initial={baseProfile} />}>
+                        <Route path="/provider/availability" element={<AvailabilityPage />} />
+                    </Route>
+                </Routes>
+            </MemoryRouter>
+        );
+
+        // Toggle Sunday from Day Off -> Working
+        const dayOffBtn = screen.getByRole("button", { name: "Day Off" });
+        fireEvent.click(dayOffBtn);
+        expect(screen.getByText("Unsaved changes")).toBeInTheDocument();
+        expect(screen.getAllByRole("button", { name: "Working" })).toHaveLength(7);
+
+        // Background profile prop refresh must NOT revert unsaved Sunday toggle
+        rerender(
+            <MemoryRouter initialEntries={["/provider/availability"]}>
+                <Routes>
+                    <Route
+                        element={
+                            <StatefulWrapper
+                                initial={{
+                                    ...baseProfile,
+                                    providerProfile: { ...baseProfile.providerProfile },
+                                }}
+                            />
+                        }
+                    >
+                        <Route path="/provider/availability" element={<AvailabilityPage />} />
+                    </Route>
+                </Routes>
+            </MemoryRouter>
+        );
+        expect(screen.getAllByRole("button", { name: "Working" })).toHaveLength(7);
+
+        // Save -> succeeds and keeps all 7 days Working
+        fireEvent.click(screen.getByRole("button", { name: /Save Availability Settings/i }));
+
+        await waitFor(() => {
+            expect(screen.getByRole("status")).toHaveTextContent(
+                "Weekly schedule, breaks, and availability settings saved."
+            );
+        });
+        expect(screen.getAllByRole("button", { name: "Working" })).toHaveLength(7);
+        expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
     });
 });

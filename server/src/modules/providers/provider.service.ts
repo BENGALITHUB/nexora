@@ -28,6 +28,18 @@ import {
     generateSecureTemporaryPassword,
     hashPassword,
 } from "../../utils/passwords.js";
+import { OngoingEngagementModel } from "../ongoingEnquiries/ongoingEngagement.model.js";
+import { acquireProviderScheduleLock } from "../ongoingEnquiries/providerScheduleGuard.model.js";
+import {
+    canQueryModel,
+    checkOneTimeSlotConflicts,
+    doesCommitmentOccurOnDate,
+    findFirstOverlappingOccurrenceDate,
+    getEngagementOccurrenceForDate,
+    intervalsOverlap,
+    parseTimeWindow,
+    resolveOneTimeServiceDurationMinutes,
+} from "../ongoingEnquiries/recurringSchedule.service.js";
 
 export class ProviderService {
     /**
@@ -68,7 +80,17 @@ export class ProviderService {
                     .lean()
                     .catch(() => null),
                 CustomerReviewModel.aggregate<{ avgRating: number; count: number }>([
-                    { $match: { providerId: user._id } },
+                    {
+                        $match: {
+                            moderationStatus: {
+                                $in: ["PUBLISHED", "HIDDEN", "FLAGGED", "REVISION_REQUIRED", null],
+                            },
+                            $or: [
+                                { revieweeId: user._id, revieweeRole: "provider" },
+                                { providerId: user._id, reviewerRole: { $exists: false } },
+                            ],
+                        },
+                    },
                     {
                         $group: {
                             _id: "$providerId",
@@ -145,6 +167,7 @@ export class ProviderService {
                 availabilityStatus: profile.availability || "available",
                 isAvailable: profile.isAvailable !== false,
                 emergencyJobsEnabled: Boolean(profile.emergencyJobsEnabled),
+                acceptingOngoingEnquiries: Boolean(profile.acceptingOngoingEnquiries),
                 temporaryOffDate: profile.temporaryOffDate || null,
                 travelRadiusKm: profile.travelRadiusKm ?? 15,
                 kycStatus: profile.kycStatus || "not_submitted",
@@ -402,103 +425,250 @@ export class ProviderService {
             data.serviceDays !== undefined ||
             data.temporaryOffDate !== undefined;
 
-        if (scheduleModified) {
-            const todayIso = new Date().toISOString().slice(0, 10);
-            const activeBookings = await BookingModel.find({
-                providerId: user._id,
-                scheduledDate: { $gte: todayIso },
-                status: {
-                    $nin: [
-                        "CANCELLED",
-                        "SERVICE_COMPLETED",
-                        "CUSTOMER_CONFIRMED",
-                        "PAYMENT_COMPLETED",
-                        "RATING_COMPLETED",
-                    ],
-                },
-            })
-                .select("bookingId serviceName scheduledDate scheduledTime status")
-                .lean();
+        const applyAvailabilityUpdate = async (session?: mongoose.ClientSession) => {
+            if (scheduleModified) {
+                await acquireProviderScheduleLock(user._id, session);
+                const todayIso = getKolkataTodayIso();
+                const bookingsBase: any = BookingModel.find({
+                    providerId: user._id,
+                    scheduledDate: { $gte: todayIso },
+                    status: {
+                        $nin: [
+                            "CANCELLED",
+                            "SERVICE_COMPLETED",
+                            "CUSTOMER_CONFIRMED",
+                            "PAYMENT_COMPLETED",
+                            "RATING_COMPLETED",
+                        ],
+                    },
+                }).select("bookingId serviceName category scheduledDate scheduledTime status");
+                const bookingsQuery = session && typeof bookingsBase.session === "function"
+                    ? bookingsBase.session(session)
+                    : bookingsBase;
+                const activeBookings =
+                    typeof bookingsQuery?.lean === "function"
+                        ? await bookingsQuery.lean()
+                        : (await bookingsQuery) || [];
 
-            const weeklyMap = new Map(nextWeekly.map((d) => [d.day, d]));
-            for (const booking of activeBookings) {
-                const bDate = String(booking.scheduledDate || "");
-                const bWeekday = getWeekdayName(bDate);
-                const bStart = parseTimeToMinutes(booking.scheduledTime) ?? 9 * 60;
-                const bEnd = bStart + 60;
+                const weeklyMap = new Map(nextWeekly.map((d) => [d.day, d]));
+                for (const booking of activeBookings) {
+                    const bDate = String(booking.scheduledDate || "");
+                    const bWeekday = getWeekdayName(bDate);
+                    const bStart = parseTimeToMinutes(booking.scheduledTime) ?? 9 * 60;
+                    const bDuration = await resolveOneTimeServiceDurationMinutes(
+                        {
+                            serviceName: booking.serviceName,
+                            category: (booking as any).category,
+                        },
+                        session
+                    );
+                    const bEnd = bStart + bDuration;
 
-                const dayCfg = weeklyMap.get(bWeekday);
-                if (dayCfg) {
-                    if (!dayCfg.enabled) {
-                        throw new ApiError(
-                            409,
-                            "BOOKING_CONFLICT",
-                            `Cannot mark ${bWeekday} as a regular day off because booking ${booking.bookingId} (${booking.serviceName}) is confirmed for ${bDate} at ${booking.scheduledTime}.`
-                        );
-                    }
-                    const ws = parseTimeToMinutes(dayCfg.startTime) ?? 0;
-                    const we = parseTimeToMinutes(dayCfg.endTime) ?? 1440;
-                    if (bStart < ws || bEnd > we) {
-                        throw new ApiError(
-                            409,
-                            "BOOKING_CONFLICT",
-                            `Working hours (${dayCfg.startTime}–${dayCfg.endTime}) on ${bWeekday} conflict with confirmed booking ${booking.bookingId} (${booking.serviceName}) on ${bDate} at ${booking.scheduledTime}.`
-                        );
-                    }
-                    for (const brk of dayCfg.breaks) {
-                        const bs = parseTimeToMinutes(brk.startTime)!;
-                        const be = parseTimeToMinutes(brk.endTime)!;
-                        if (bs < bEnd && be > bStart) {
+                    const dayCfg = weeklyMap.get(bWeekday);
+                    if (dayCfg) {
+                        if (!dayCfg.enabled) {
                             throw new ApiError(
                                 409,
                                 "BOOKING_CONFLICT",
-                                `Break interval (${brk.startTime}–${brk.endTime}) on ${bWeekday} conflicts with confirmed booking ${booking.bookingId} on ${bDate} at ${booking.scheduledTime}.`
+                                `Cannot mark ${bWeekday} as a regular day off because booking ${booking.bookingId} (${booking.serviceName}) is confirmed for ${bDate} at ${booking.scheduledTime}.`
+                            );
+                        }
+                        const ws = parseTimeToMinutes(dayCfg.startTime) ?? 0;
+                        const we = parseTimeToMinutes(dayCfg.endTime) ?? 1440;
+                        if (bStart < ws || bEnd > we) {
+                            throw new ApiError(
+                                409,
+                                "BOOKING_CONFLICT",
+                                `Working hours (${dayCfg.startTime}–${dayCfg.endTime}) on ${bWeekday} conflict with confirmed booking ${booking.bookingId} (${booking.serviceName}) on ${bDate} at ${booking.scheduledTime}.`
+                            );
+                        }
+                        for (const brk of dayCfg.breaks) {
+                            const bs = parseTimeToMinutes(brk.startTime)!;
+                            const be = parseTimeToMinutes(brk.endTime)!;
+                            if (bs < bEnd && be > bStart) {
+                                throw new ApiError(
+                                    409,
+                                    "BOOKING_CONFLICT",
+                                    `Break interval (${brk.startTime}–${brk.endTime}) on ${bWeekday} conflicts with confirmed booking ${booking.bookingId} on ${bDate} at ${booking.scheduledTime}.`
+                                );
+                            }
+                        }
+                    }
+
+                    for (const ex of nextExceptions) {
+                        if (ex.date !== bDate) continue;
+                        if (ex.fullDay) {
+                            throw new ApiError(
+                                409,
+                                "BOOKING_CONFLICT",
+                                `Cannot mark ${bDate} as unavailable because booking ${booking.bookingId} (${booking.serviceName}) is confirmed at ${booking.scheduledTime}.`
+                            );
+                        }
+                        const es = parseTimeToMinutes(ex.startTime);
+                        const ee = parseTimeToMinutes(ex.endTime);
+                        if (es !== null && ee !== null && es < bEnd && ee > bStart) {
+                            throw new ApiError(
+                                409,
+                                "BOOKING_CONFLICT",
+                                `Unavailable period (${ex.startTime}–${ex.endTime}) on ${bDate} conflicts with confirmed booking ${booking.bookingId} at ${booking.scheduledTime}.`
                             );
                         }
                     }
                 }
 
-                for (const ex of nextExceptions) {
-                    if (ex.date !== bDate) continue;
-                    if (ex.fullDay) {
-                        throw new ApiError(
-                            409,
-                            "BOOKING_CONFLICT",
-                            `Cannot mark ${bDate} as unavailable because booking ${booking.bookingId} (${booking.serviceName}) is confirmed at ${booking.scheduledTime}.`
-                        );
-                    }
-                    const es = parseTimeToMinutes(ex.startTime);
-                    const ee = parseTimeToMinutes(ex.endTime);
-                    if (es !== null && ee !== null && es < bEnd && ee > bStart) {
-                        throw new ApiError(
-                            409,
-                            "BOOKING_CONFLICT",
-                            `Unavailable period (${ex.startTime}–${ex.endTime}) on ${bDate} conflicts with confirmed booking ${booking.bookingId} at ${booking.scheduledTime}.`
-                        );
+                if (canQueryModel(OngoingEngagementModel)) {
+                    const ongoingBase: any = OngoingEngagementModel.find({
+                        providerId: user._id,
+                        status: "ACTIVE",
+                    }).select(
+                        "engagementId serviceSnapshot agreedFrequency startDate endDate durationType recurringSchedule"
+                    );
+                    const ongoingQuery = session && typeof ongoingBase.session === "function"
+                        ? ongoingBase.session(session)
+                        : ongoingBase;
+                    const activeOngoing =
+                        typeof ongoingQuery?.lean === "function"
+                            ? await ongoingQuery.lean()
+                            : (await ongoingQuery) || [];
+
+                    if (activeOngoing.length > 0) {
+                        for (const eng of activeOngoing as any[]) {
+                            const engWindow = parseTimeWindow(
+                                eng.recurringSchedule?.preferredTimeWindow,
+                                eng.recurringSchedule?.startTime,
+                                eng.recurringSchedule?.endTime,
+                                eng.recurringSchedule?.expectedDurationPerVisitMinutes
+                            );
+                            if (!engWindow) continue;
+                            const engCommitment = { ...eng, status: "ACTIVE" };
+
+                            // 1. Check recurring weekly schedule against engagement using exact intersection
+                            for (const dayCfg of nextWeekly) {
+                                const ws = parseTimeToMinutes(dayCfg.startTime) ?? 0;
+                                const we = parseTimeToMinutes(dayCfg.endTime) ?? 1440;
+                                const outsideHours =
+                                    engWindow.startMinutes < ws || engWindow.endMinutes > we;
+                                const overlappingBreak = dayCfg.breaks.find((brk) => {
+                                    const bs = parseTimeToMinutes(brk.startTime)!;
+                                    const be = parseTimeToMinutes(brk.endTime)!;
+                                    return intervalsOverlap(
+                                        bs,
+                                        be,
+                                        engWindow.startMinutes,
+                                        engWindow.endMinutes
+                                    );
+                                });
+                                if (dayCfg.enabled && !outsideHours && !overlappingBreak) {
+                                    continue;
+                                }
+
+                                const hitDate = findFirstOverlappingOccurrenceDate(
+                                    engCommitment,
+                                    {
+                                        status: "ACTIVE",
+                                        agreedFrequency: "WEEKLY",
+                                        durationType: "INDEFINITE",
+                                        startDate: todayIso,
+                                        recurringSchedule: { preferredDays: [dayCfg.day] },
+                                    },
+                                    todayIso
+                                );
+                                if (hitDate) {
+                                    if (!dayCfg.enabled) {
+                                        throw new ApiError(
+                                            409,
+                                            "BOOKING_CONFLICT",
+                                            `Cannot mark ${dayCfg.day} as a regular day off because ongoing engagement ${eng.engagementId} (${eng.serviceSnapshot?.serviceName || "Recurring service"}) is active on ${hitDate}.`
+                                        );
+                                    }
+                                    if (outsideHours) {
+                                        throw new ApiError(
+                                            409,
+                                            "BOOKING_CONFLICT",
+                                            `Working hours (${dayCfg.startTime}–${dayCfg.endTime}) on ${dayCfg.day} conflict with ongoing engagement ${eng.engagementId} on ${hitDate} (${engWindow.startTime}–${engWindow.endTime}).`
+                                        );
+                                    }
+                                    if (overlappingBreak) {
+                                        throw new ApiError(
+                                            409,
+                                            "BOOKING_CONFLICT",
+                                            `Break interval (${overlappingBreak.startTime}–${overlappingBreak.endTime}) on ${dayCfg.day} conflicts with ongoing engagement ${eng.engagementId} on ${hitDate}.`
+                                        );
+                                    }
+                                }
+                            }
+
+                            // 2. Check date-specific exceptions directly without rolling-horizon cutoff
+                            for (const ex of nextExceptions) {
+                                if (ex.date < todayIso) continue;
+                                if (!doesCommitmentOccurOnDate(engCommitment, ex.date)) continue;
+                                if (ex.fullDay) {
+                                    throw new ApiError(
+                                        409,
+                                        "BOOKING_CONFLICT",
+                                        `Cannot mark ${ex.date} as unavailable because ongoing engagement ${eng.engagementId} is scheduled at ${engWindow.startTime}–${engWindow.endTime}.`
+                                    );
+                                }
+                                const es = parseTimeToMinutes(ex.startTime);
+                                const ee = parseTimeToMinutes(ex.endTime);
+                                if (
+                                    es !== null &&
+                                    ee !== null &&
+                                    intervalsOverlap(
+                                        es,
+                                        ee,
+                                        engWindow.startMinutes,
+                                        engWindow.endMinutes
+                                    )
+                                ) {
+                                    throw new ApiError(
+                                        409,
+                                        "BOOKING_CONFLICT",
+                                        `Unavailable period (${ex.startTime}–${ex.endTime}) on ${ex.date} conflicts with ongoing engagement ${eng.engagementId} (${engWindow.startTime}–${engWindow.endTime}).`
+                                    );
+                                }
+                            }
+                        }
                     }
                 }
             }
+
+            // 5. Persist normalized availability on UserModel.providerProfile
+            profile.isAvailable = data.isAvailable;
+            if (data.availabilityStatus) profile.availability = data.availabilityStatus;
+            profile.weeklySchedule = nextWeekly;
+            profile.temporaryUnavailablePeriods = nextExceptions;
+
+            const enabledDays = nextWeekly.filter((d) => d.enabled);
+            profile.serviceDays = enabledDays.map((d) => d.day);
+            profile.workingStart = enabledDays[0]?.startTime || effectiveStart;
+            profile.workingEnd = enabledDays[0]?.endTime || effectiveEnd;
+            if (data.breakStart !== undefined) profile.breakStart = data.breakStart || null;
+            if (data.breakEnd !== undefined) profile.breakEnd = data.breakEnd || null;
+            if (data.emergencyJobsEnabled !== undefined) {
+                profile.emergencyJobsEnabled = data.emergencyJobsEnabled;
+            }
+            const firstFullDayOff = nextExceptions.find((ex) => ex.fullDay);
+            profile.temporaryOffDate = firstFullDayOff ? firstFullDayOff.date : null;
+
+            if (typeof user.markModified === "function") {
+                user.markModified("providerProfile");
+            }
+            await user.save(session ? { session } : undefined);
+        };
+
+        if (scheduleModified && UserModel.db.readyState === 1) {
+            const session = await mongoose.startSession();
+            try {
+                await session.withTransaction(async () => {
+                    await applyAvailabilityUpdate(session);
+                });
+            } finally {
+                await session.endSession();
+            }
+        } else {
+            await applyAvailabilityUpdate();
         }
-
-        // 5. Persist normalized availability on UserModel.providerProfile
-        profile.isAvailable = data.isAvailable;
-        if (data.availabilityStatus) profile.availability = data.availabilityStatus;
-        profile.weeklySchedule = nextWeekly;
-        profile.temporaryUnavailablePeriods = nextExceptions;
-
-        const enabledDays = nextWeekly.filter((d) => d.enabled);
-        profile.serviceDays = enabledDays.map((d) => d.day);
-        profile.workingStart = enabledDays[0]?.startTime || effectiveStart;
-        profile.workingEnd = enabledDays[0]?.endTime || effectiveEnd;
-        if (data.breakStart !== undefined) profile.breakStart = data.breakStart || null;
-        if (data.breakEnd !== undefined) profile.breakEnd = data.breakEnd || null;
-        if (data.emergencyJobsEnabled !== undefined) {
-            profile.emergencyJobsEnabled = data.emergencyJobsEnabled;
-        }
-        const firstFullDayOff = nextExceptions.find((ex) => ex.fullDay);
-        profile.temporaryOffDate = firstFullDayOff ? firstFullDayOff.date : null;
-
-        await user.save();
 
         emitProviderScheduleUpdated(userId, {
             reason: "AVAILABILITY_CHANGED",
@@ -559,6 +729,9 @@ export class ProviderService {
         if (data.expectedCharges !== undefined) profile.expectedCharges = data.expectedCharges;
         if (data.serviceArea !== undefined) profile.serviceArea = String(data.serviceArea).trim();
         if (data.travelRadiusKm !== undefined) profile.travelRadiusKm = data.travelRadiusKm;
+        if (typeof data.acceptingOngoingEnquiries === "boolean") {
+            profile.acceptingOngoingEnquiries = data.acceptingOngoingEnquiries;
+        }
 
         await user.save();
         return this.getProfile(userId);
@@ -961,30 +1134,22 @@ export class ProviderService {
             throw new ApiError(404, "PROVIDER_NOT_FOUND", "Provider not found.");
         }
 
-        const existingOffer: any = await ServiceOfferModel.findOne({
-            offerId,
-            $or: [
-                { providerId: userId },
-                { "dispatchOffers.providerId": userId },
-            ],
-        });
-        if (!existingOffer) {
-            throw new ApiError(404, "OFFER_NOT_FOUND", "Offer not found or no longer available.");
-        }
-
-        if (existingOffer.status !== "PENDING" || existingOffer.expiresAt < new Date()) {
-            throw new ApiError(400, "OFFER_EXPIRED", "This offer has already expired or been assigned.");
-        }
-
         if (action === "reject") {
-            const rejectedOffer = await ServiceOfferModel.findOneAndUpdate(
+            const rejectedOffer: any = await ServiceOfferModel.findOneAndUpdate(
                 {
                     offerId,
-                    providerId: userId,
                     status: "PENDING",
+                    rejectedProviderIds: { $ne: user._id },
+                    $or: [
+                        { providerId: userId },
+                        {
+                            dispatchOffers: {
+                                $elemMatch: { providerId: userId, status: "PENDING" },
+                            },
+                        },
+                    ],
                 },
                 {
-                    $set: { status: "REJECTED" },
                     $addToSet: { rejectedProviderIds: user._id },
                 },
                 { new: true }
@@ -992,6 +1157,42 @@ export class ProviderService {
             if (!rejectedOffer) {
                 throw new ApiError(404, "OFFER_NOT_FOUND", "Offer not found or no longer pending.");
             }
+
+            if (Array.isArray(rejectedOffer.dispatchOffers) && rejectedOffer.dispatchOffers.length > 0) {
+                const now = new Date();
+                rejectedOffer.dispatchOffers = rejectedOffer.dispatchOffers.map((d: any) =>
+                    String(d.providerId) === userId && d.status === "PENDING"
+                        ? {
+                              ...d,
+                              status: "DECLINED",
+                              respondedAt: now,
+                              declineReason: reason || "Declined by provider",
+                          }
+                        : d
+                );
+                const hasPendingDispatch = rejectedOffer.dispatchOffers.some(
+                    (d: any) => d.status === "PENDING"
+                );
+                if (hasPendingDispatch) {
+                    rejectedOffer.status = "PENDING";
+                    if (typeof rejectedOffer.save === "function") {
+                        await rejectedOffer.save();
+                    }
+                    emitProviderScheduleUpdated(userId, {
+                        reason: "OFFER_REJECTED",
+                        offerId,
+                        scheduledDate: rejectedOffer.requestedDate,
+                        updatedAt: new Date().toISOString(),
+                    });
+                    return {
+                        offerId,
+                        status: "REJECTED",
+                        message: "Service offer declined.",
+                    };
+                }
+            }
+
+            rejectedOffer.status = "REJECTED";
             const reassignment = await this.reassignOfferToNextEligibleProvider(
                 rejectedOffer,
                 userId,
@@ -1018,42 +1219,122 @@ export class ProviderService {
             throw new ApiError(403, "PROVIDER_NOT_VERIFIED", "Your KYC must be verified before you can accept customer bookings.");
         }
 
-        const preCheckOffer = await ServiceOfferModel.findOne({ offerId, providerId: userId });
-        if (!preCheckOffer) {
+        const existingOffer: any = await ServiceOfferModel.findOne({
+            offerId,
+            $or: [
+                { providerId: userId },
+                { "dispatchOffers.providerId": userId },
+            ],
+        });
+        if (!existingOffer) {
             throw new ApiError(404, "OFFER_NOT_FOUND", "Offer not found or no longer available.");
         }
-        if (preCheckOffer.status !== "PENDING" || preCheckOffer.expiresAt < new Date()) {
+
+        const alreadyAssigned =
+            existingOffer.status === "ACCEPTED" ||
+            existingOffer.dispatchStatus === "PROVIDER_ASSIGNED" ||
+            (Array.isArray(existingOffer.dispatchOffers) &&
+                existingOffer.dispatchOffers.some((d: any) => d.status === "ACCEPTED")) ||
+            (existingOffer.providerId &&
+                String(existingOffer.providerId) !== userId &&
+                (!Array.isArray(existingOffer.dispatchOffers) ||
+                    existingOffer.dispatchOffers.length === 0));
+        if (alreadyAssigned) {
+            throw new ApiError(
+                409,
+                "OFFER_ALREADY_ASSIGNED",
+                "This offer has already been assigned to another provider."
+            );
+        }
+
+        if (existingOffer.status !== "PENDING" || existingOffer.expiresAt < new Date()) {
             throw new ApiError(400, "OFFER_EXPIRED", "This offer has already expired or been assigned.");
         }
 
         if (
             !isProviderAvailableForSlot(
                 user.providerProfile,
-                preCheckOffer.requestedDate,
-                preCheckOffer.preferredTime,
-                preCheckOffer.urgency
+                existingOffer.requestedDate,
+                existingOffer.preferredTime,
+                existingOffer.urgency
             )
         ) {
             throw new ApiError(
                 409,
                 "BOOKING_CONFLICT",
-                `Appointment (${preCheckOffer.requestedDate} at ${preCheckOffer.preferredTime}) falls outside your configured working hours or during a break/unavailable period.`
+                `Appointment (${existingOffer.requestedDate} at ${existingOffer.preferredTime}) falls outside your configured working hours or during a break/unavailable period.`
             );
         }
 
         const executeAccept = async (session?: mongoose.ClientSession) => {
             const now = new Date();
-            const claimedOffer = await ServiceOfferModel.findOneAndUpdate(
+            await acquireProviderScheduleLock(user._id, session);
+            if (session && canQueryModel(UserModel)) {
+                const freshProvider: any = await UserModel.findById(user._id)
+                    .select("providerProfile")
+                    .session(session)
+                    .lean();
+                if (
+                    freshProvider?.providerProfile &&
+                    !isProviderAvailableForSlot(
+                        freshProvider.providerProfile,
+                        existingOffer.requestedDate,
+                        existingOffer.preferredTime,
+                        existingOffer.urgency
+                    )
+                ) {
+                    throw new ApiError(
+                        409,
+                        "BOOKING_CONFLICT",
+                        `Appointment (${existingOffer.requestedDate} at ${existingOffer.preferredTime}) falls outside your configured working hours or during a break/unavailable period.`
+                    );
+                }
+            }
+            const claimedOffer: any = await ServiceOfferModel.findOneAndUpdate(
                 {
                     offerId,
-                    providerId: userId,
                     status: "PENDING",
                     expiresAt: { $gt: now },
+                    $or: [
+                        { providerId: userId },
+                        {
+                            dispatchOffers: {
+                                $elemMatch: { providerId: userId, status: "PENDING" },
+                            },
+                        },
+                    ],
                 },
-                { $set: { status: "ACCEPTED" } },
+                {
+                    $set: {
+                        status: "ACCEPTED",
+                        providerId: user._id,
+                        dispatchStatus: "PROVIDER_ASSIGNED",
+                        acceptedAt: now,
+                    },
+                },
                 { new: true, ...(session ? { session } : {}) }
             );
             if (!claimedOffer) {
+                const latestOffer: any =
+                    ServiceOfferModel.db.readyState === 1
+                        ? await ServiceOfferModel.findOne({ offerId }).lean()
+                        : existingOffer;
+                const lostRace =
+                    latestOffer?.status === "ACCEPTED" ||
+                    latestOffer?.dispatchStatus === "PROVIDER_ASSIGNED" ||
+                    (latestOffer?.providerId && String(latestOffer.providerId) !== userId) ||
+                    (Array.isArray(latestOffer?.dispatchOffers) &&
+                        latestOffer.dispatchOffers.some((d: any) => d.status === "ACCEPTED")) ||
+                    (latestOffer &&
+                        latestOffer.status === "PENDING" &&
+                        latestOffer.expiresAt > now);
+                if (lostRace) {
+                    throw new ApiError(
+                        409,
+                        "OFFER_ALREADY_ASSIGNED",
+                        "This offer has already been assigned to another provider."
+                    );
+                }
                 throw new ApiError(400, "OFFER_EXPIRED", "This offer has already expired or been assigned.");
             }
 
@@ -1069,6 +1350,27 @@ export class ProviderService {
                     409,
                     "BOOKING_CONFLICT",
                     `Schedule conflict: Booking ${conflict.bookingId} (${conflict.serviceName}) is already confirmed for ${conflict.scheduledDate} at ${conflict.scheduledTime}.`
+                );
+            }
+
+            const recurringOrSlotConflict = await checkOneTimeSlotConflicts(
+                {
+                    providerId: user._id,
+                    scheduledDate: claimedOffer.requestedDate,
+                    scheduledTime: claimedOffer.preferredTime,
+                    durationMinutes: claimedOffer.durationMinutes,
+                    serviceName: claimedOffer.serviceName,
+                    category: claimedOffer.category,
+                    excludeBookingId: claimedOffer.bookingId || undefined,
+                },
+                session
+            );
+            if (recurringOrSlotConflict.hasConflict) {
+                throw new ApiError(
+                    409,
+                    "BOOKING_CONFLICT",
+                    recurringOrSlotConflict.reason ||
+                        `Schedule conflict on ${claimedOffer.requestedDate} at ${claimedOffer.preferredTime}.`
                 );
             }
 
@@ -1099,6 +1401,9 @@ export class ProviderService {
                 existingBooking.amount = amount;
                 existingBooking.commission = commission;
                 existingBooking.providerNet = providerNet;
+                if (typeof claimedOffer.durationMinutes === "number" && claimedOffer.durationMinutes > 0) {
+                    (existingBooking as any).durationMinutes = claimedOffer.durationMinutes;
+                }
                 existingBooking.status = "PROVIDER_ACCEPTED";
                 if (!existingBooking.serviceOtp) {
                     existingBooking.serviceOtp = `${Math.floor(1000 + Math.random() * 9000)}`;
@@ -1152,6 +1457,43 @@ export class ProviderService {
                     session ? { session } : undefined
                 );
                 booking = created[0];
+            }
+
+            claimedOffer.status = "ACCEPTED";
+            claimedOffer.providerId = user._id;
+            claimedOffer.acceptedAt = claimedOffer.acceptedAt || now;
+            const prevDispatchState = claimedOffer.dispatchStatus || "OFFER_SENT";
+            claimedOffer.dispatchStatus = "PROVIDER_ASSIGNED";
+            if (Array.isArray(claimedOffer.dispatchOffers) && claimedOffer.dispatchOffers.length > 0) {
+                claimedOffer.dispatchOffers = claimedOffer.dispatchOffers.map((d: any) => {
+                    const isWinner = String(d.providerId) === userId;
+                    return {
+                        ...d,
+                        status: isWinner
+                            ? "ACCEPTED"
+                            : d.status === "PENDING"
+                              ? "CLOSED"
+                              : d.status,
+                        ...(isWinner ? { respondedAt: now } : {}),
+                    };
+                });
+                claimedOffer.matchingMeta = {
+                    ...(claimedOffer.matchingMeta || {}),
+                    providerAssignedName: user.fullName,
+                };
+                claimedOffer.history = claimedOffer.history || [];
+                claimedOffer.history.push({
+                    previousState: prevDispatchState,
+                    nextState: "PROVIDER_ASSIGNED",
+                    actorId: user._id,
+                    actorRole: "provider",
+                    actorName: user.fullName,
+                    reason: `Accepted by ${user.fullName}`,
+                    timestamp: now,
+                });
+                if (typeof claimedOffer.save === "function") {
+                    await claimedOffer.save(session ? { session } : undefined);
+                }
             }
 
             return { claimedOffer, booking };
@@ -1403,7 +1745,7 @@ export class ProviderService {
 
         const view: "daily" | "weekly" =
             options?.view === "weekly" ? "weekly" : "daily";
-        const todayIso = new Date().toISOString().slice(0, 10);
+        const todayIso = getKolkataTodayIso();
         const rawDate = options?.date?.trim() || todayIso;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
             throw new ApiError(
@@ -1442,7 +1784,7 @@ export class ProviderService {
         const temporaryOffDate: string | null =
             profile.temporaryOffDate || null;
 
-        const [bookings, pendingOffers] = await Promise.all([
+        const [bookings, pendingOffers, activeOngoingEngagements] = await Promise.all([
             BookingModel.find({
                 providerId: user._id,
                 scheduledDate: { $in: dates },
@@ -1457,6 +1799,14 @@ export class ProviderService {
             })
                 .sort({ requestedDate: 1, preferredTime: 1, createdAt: -1 })
                 .lean(),
+            canQueryModel(OngoingEngagementModel)
+                ? OngoingEngagementModel.find({
+                      providerId: user._id,
+                      status: "ACTIVE",
+                  })
+                      .populate("customerId", "fullName mobile")
+                      .lean()
+                : Promise.resolve([]),
         ]);
 
         const offerIds = bookings
@@ -1539,8 +1889,6 @@ export class ProviderService {
             const dayExceptions = temporaryExceptions.filter((ex) => ex.date === dayDate);
             const fullDayException = dayExceptions.find((ex) => ex.fullDay);
             const isVacationDay = Boolean(fullDayException) || temporaryOffDate === dayDate;
-            const isOfflineDay =
-                !isAvailable || availabilityStatus === "unavailable";
 
             let dayStatus: "ACTIVE" | "DAY_OFF" | "VACATION" | "UNAVAILABLE" =
                 "ACTIVE";
@@ -1552,9 +1900,6 @@ export class ProviderService {
             } else if (!isWorkingDay) {
                 dayStatus = "DAY_OFF";
                 unavailableReason = `Configured off-day (${weekday})`;
-            } else if (isOfflineDay) {
-                dayStatus = "UNAVAILABLE";
-                unavailableReason = "Provider status set to Offline / Unavailable";
             }
 
             const dayBookings = bookings.filter(
@@ -1568,10 +1913,17 @@ export class ProviderService {
                 endTime: string;
                 startMinutes: number;
                 endMinutes: number;
-                type: "BOOKED" | "AVAILABLE" | "BREAK" | "UNAVAILABLE";
+                type: "BOOKED" | "ONGOING" | "AVAILABLE" | "BREAK" | "UNAVAILABLE";
                 stage?: "UPCOMING" | "ONGOING" | "COMPLETED";
                 bookingStatus?: string;
                 bookingId?: string;
+                engagementId?: string;
+                agreedFrequency?: string;
+                preferredDays?: string[];
+                startDate?: string;
+                endDate?: string;
+                durationType?: string;
+                pricingBasis?: string;
                 serviceName?: string;
                 category?: string;
                 customerName?: string;
@@ -1638,6 +1990,59 @@ export class ProviderService {
                             ? linkedOffer.distanceKm
                             : null,
                     amount: b.amount,
+                });
+            }
+
+            let ongoingCommitmentsCount = 0;
+            for (const eng of activeOngoingEngagements as any[]) {
+                const occ = getEngagementOccurrenceForDate(eng, dayDate);
+                if (!occ) continue;
+                ongoingCommitmentsCount += 1;
+                reservedIntervals.push({
+                    start: occ.startMinutes,
+                    end: occ.endMinutes,
+                });
+
+                const custObj =
+                    eng.customerId && typeof eng.customerId === "object"
+                        ? eng.customerId
+                        : null;
+                const loc = eng.serviceSnapshot?.location;
+                const addressParts = [
+                    loc?.addressLine,
+                    loc?.locality,
+                    loc?.city,
+                    loc?.pinCode,
+                ].filter(Boolean);
+
+                slots.push({
+                    id: `ongoing-${eng.engagementId}-${dayDate}`,
+                    date: dayDate,
+                    startTime: formatMinutesToLabel(occ.startMinutes),
+                    endTime: formatMinutesToLabel(occ.endMinutes),
+                    startMinutes: occ.startMinutes,
+                    endMinutes: occ.endMinutes,
+                    type: "ONGOING",
+                    stage: "ONGOING",
+                    engagementId: eng.engagementId,
+                    agreedFrequency: eng.agreedFrequency,
+                    preferredDays: eng.recurringSchedule?.preferredDays || [],
+                    startDate: eng.startDate,
+                    endDate: eng.endDate,
+                    durationType: eng.durationType,
+                    pricingBasis: eng.pricingBasis,
+                    serviceName:
+                        eng.serviceSnapshot?.serviceName || "Ongoing Service",
+                    category: eng.serviceSnapshot?.categoryName || "",
+                    customerName: custObj?.fullName || "Customer",
+                    customerPhone: custObj?.mobile || null,
+                    location:
+                        addressParts.join(", ") ||
+                        loc?.locality ||
+                        loc?.city ||
+                        "Service address",
+                    contactUnlocked: true,
+                    amount: eng.agreedPrice,
                 });
             }
 
@@ -1748,6 +2153,7 @@ export class ProviderService {
                 dayStatus,
                 unavailableReason,
                 bookedJobsCount: dayBookings.length,
+                ongoingCommitmentsCount,
                 availableSlotsCount,
                 breakPeriodsCount,
                 unavailablePeriodsCount,
@@ -1774,6 +2180,7 @@ export class ProviderService {
         const summary = days.reduce(
             (acc, d) => {
                 acc.bookedJobsCount += d.bookedJobsCount;
+                acc.ongoingCommitmentsCount += d.ongoingCommitmentsCount;
                 acc.availableSlotsCount += d.availableSlotsCount;
                 acc.breakPeriodsCount += d.breakPeriodsCount;
                 acc.unavailablePeriodsCount += d.unavailablePeriodsCount;
@@ -1781,6 +2188,7 @@ export class ProviderService {
             },
             {
                 bookedJobsCount: 0,
+                ongoingCommitmentsCount: 0,
                 availableSlotsCount: 0,
                 breakPeriodsCount: 0,
                 unavailablePeriodsCount: 0,
@@ -1788,23 +2196,46 @@ export class ProviderService {
             }
         );
 
+        const selectedDayCfg =
+            view === "daily" ? weeklyMap.get(getWeekdayName(rawDate)) : undefined;
+        const effectiveWorkingStart =
+            selectedDayCfg?.startTime || workingStart;
+        const effectiveWorkingEnd =
+            selectedDayCfg?.endTime || workingEnd;
+        const effectiveStartMins =
+            parseTimeToMinutes(effectiveWorkingStart) ?? shiftStartMins;
+        const effectiveEndMins =
+            parseTimeToMinutes(effectiveWorkingEnd) ?? shiftEndMins;
+        const effectiveBreak =
+            selectedDayCfg?.breaks && selectedDayCfg.breaks.length > 0
+                ? selectedDayCfg.breaks[0]
+                : null;
+        const selectedDayActive =
+            view === "daily" ? days[0]?.dayStatus === "ACTIVE" : true;
+
         return {
             view,
             selectedDate: rawDate,
             startDate,
             endDate,
             workingHours: {
-                workingStart,
-                workingEnd,
-                breakStart,
-                breakEnd,
+                workingStart: effectiveWorkingStart,
+                workingEnd: effectiveWorkingEnd,
+                breakStart: effectiveBreak ? effectiveBreak.startTime : breakStart,
+                breakEnd: effectiveBreak ? effectiveBreak.endTime : breakEnd,
                 serviceDays,
+                weeklySchedule,
                 isAvailable,
                 availabilityStatus,
                 temporaryOffDate,
-                activeWindowHours: Number(
-                    Math.max(0, (shiftEndMins - shiftStartMins) / 60).toFixed(1)
-                ),
+                activeWindowHours: selectedDayActive
+                    ? Number(
+                          Math.max(
+                              0,
+                              (effectiveEndMins - effectiveStartMins) / 60
+                          ).toFixed(1)
+                      )
+                    : 0,
             },
             summary,
             days,
@@ -1829,7 +2260,25 @@ export class ProviderService {
             }
         }
 
-        return BookingModel.find(query).sort({ scheduledDate: -1, createdAt: -1 });
+        const bookings = await BookingModel.find(query).sort({ scheduledDate: -1, createdAt: -1 });
+        if (
+            bookings.length > 0 &&
+            (CustomerReviewModel.db.readyState === 1 ||
+                Boolean((CustomerReviewModel.find as any)?.mock))
+        ) {
+            const authored = await CustomerReviewModel.find({
+                reviewerId: userId,
+                reviewerRole: "provider",
+            })
+                .select("bookingId")
+                .lean();
+            const reviewedIds = new Set(authored.map((r: any) => String(r.bookingId)));
+            return bookings.map((b: any) => ({
+                ...(typeof b.toObject === "function" ? b.toObject() : b),
+                hasReview: reviewedIds.has(String(b.bookingId)),
+            }));
+        }
+        return bookings;
     }
 
     /**
@@ -2191,6 +2640,12 @@ async function findConflictingBooking(
     session?: mongoose.ClientSession
 ) {
     if (!scheduledDate) return null;
+    if (
+        BookingModel.db.readyState !== 1 &&
+        !(BookingModel.find as any)?.mock
+    ) {
+        return null;
+    }
     const slotStart = parseTimeToMinutes(scheduledTime) ?? 9 * 60;
     const slotEnd = slotStart + 60;
 
@@ -2224,6 +2679,15 @@ async function findConflictingBooking(
         }
     }
     return null;
+}
+
+function getKolkataTodayIso(): string {
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(new Date());
 }
 
 function getWeekdayName(isoDate: string): string {

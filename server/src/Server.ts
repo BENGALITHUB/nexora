@@ -4,17 +4,30 @@ import { app } from "./App.js";
 import { env } from "./config/environment.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
 import { retryPendingEmailOutbox } from "./services/email/email.service.js";
+import { reviewService } from "./modules/reviews/review.service.js";
+import { ongoingEnquiryService } from "./modules/ongoingEnquiries/ongoingEnquiry.service.js";
 import { attachChatSocket } from "./socket/chatSocket.js";
 
 const server = http.createServer(app);
 let outboxTimer: NodeJS.Timeout | undefined;
+let reminderTimer: NodeJS.Timeout | undefined;
+let ongoingExpiryTimer: NodeJS.Timeout | undefined;
 let outboxRun: Promise<unknown> | undefined;
+let ongoingExpiryRun: Promise<unknown> | undefined;
 
 function pollEmailOutbox(): void {
     if (outboxRun) return;
     outboxRun = retryPendingEmailOutbox()
         .catch(() => console.error("[EmailService] Outbox processing failed."))
         .finally(() => { outboxRun = undefined; });
+}
+
+function pollOverdueOngoingEnquiries(): void {
+    if (ongoingExpiryRun) return;
+    ongoingExpiryRun = ongoingEnquiryService
+        .expireOverdueEnquiries()
+        .catch(() => console.error("[OngoingEnquiry] Expiry sweep failed."))
+        .finally(() => { ongoingExpiryRun = undefined; });
 }
 
 // Initialize Socket.IO with CORS settings aligned with env configuration
@@ -36,7 +49,12 @@ async function startServer(): Promise<void> {
         // Connect to MongoDB Atlas
         await connectDatabase();
         pollEmailOutbox();
+        pollOverdueOngoingEnquiries();
         outboxTimer = setInterval(pollEmailOutbox, 5_000).unref();
+        ongoingExpiryTimer = setInterval(pollOverdueOngoingEnquiries, 60_000).unref();
+        reminderTimer = setInterval(() => {
+            void reviewService.dispatchPendingReviewReminders().catch(() => undefined);
+        }, 6 * 60 * 60 * 1000).unref();
 
         // Start listening on configured PORT
         server.listen(env.PORT, () => {
@@ -57,6 +75,8 @@ async function startServer(): Promise<void> {
 // Graceful shutdown handling
 async function shutdown(signal: string): Promise<void> {
     clearInterval(outboxTimer);
+    clearInterval(reminderTimer);
+    clearInterval(ongoingExpiryTimer);
     console.log(
         `\n🛑 [Server] Received ${signal}. Starting graceful shutdown...`
     );

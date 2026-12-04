@@ -25,9 +25,11 @@ import {
     confirmBooking,
     cancelBooking,
     submitReview,
+    checkCustomerReviewEligibility,
     formatDisplayDate,
     type CustomerBookingItem,
     type CustomerProfileData,
+    type ReviewEligibilityResponse,
 } from "../../features/customer/customerApi";
 
 interface OutletContextType {
@@ -147,6 +149,7 @@ export const CustomerBookingsPage: React.FC = () => {
     const [actionBusy, setActionBusy] = useState(false);
 
     const [reviewModalBooking, setReviewModalBooking] = useState<CustomerBookingItem | null>(null);
+    const [reviewEligibility, setReviewEligibility] = useState<ReviewEligibilityResponse | null>(null);
     const [cancelModalBooking, setCancelModalBooking] = useState<CustomerBookingItem | null>(null);
     const [rating, setRating] = useState(5);
     const [reviewComment, setReviewComment] = useState("");
@@ -266,8 +269,25 @@ export const CustomerBookingsPage: React.FC = () => {
         }
     };
 
+    const openReviewModal = async (booking: CustomerBookingItem) => {
+        setReviewModalBooking(booking);
+        setReviewEligibility(null);
+        setRating(5);
+        setReviewComment("");
+        try {
+            const elig = await checkCustomerReviewEligibility(booking.bookingId);
+            setReviewEligibility(elig);
+        } catch {
+            // Backend submitReview also enforces eligibility
+        }
+    };
+
     const handleSubmitReview = async () => {
         if (!reviewModalBooking) return;
+        if (reviewEligibility && !reviewEligibility.eligible) {
+            showToast(reviewEligibility.reason || "This booking is not eligible for review.");
+            return;
+        }
         setActionBusy(true);
         try {
             await submitReview({
@@ -307,6 +327,22 @@ export const CustomerBookingsPage: React.FC = () => {
                         <p className="text-xs text-[#576561] dark:text-[#83918D]">
                             How was your experience for <strong>{reviewModalBooking.serviceName}</strong>?
                         </p>
+
+                        {reviewEligibility && (
+                            <p
+                                className={`text-[11px] font-semibold ${
+                                    reviewEligibility.eligible
+                                        ? "text-[#9E7F46] dark:text-[#C6A56B]"
+                                        : "text-rose-600"
+                                }`}
+                            >
+                                {reviewEligibility.eligible
+                                    ? `30-day review window: ${reviewEligibility.remainingDays} day${
+                                          reviewEligibility.remainingDays > 1 ? "s" : ""
+                                      } remaining`
+                                    : reviewEligibility.reason}
+                            </p>
+                        )}
 
                         <div className="flex items-center justify-center gap-2 py-2">
                             {[1, 2, 3, 4, 5].map((s) => (
@@ -874,12 +910,13 @@ export const CustomerBookingsPage: React.FC = () => {
                             </button>
                         )}
 
-                        {selectedBooking.status === "PAYMENT_COMPLETED" &&
+                        {(selectedBooking.status === "CUSTOMER_CONFIRMED" ||
+                            selectedBooking.status === "PAYMENT_COMPLETED") &&
                             !selectedBooking.hasReview && (
                                 <button
                                     type="button"
                                     disabled={actionBusy}
-                                    onClick={() => setReviewModalBooking(selectedBooking)}
+                                    onClick={() => void openReviewModal(selectedBooking)}
                                     className="px-4 py-2 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] disabled:opacity-50 text-[#0A1420] font-black text-xs shadow-md flex items-center gap-1.5"
                                 >
                                     <Star className="w-3.5 h-3.5" />
@@ -1221,12 +1258,13 @@ export const CustomerBookingsPage: React.FC = () => {
                                             </button>
                                         )}
 
-                                        {booking.status === "PAYMENT_COMPLETED" &&
+                                        {(booking.status === "CUSTOMER_CONFIRMED" ||
+                                            booking.status === "PAYMENT_COMPLETED") &&
                                             !booking.hasReview && (
                                                 <button
                                                     type="button"
                                                     disabled={actionBusy}
-                                                    onClick={() => setReviewModalBooking(booking)}
+                                                    onClick={() => void openReviewModal(booking)}
                                                     className="px-4 py-2 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] disabled:opacity-50 text-[#0A1420] font-black text-xs shadow-md transition-all flex items-center gap-1.5"
                                                 >
                                                     <Star className="w-3.5 h-3.5" />

@@ -4,6 +4,9 @@ import { PublicAccountRoute } from "./PublicAccountRoute";
 import {
     ProviderOverviewPage,
     IncomingRequestsPage,
+    ProviderOngoingEnquiriesPage,
+    ProviderProposalsPage,
+    ProviderOngoingEngagementsPage,
     MyBookingsPage,
     AvailabilityPage,
     MySchedulePage,
@@ -35,6 +38,15 @@ export const providerRoutes = (
             />
             <Route path="overview" element={<ProviderOverviewPage />} />
             <Route path="requests" element={<IncomingRequestsPage />} />
+            <Route
+                path="ongoing-enquiries"
+                element={<ProviderOngoingEnquiriesPage />}
+            />
+            <Route path="proposals" element={<ProviderProposalsPage />} />
+            <Route
+                path="ongoing-engagements"
+                element={<ProviderOngoingEngagementsPage />}
+            />
             <Route path="bookings" element={<MyBookingsPage />} />
             <Route path="availability" element={<AvailabilityPage />} />
             <Route path="schedule" element={<MySchedulePage />} />

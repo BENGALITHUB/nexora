@@ -67,6 +67,7 @@ export interface ProviderProfileData {
         isAvailable: boolean;
         availabilityStatus: "available" | "unavailable" | "on_break";
         emergencyJobsEnabled: boolean;
+        acceptingOngoingEnquiries?: boolean;
         temporaryOffDate: string | null;
         travelRadiusKm: number;
         kycStatus: "not_submitted" | "pending" | "under_review" | "verified" | "rejected" | "resubmission_required";
@@ -137,6 +138,8 @@ export interface ProviderBookingItem {
         | "RATING_COMPLETED"
         | "CANCELLED";
     serviceOtp: string;
+    hasReview?: boolean;
+    confirmedAt?: string;
     notes?: string;
     timeline: BookingTimelineItem[];
 }
@@ -263,6 +266,7 @@ async function providerRequest<T>(
     let response: Response;
     try {
         response = await fetch(`${env.VITE_API_BASE_URL}${path}`, {
+            cache: "no-store",
             ...init,
             credentials: "include",
             headers: {
@@ -326,6 +330,7 @@ export function formatDisplayDate(value?: string): string {
         return value;
     }
     return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -455,10 +460,17 @@ export interface ScheduleSlotItem {
     endTime: string;
     startMinutes: number;
     endMinutes: number;
-    type: "BOOKED" | "AVAILABLE" | "BREAK" | "UNAVAILABLE";
+    type: "BOOKED" | "ONGOING" | "AVAILABLE" | "BREAK" | "UNAVAILABLE";
     stage?: "UPCOMING" | "ONGOING" | "COMPLETED";
     bookingStatus?: string;
     bookingId?: string;
+    engagementId?: string;
+    agreedFrequency?: string;
+    preferredDays?: string[];
+    startDate?: string;
+    endDate?: string;
+    durationType?: string;
+    pricingBasis?: string;
     serviceName?: string;
     category?: string;
     customerName?: string;
@@ -476,6 +488,7 @@ export interface ScheduleDaySummary {
     dayStatus: "ACTIVE" | "DAY_OFF" | "VACATION" | "UNAVAILABLE";
     unavailableReason: string | null;
     bookedJobsCount: number;
+    ongoingCommitmentsCount?: number;
     availableSlotsCount: number;
     breakPeriodsCount: number;
     unavailablePeriodsCount: number;
@@ -506,6 +519,7 @@ export interface ProviderScheduleResponse {
         breakStart: string | null;
         breakEnd: string | null;
         serviceDays: string[];
+        weeklySchedule?: WeekdayScheduleEntry[];
         isAvailable: boolean;
         availabilityStatus: "available" | "unavailable" | "on_break";
         temporaryOffDate: string | null;
@@ -562,9 +576,106 @@ export async function getProviderSettlements(): Promise<SettlementLedgerItem[]> 
     return [];
 }
 
-// 9. Reviews (empty until dedicated provider reviews endpoint is wired)
+export interface TwoWayReviewItem {
+    id: string;
+    reviewId: string;
+    bookingId: string;
+    serviceName: string;
+    reviewerId: string;
+    reviewerRole: "customer" | "provider";
+    reviewerName: string;
+    revieweeId: string;
+    revieweeRole: "customer" | "provider";
+    revieweeName: string;
+    rating: number;
+    comment: string;
+    moderationStatus: "PUBLISHED" | "FLAGGED" | "HIDDEN" | "REMOVED" | "REVISION_REQUIRED";
+    revisionRequested?: boolean;
+    revisionReason?: string;
+    submittedAt: string;
+    date: string;
+    verifiedBooking: boolean;
+    providerReply?: string;
+}
+
+export interface ProviderReviewEligibility {
+    bookingId: string;
+    eligible: boolean;
+    reasonCode: string;
+    reason: string;
+    reviewerRole: "customer" | "provider";
+    revieweeId: string;
+    revieweeRole: "customer" | "provider";
+    revieweeName: string;
+    confirmedAt: string | null;
+    expiresAt: string | null;
+    remainingDays: number;
+    remainingHours: number;
+    windowDays: number;
+    alreadyReviewed: boolean;
+    existingReviewId: string | null;
+}
+
+// 9. Reviews (Two-Way Review System)
+export function checkProviderReviewEligibility(
+    bookingId: string
+): Promise<ProviderReviewEligibility> {
+    return providerRequest<ProviderReviewEligibility>(
+        `/reviews/eligibility/${encodeURIComponent(bookingId)}`
+    );
+}
+
+export function submitProviderReview(data: {
+    bookingId: string;
+    rating: number;
+    comment?: string;
+}): Promise<TwoWayReviewItem> {
+    return providerRequest<TwoWayReviewItem>("/reviews", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
+}
+
+export function getProviderSubmittedReviews(): Promise<TwoWayReviewItem[]> {
+    return providerRequest<TwoWayReviewItem[]>("/reviews/submitted");
+}
+
+export function reviseProviderReview(
+    reviewId: string,
+    comment: string
+): Promise<TwoWayReviewItem> {
+    return providerRequest<TwoWayReviewItem>(
+        `/reviews/${encodeURIComponent(reviewId)}/revise`,
+        {
+            method: "PATCH",
+            body: JSON.stringify({ comment }),
+        }
+    );
+}
+
+export function getProviderReceivedReviews(): Promise<{
+    summary: { totalReviews: number; averageRating: number };
+    items: TwoWayReviewItem[];
+}> {
+    return providerRequest<{
+        summary: { totalReviews: number; averageRating: number };
+        items: TwoWayReviewItem[];
+    }>("/reviews/received");
+}
+
 export async function getProviderReviews(): Promise<ReviewItem[]> {
-    return [];
+    const res = await getProviderReceivedReviews();
+    return res.items.map((r) => ({
+        id: r.id,
+        customerName: r.reviewerName,
+        bookingId: r.bookingId,
+        rating: r.rating,
+        date: r.date,
+        service: r.serviceName,
+        comment: r.comment,
+        verifiedBadge: r.verifiedBooking,
+        providerReply: r.providerReply,
+    }));
 }
 
 // 10. Notifications

@@ -79,6 +79,7 @@ export const updateProfileSchema = z.object({
     expectedCharges: z.number().min(0).max(50000).optional(),
     serviceArea: z.string().trim().optional(),
     travelRadiusKm: z.number().min(1).max(50).optional(),
+    acceptingOngoingEnquiries: z.boolean().optional(),
 });
 
 export const submitKycSchema = z.object({

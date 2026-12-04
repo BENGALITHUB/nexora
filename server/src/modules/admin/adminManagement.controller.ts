@@ -10,10 +10,7 @@ import {
     AdminAuditLogModel,
     recordAuditLog,
 } from "./adminAuditLog.model.js";
-import {
-    ServiceCategoryModel,
-    ensureSeededCategories,
-} from "./serviceCategory.model.js";
+import { categoryService } from "../categories/category.service.js";
 import {
     BookingModel,
     ProviderNotificationModel,
@@ -114,6 +111,13 @@ const updatePreferencesSchema = z.object({
             requireNumber: z.boolean(),
             requireSpecialChar: z.boolean(),
             forceChangeOnFirstLogin: z.boolean(),
+        })
+        .optional(),
+    ongoingEnquiries: z
+        .object({
+            enabled: z.boolean(),
+            defaultExpiryDays: z.number().int().min(1).max(90),
+            maxExtensions: z.number().int().min(0).max(10),
         })
         .optional(),
 });
@@ -342,6 +346,22 @@ export async function updateAdminPlatformPreferences(req: Request, res: Response
         currentPrefs.passwordPolicy = {
             ...currentPrefs.passwordPolicy,
             ...updateData.passwordPolicy,
+        };
+    }
+    if (updateData.ongoingEnquiries) {
+        currentPrefs.ongoingEnquiries = {
+            enabled:
+                updateData.ongoingEnquiries.enabled ??
+                currentPrefs.ongoingEnquiries?.enabled ??
+                true,
+            defaultExpiryDays:
+                updateData.ongoingEnquiries.defaultExpiryDays ??
+                currentPrefs.ongoingEnquiries?.defaultExpiryDays ??
+                7,
+            maxExtensions:
+                updateData.ongoingEnquiries.maxExtensions ??
+                currentPrefs.ongoingEnquiries?.maxExtensions ??
+                3,
         };
     }
 
@@ -658,6 +678,183 @@ export async function updateAdminServiceCategory(
             ...updated,
             order: updated.displayOrder,
         },
+    });
+}
+
+export async function addAdminSubcategory(req: Request, res: Response): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const id = String((req.params as any)?.id || "");
+    const parsed = subcategoryCreateSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid subcategory payload.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const updated = await categoryService.adminAddSubcategory(id, parsed.data);
+
+    await recordAuditLog({
+        admin: {
+            id: adminUser.id,
+            fullName: adminUser.fullName,
+            email: adminUser.email,
+        },
+        action: "ADD_SERVICE_SUBCATEGORY",
+        module: "Service Catalogue",
+        recordId: updated.id,
+        reason: `Added subcategory "${parsed.data.name}" under "${updated.name}"`,
+        details: parsed.data,
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(201).json({
+        success: true,
+        message: `Subcategory "${parsed.data.name}" added.`,
+        data: { ...updated, order: updated.displayOrder },
+    });
+}
+
+export async function updateAdminSubcategory(req: Request, res: Response): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const id = String((req.params as any)?.id || "");
+    const subId = String((req.params as any)?.subId || "");
+    const parsed = subcategoryUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid subcategory update payload.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const updated = await categoryService.adminUpdateSubcategory(id, subId, parsed.data);
+
+    await recordAuditLog({
+        admin: {
+            id: adminUser.id,
+            fullName: adminUser.fullName,
+            email: adminUser.email,
+        },
+        action: "UPDATE_SERVICE_SUBCATEGORY",
+        module: "Service Catalogue",
+        recordId: `${updated.id}/${subId}`,
+        reason: `Updated subcategory under "${updated.name}"`,
+        details: parsed.data,
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(200).json({
+        success: true,
+        message: "Subcategory updated.",
+        data: { ...updated, order: updated.displayOrder },
+    });
+}
+
+export async function addAdminServiceItem(req: Request, res: Response): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const id = String((req.params as any)?.id || "");
+    const subId = String((req.params as any)?.subId || "");
+    const parsed = serviceCreateSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid service item payload.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const updated = await categoryService.adminAddService(id, subId, parsed.data);
+
+    await recordAuditLog({
+        admin: {
+            id: adminUser.id,
+            fullName: adminUser.fullName,
+            email: adminUser.email,
+        },
+        action: "ADD_SERVICE_ITEM",
+        module: "Service Catalogue",
+        recordId: `${updated.id}/${subId}`,
+        reason: `Added service "${parsed.data.name}" under "${updated.name}"`,
+        details: parsed.data,
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(201).json({
+        success: true,
+        message: `Service "${parsed.data.name}" added.`,
+        data: { ...updated, order: updated.displayOrder },
+    });
+}
+
+export async function updateAdminServiceItem(req: Request, res: Response): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const id = String((req.params as any)?.id || "");
+    const subId = String((req.params as any)?.subId || "");
+    const svcId = String((req.params as any)?.svcId || "");
+    const parsed = serviceUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid service update payload.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const updated = await categoryService.adminUpdateService(id, subId, svcId, parsed.data);
+
+    await recordAuditLog({
+        admin: {
+            id: adminUser.id,
+            fullName: adminUser.fullName,
+            email: adminUser.email,
+        },
+        action: "UPDATE_SERVICE_ITEM",
+        module: "Service Catalogue",
+        recordId: `${updated.id}/${subId}/${svcId}`,
+        reason: `Updated service item under "${updated.name}"`,
+        details: parsed.data,
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(200).json({
+        success: true,
+        message: "Service item updated.",
+        data: { ...updated, order: updated.displayOrder },
+    });
+}
+
+export async function updateAdminCategoryQuestions(req: Request, res: Response): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const id = String((req.params as any)?.id || "");
+    const parsed = categoryQuestionsSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid intake questions payload.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const normalizedQuestions = parsed.data.questions.map((q, idx) => ({
+        ...q,
+        id: q.id?.trim() || `q-${idx + 1}`,
+    }));
+
+    const updated = await categoryService.adminUpdateCategoryQuestions(
+        id,
+        normalizedQuestions
+    );
+
+    await recordAuditLog({
+        admin: {
+            id: adminUser.id,
+            fullName: adminUser.fullName,
+            email: adminUser.email,
+        },
+        action: "UPDATE_CATEGORY_QUESTIONS",
+        module: "Service Catalogue",
+        recordId: updated.id,
+        reason: `Updated intake questions for "${updated.name}"`,
+        details: { count: parsed.data.questions.length },
+        ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+    });
+
+    res.status(200).json({
+        success: true,
+        message: `Intake questions updated for "${updated.name}".`,
+        data: { ...updated, order: updated.displayOrder },
     });
 }
 

@@ -10,12 +10,17 @@ import {
     MapPinCheck,
     ShieldCheck,
     KeyRound,
+    Star,
+    Lock,
 } from "lucide-react";
 import {
+    checkProviderReviewEligibility,
     getProviderBookings,
+    submitProviderReview,
     updateBookingStatus,
     type ProviderBookingItem,
     type ProviderProfileData,
+    type ProviderReviewEligibility,
 } from "../../features/provider/providerApi";
 import {
     fetchProviderManpowerAssignments,
@@ -48,6 +53,11 @@ export const MyBookingsPage: React.FC = () => {
     const [otpModalBooking, setOtpModalBooking] = useState<ProviderBookingItem | null>(null);
     const [enteredOtp, setEnteredOtp] = useState("");
     const [selectedBookingDetails, setSelectedBookingDetails] = useState<ProviderBookingItem | null>(null);
+    const [reviewModalBooking, setReviewModalBooking] = useState<ProviderBookingItem | null>(null);
+    const [reviewEligibility, setReviewEligibility] = useState<ProviderReviewEligibility | null>(null);
+    const [reviewRating, setReviewRating] = useState(5);
+    const [reviewComment, setReviewComment] = useState("");
+    const [reviewSubmitting, setReviewSubmitting] = useState(false);
 
     const requestedBookingId = searchParams.get("id");
 
@@ -90,13 +100,17 @@ export const MyBookingsPage: React.FC = () => {
             return;
         }
 
-        const res = await updateBookingStatus(booking.bookingId, nextStatus);
-        if (res.success) {
-            showToast(res.message);
-            await refreshData();
-            await loadBookings(activeTab);
-        } else {
-            showToast(res.message);
+        try {
+            const res = await updateBookingStatus(booking.bookingId, nextStatus);
+            if (res.success) {
+                showToast(res.message);
+                await refreshData();
+                await loadBookings(activeTab);
+            } else {
+                showToast(res.message);
+            }
+        } catch (err) {
+            showToast(err instanceof Error ? err.message : "Failed to update booking status.");
         }
     };
 
@@ -107,20 +121,24 @@ export const MyBookingsPage: React.FC = () => {
             return;
         }
 
-        const res = await updateBookingStatus(
-            otpModalBooking.bookingId,
-            "SERVICE_STARTED",
-            enteredOtp,
-            "Customer OTP verified on-site. Job in progress."
-        );
+        try {
+            const res = await updateBookingStatus(
+                otpModalBooking.bookingId,
+                "SERVICE_STARTED",
+                enteredOtp,
+                "Customer OTP verified on-site. Job in progress."
+            );
 
-        if (res.success) {
-            showToast(res.message);
-            setOtpModalBooking(null);
-            await refreshData();
-            await loadBookings(activeTab);
-        } else {
-            showToast(res.message);
+            if (res.success) {
+                showToast(res.message);
+                setOtpModalBooking(null);
+                await refreshData();
+                await loadBookings(activeTab);
+            } else {
+                showToast(res.message);
+            }
+        } catch (err) {
+            showToast(err instanceof Error ? err.message : "Failed to start service.");
         }
     };
 
@@ -183,7 +201,7 @@ export const MyBookingsPage: React.FC = () => {
 
                         return (
                             <div
-                                key={booking.id}
+                                key={booking.bookingId || booking.id}
                                 className="rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-5 shadow-sm space-y-4 hover:border-[#C6A56B]/60 transition-all"
                             >
                                 {/* Top Bar: Booking ID, Category, Date, Status */}
@@ -322,9 +340,38 @@ export const MyBookingsPage: React.FC = () => {
                                         )}
 
                                         {isCompleted && (
-                                            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                                                <ShieldCheck className="w-4 h-4" />
-                                                <span>Service successfully executed and logged.</span>
+                                            <div className="flex flex-wrap items-center gap-2.5">
+                                                <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                                    <ShieldCheck className="w-4 h-4" />
+                                                    <span>Service successfully executed and logged.</span>
+                                                </div>
+                                                {["CUSTOMER_CONFIRMED", "PAYMENT_COMPLETED", "RATING_COMPLETED"].includes(
+                                                    booking.status
+                                                ) &&
+                                                    (booking.hasReview ? (
+                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                                                            <CheckCircle2 className="w-3.5 h-3.5" /> Customer Reviewed
+                                                        </span>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setReviewModalBooking(booking);
+                                                                setReviewRating(5);
+                                                                setReviewComment("");
+                                                                setReviewEligibility(null);
+                                                                void checkProviderReviewEligibility(
+                                                                    booking.bookingId
+                                                                )
+                                                                    .then(setReviewEligibility)
+                                                                    .catch(() => undefined);
+                                                            }}
+                                                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] text-[#0A1420] text-xs font-black transition-all shadow-sm"
+                                                        >
+                                                            <Star className="w-3.5 h-3.5" />
+                                                            <span>Review Customer</span>
+                                                        </button>
+                                                    ))}
                                             </div>
                                         )}
                                     </div>
@@ -399,6 +446,128 @@ export const MyBookingsPage: React.FC = () => {
                                 type="button"
                                 onClick={() => setOtpModalBooking(null)}
                                 className="py-2.5 px-4 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Review Customer Modal */}
+            {reviewModalBooking && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/75 backdrop-blur-sm">
+                    <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
+                        <div className="flex items-center justify-between pb-2 border-b border-[#E9E5DD] dark:border-[#1E344F]">
+                            <div>
+                                <h3 className="text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                    Review Customer: {reviewModalBooking.customerName}
+                                </h3>
+                                <p className="text-[11px] text-[#83918D]">
+                                    {reviewModalBooking.serviceName} · {reviewModalBooking.bookingId}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setReviewModalBooking(null)}
+                                className="text-[#83918D]"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#0A1420] text-[11px] text-[#576561] dark:text-[#B3C1BD] flex items-center gap-2">
+                            <Lock className="w-3.5 h-3.5 text-[#C6A56B] shrink-0" />
+                            <span>Private: Visible only to the reviewed customer and Admin.</span>
+                        </div>
+
+                        {reviewEligibility && (
+                            <p
+                                className={`text-[11px] font-semibold ${
+                                    reviewEligibility.eligible
+                                        ? "text-[#9E7F46] dark:text-[#C6A56B]"
+                                        : "text-rose-600"
+                                }`}
+                            >
+                                {reviewEligibility.eligible
+                                    ? `30-day review window: ${reviewEligibility.remainingDays} day${
+                                          reviewEligibility.remainingDays > 1 ? "s" : ""
+                                      } remaining`
+                                    : reviewEligibility.reason}
+                            </p>
+                        )}
+
+                        <div className="flex items-center justify-center gap-2 py-1">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                                <button
+                                    key={s}
+                                    type="button"
+                                    aria-label={`Rate ${s} star${s > 1 ? "s" : ""}`}
+                                    onClick={() => setReviewRating(s)}
+                                    className="p-1 text-amber-500"
+                                >
+                                    <Star
+                                        className={`w-7 h-7 ${
+                                            s <= reviewRating
+                                                ? "fill-amber-500"
+                                                : "text-slate-300 dark:text-slate-700"
+                                        }`}
+                                    />
+                                </button>
+                            ))}
+                        </div>
+
+                        <textarea
+                            rows={3}
+                            maxLength={1000}
+                            value={reviewComment}
+                            onChange={(e) => setReviewComment(e.target.value)}
+                            placeholder="Optional feedback on customer cooperation and job readiness…"
+                            className="w-full px-3 py-2 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs"
+                        />
+
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                disabled={
+                                    reviewSubmitting ||
+                                    (reviewEligibility !== null && !reviewEligibility.eligible)
+                                }
+                                onClick={async () => {
+                                    setReviewSubmitting(true);
+                                    try {
+                                        await submitProviderReview({
+                                            bookingId: reviewModalBooking.bookingId,
+                                            rating: reviewRating,
+                                            comment: reviewComment.trim(),
+                                        });
+                                        showToast("Customer review submitted.");
+                                        setBookings((prev) =>
+                                            prev.map((b) =>
+                                                b.bookingId === reviewModalBooking.bookingId
+                                                    ? { ...b, hasReview: true }
+                                                    : b
+                                            )
+                                        );
+                                        setReviewModalBooking(null);
+                                    } catch (err) {
+                                        showToast(
+                                            err instanceof Error
+                                                ? err.message
+                                                : "Failed to submit customer review."
+                                        );
+                                    } finally {
+                                        setReviewSubmitting(false);
+                                    }
+                                }}
+                                className="flex-1 py-2.5 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] disabled:opacity-50 text-[#0A1420] font-black text-xs"
+                            >
+                                {reviewSubmitting ? "Submitting…" : "Submit Customer Review"}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setReviewModalBooking(null)}
+                                className="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold"
                             >
                                 Cancel
                             </button>

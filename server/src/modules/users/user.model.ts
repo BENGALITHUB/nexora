@@ -149,6 +149,7 @@ const userSchema = new Schema(
             availability: String,
             isAvailable: { type: Boolean, default: true },
             emergencyJobsEnabled: { type: Boolean, default: false },
+            acceptingOngoingEnquiries: { type: Boolean, default: false },
             temporaryOffDate: String,
             travelRadiusKm: Number,
             supportsGroupManpower: { type: Boolean, default: true },

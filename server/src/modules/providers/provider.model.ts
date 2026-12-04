@@ -39,6 +39,7 @@ const serviceOfferSchema = new Schema(
         },
         requestedDate: { type: String, required: true },
         preferredTime: { type: String, required: true },
+        durationMinutes: { type: Number, required: false },
         budget: { type: Number, required: false },
         bookingId: { type: String, index: true },
         preferredProviderId: { type: Schema.Types.ObjectId, ref: "User" },
@@ -151,6 +152,8 @@ const serviceOfferSchema = new Schema(
 
 export const ServiceOfferModel = model("ServiceOffer", serviceOfferSchema);
 
+serviceOfferSchema.index({ providerId: 1, status: 1, expiresAt: 1 });
+
 // --- Booking Model ---
 const bookingSchema = new Schema(
     {
@@ -165,6 +168,7 @@ const bookingSchema = new Schema(
         address: { type: String, required: true },
         scheduledDate: { type: String, required: true },
         scheduledTime: { type: String, required: true },
+        durationMinutes: { type: Number, required: false },
         amount: { type: Number, required: true },
         commission: { type: Number, required: true },
         providerNet: { type: Number, required: true },
@@ -212,6 +216,8 @@ const bookingSchema = new Schema(
     { timestamps: true }
 );
 
+bookingSchema.index({ providerId: 1, scheduledDate: 1, status: 1 });
+
 export const BookingModel = model("Booking", bookingSchema);
 
 // --- Provider Notification Model ---
@@ -220,15 +226,24 @@ const providerNotificationSchema = new Schema(
         recipientId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
         type: {
             type: String,
-            enum: ["OFFER", "BOOKING", "PAYMENT", "KYC", "ANNOUNCEMENT"],
+            enum: ["OFFER", "BOOKING", "PAYMENT", "KYC", "ANNOUNCEMENT", "ONGOING_ENQUIRY"],
             required: true,
         },
         title: { type: String, required: true },
         message: { type: String, required: true },
         link: { type: String, default: "/provider/overview" },
         read: { type: Boolean, default: false, index: true },
+        eventKey: { type: String, trim: true },
     },
     { timestamps: true }
+);
+
+providerNotificationSchema.index(
+    { recipientId: 1, eventKey: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { eventKey: { $type: "string" } },
+    }
 );
 
 export const ProviderNotificationModel = model(
