@@ -187,7 +187,11 @@ describe("Automatic Customer Account Activation", () => {
                         district: "Cooch Behar",
                         city: "Dinhata",
                         pinCode: "736135",
+<<<<<<< HEAD
                         address: "Ward 1, Dinhata",
+=======
+                        address: "Ward 4, Dinhata",
+>>>>>>> siraj
                         termsAccepted: true,
                         privacyAcknowledged: true,
                     },
@@ -210,7 +214,11 @@ describe("Automatic Customer Account Activation", () => {
                         district: "Cooch Behar",
                         city: "Dinhata",
                         pinCode: "736135",
+<<<<<<< HEAD
                         address: "Ward 1, Dinhata",
+=======
+                        address: "Ward 4, Dinhata",
+>>>>>>> siraj
                         termsAccepted: true,
                         privacyAcknowledged: true,
                     },
@@ -305,7 +313,7 @@ describe("Automatic Customer Account Activation", () => {
                 district: "Cooch Behar",
                 city: "Dinhata",
                 pinCode: "736135",
-                address: "Ward 1, Dinhata",
+                address: "Station Road, Ward 1",
                 mainCategory: "Electrician",
                 additionalCategories: [],
                 skills: ["Wiring"],
@@ -321,6 +329,7 @@ describe("Automatic Customer Account Activation", () => {
                 bankAccountNumber: "123456789012",
                 bankIfsc: "SBIN0001234",
                 termsAccepted: true,
+                privacyAcknowledged: true,
                 kycConsent: true,
             },
             files: {

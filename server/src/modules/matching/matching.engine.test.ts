@@ -296,13 +296,19 @@ describe("Provider Matching Engine", () => {
         }) as never);
         vi.spyOn(ServiceOfferModel, "updateOne").mockResolvedValue({ acknowledged: true } as never);
         vi.spyOn(BookingModel, "findOne").mockResolvedValue(null as never);
-        const createBookingSpy = vi.spyOn(BookingModel, "create").mockResolvedValue({
-            bookingId: "BK-999001",
-            serviceName: "AC Repair",
-            customerName: "Customer Race",
-            scheduledDate: "2026-12-03",
-            scheduledTime: "11:00 AM",
+        vi.spyOn(BookingModel, "find").mockReturnValue({
+            select: () => ({ lean: async () => [] }),
+            lean: async () => [],
         } as never);
+        const createBookingSpy = vi.spyOn(BookingModel, "create").mockResolvedValue([
+            {
+                bookingId: "BK-999001",
+                serviceName: "AC Repair",
+                customerName: "Customer Race",
+                scheduledDate: "2026-12-03",
+                scheduledTime: "11:00 AM",
+            },
+        ] as never);
 
         const [res1, res2] = await Promise.allSettled([
             providerService.respondToRequest(String(P1_ID), "REQ-RACE-1", "accept"),

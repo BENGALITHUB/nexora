@@ -10,6 +10,13 @@ const mobile = z
     .string()
     .trim()
     .regex(/^(?:\+91)?[6-9]\d{9}$/);
+const optionalPostalField = z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .transform((value) => (value ? value : undefined));
+
 const base = z.object({
     challengeId: z.string().uuid(),
     fullName: z.string().trim().min(3).max(100),
@@ -20,6 +27,10 @@ const base = z.object({
     district: z.string().trim().min(2).max(60),
     city: z.string().trim().min(2).max(80),
     pinCode: z.string().regex(/^\d{6}$/),
+    postOffice: optionalPostalField,
+    block: optionalPostalField,
+    division: optionalPostalField,
+    region: optionalPostalField,
 });
 
 export const customerRegistrationSchema = base.extend({
@@ -48,6 +59,7 @@ export const providerRegistrationSchema = base.extend({
     bankAccountNumber: z.string().trim().max(18),
     bankIfsc: z.string().trim().max(11),
     termsAccepted: z.literal(true),
+    privacyAcknowledged: z.literal(true).optional(),
     kycConsent: z.literal(true),
 });
 

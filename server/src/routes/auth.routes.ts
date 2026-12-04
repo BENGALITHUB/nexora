@@ -32,6 +32,7 @@ import {
     verifyOtpSchema,
 } from "../modules/auth/auth.validation.js";
 import {
+    getRegistrationLegalPolicies,
     registerCustomer,
     registerProvider,
 } from "../modules/auth/registration.controller.js";
@@ -75,6 +76,12 @@ authRouter.post(
     otpIpLimiter,
     validateBody(resendOtpSchema),
     asyncHandler(resendOtp)
+);
+
+// Registration Legal Policies (Public)
+authRouter.get(
+    "/legal-policies",
+    asyncHandler(getRegistrationLegalPolicies)
 );
 
 // Registration Endpoints with Mandatory Verification

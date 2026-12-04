@@ -94,6 +94,10 @@ const userSchema = new Schema(
             district: { type: String, trim: true, maxlength: 60 },
             city: { type: String, trim: true, maxlength: 80 },
             pinCode: { type: String, trim: true },
+            postOffice: { type: String, trim: true, maxlength: 100 },
+            block: { type: String, trim: true, maxlength: 100 },
+            division: { type: String, trim: true, maxlength: 100 },
+            region: { type: String, trim: true, maxlength: 100 },
             latitude: { type: Number },
             longitude: { type: Number },
         },
@@ -157,6 +161,9 @@ const userSchema = new Schema(
             acceptingOngoingEnquiries: { type: Boolean, default: false },
             temporaryOffDate: String,
             travelRadiusKm: Number,
+            workingAddress: String,
+            workingPlaceId: String,
+            workingLocationUpdatedAt: Date,
             supportsGroupManpower: { type: Boolean, default: true },
             coordinates: {
                 type: {

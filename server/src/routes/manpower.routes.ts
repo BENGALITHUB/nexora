@@ -34,6 +34,12 @@ manpowerRouter.get(
 );
 
 manpowerRouter.get(
+    "/admin/geographic-analytics",
+    authorize("admin"),
+    asyncHandler(manpowerController.adminGetGeographicAnalytics)
+);
+
+manpowerRouter.get(
     "/admin/directory",
     authorize("admin"),
     asyncHandler(manpowerController.adminGetDirectory)

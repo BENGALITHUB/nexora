@@ -3,6 +3,7 @@ import { z } from "zod";
 import { UserModel, toSafeUser } from "../users/user.model.js";
 import { ApiError } from "../../utils/apiError.js";
 import {
+    DEFAULT_LEGAL_POLICIES,
     PlatformPreferencesModel,
     getPlatformPreferences,
 } from "./platformPreferences.model.js";
@@ -22,6 +23,7 @@ import { adminServiceRequestService } from "./adminServiceRequest.service.js";
 import { uploadAndPersistMedia } from "../media/media.service.js";
 import { CLOUDINARY_FOLDERS } from "../../utils/cloudinary.js";
 import { validateMagicBytes, cleanupTempFile } from "../../middleware/upload.js";
+import { supportTicketService } from "../support/supportTicket.service.js";
 
 const updateProfileSchema = z.object({
     fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(100).optional(),
@@ -46,6 +48,15 @@ const updateProfileSchema = z.object({
             resourceType: z.string().optional(),
         })
         .optional(),
+});
+
+const policyPointsSchema = z
+    .array(z.string().trim().min(1, "Policy point cannot be empty").max(1000))
+    .max(100);
+
+const roleLegalPoliciesUpdateSchema = z.object({
+    termsAndConditions: policyPointsSchema.optional(),
+    privacyPolicy: policyPointsSchema.optional(),
 });
 
 const updatePreferencesSchema = z.object({
@@ -118,6 +129,12 @@ const updatePreferencesSchema = z.object({
             enabled: z.boolean(),
             defaultExpiryDays: z.number().int().min(1).max(90),
             maxExtensions: z.number().int().min(0).max(10),
+        })
+        .optional(),
+    legalPolicies: z
+        .object({
+            customer: roleLegalPoliciesUpdateSchema.optional(),
+            provider: roleLegalPoliciesUpdateSchema.optional(),
         })
         .optional(),
 });
@@ -363,6 +380,40 @@ export async function updateAdminPlatformPreferences(req: Request, res: Response
                 currentPrefs.ongoingEnquiries?.maxExtensions ??
                 3,
         };
+    }
+    if (updateData.legalPolicies) {
+        const existingCustomer = currentPrefs.legalPolicies?.customer ?? {
+            termsAndConditions: [...DEFAULT_LEGAL_POLICIES.customer.termsAndConditions],
+            privacyPolicy: [...DEFAULT_LEGAL_POLICIES.customer.privacyPolicy],
+        };
+        const existingProvider = currentPrefs.legalPolicies?.provider ?? {
+            termsAndConditions: [...DEFAULT_LEGAL_POLICIES.provider.termsAndConditions],
+            privacyPolicy: [...DEFAULT_LEGAL_POLICIES.provider.privacyPolicy],
+        };
+        const nextCustomerUpdate = updateData.legalPolicies.customer;
+        const nextProviderUpdate = updateData.legalPolicies.provider;
+
+        currentPrefs.legalPolicies = {
+            customer: {
+                termsAndConditions:
+                    nextCustomerUpdate?.termsAndConditions ??
+                    existingCustomer.termsAndConditions,
+                privacyPolicy:
+                    nextCustomerUpdate?.privacyPolicy ??
+                    existingCustomer.privacyPolicy,
+                updatedAt: nextCustomerUpdate ? new Date() : existingCustomer.updatedAt,
+            },
+            provider: {
+                termsAndConditions:
+                    nextProviderUpdate?.termsAndConditions ??
+                    existingProvider.termsAndConditions,
+                privacyPolicy:
+                    nextProviderUpdate?.privacyPolicy ??
+                    existingProvider.privacyPolicy,
+                updatedAt: nextProviderUpdate ? new Date() : existingProvider.updatedAt,
+            },
+        };
+        currentPrefs.markModified("legalPolicies");
     }
 
     currentPrefs.updatedBy = adminUser.id;
@@ -1204,5 +1255,100 @@ export async function getAdminSidebarCounts(
             pendingManpower,
             openComplaints,
         },
+    });
+}
+
+/* -------------------------------------------------------------------------- */
+/*                     PLATFORM SUPPORT & COMPLAINTS ENDPOINTS                */
+/* -------------------------------------------------------------------------- */
+
+const updateSupportTicketSchema = z.object({
+    status: z.enum(["OPEN", "UNDER_REVIEW", "RESOLVED", "REJECTED"]).optional(),
+    adminRemarks: z.string().trim().max(1000).optional(),
+});
+
+export async function getAdminSupportTickets(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+    const status = typeof req.query?.status === "string" ? req.query.status : undefined;
+    const creatorRole =
+        typeof req.query?.creatorRole === "string" ? req.query.creatorRole : undefined;
+    const tickets = await supportTicketService.getAdminTickets({
+        status,
+        creatorRole,
+    });
+    res.status(200).json({
+        success: true,
+        data: tickets,
+    });
+}
+
+export async function updateAdminSupportTicket(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const parsed = updateSupportTicketSchema.safeParse(req.body);
+    if (!parsed.success) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Invalid ticket update payload.", {
+            issues: parsed.error.issues.map((i) => i.message),
+        });
+    }
+
+    const updated = await supportTicketService.updateAdminTicket(
+        String(req.params?.ticketId || ""),
+        {
+            id: adminUser.id,
+            fullName: adminUser.fullName,
+            email: adminUser.email,
+        },
+        parsed.data,
+        req.ip || req.socket?.remoteAddress || "127.0.0.1"
+    );
+
+    res.status(200).json({
+        success: true,
+        message: `Support ticket #${updated.ticketId} updated.`,
+        data: updated,
+    });
+}
+
+export async function getAdminSupportTicketMessages(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const data = await supportTicketService.getTicketMessages(
+        String(req.params?.ticketId || ""),
+        adminUser.id,
+        "admin"
+    );
+    res.status(200).json({
+        success: true,
+        data,
+    });
+}
+
+export async function sendAdminSupportTicketMessage(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const adminUser = getAuthenticatedAdmin(req);
+    const files = Array.isArray(req.files)
+        ? (req.files as Express.Multer.File[])
+        : [];
+    const data = await supportTicketService.sendTicketMessage(
+        String(req.params?.ticketId || ""),
+        adminUser.id,
+        "admin",
+        adminUser.fullName,
+        String(req.body?.text || ""),
+        files
+    );
+    res.status(201).json({
+        success: true,
+        data,
     });
 }

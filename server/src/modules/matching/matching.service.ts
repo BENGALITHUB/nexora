@@ -39,7 +39,22 @@ export interface EligibleProviderCandidate {
     withinWorkingHours: boolean;
     categoryMatch: boolean;
     skillScore: number;
+    skillsMatch: boolean;
     distanceKm: number | null;
+    travelRadiusKm?: number | null;
+    roundBand: 1 | 2 | 3 | null;
+    activeWorkloadCount: number;
+    availabilityStatus: string;
+    withinCoverageRadius: boolean;
+    eligibilityReason?: string;
+    latitude?: number | null;
+    longitude?: number | null;
+}
+
+export interface RoundCounts {
+    round1: number;
+    round2: number;
+    round3: number;
 }
 
 function escapeRegex(text: string): string {
@@ -116,6 +131,54 @@ function computeSkillScore(
         }
     }
     return score;
+}
+
+function extractOfferCoordinates(offer: any): { latitude: number; longitude: number } | null {
+    if (hasValidCoordinates(offer?.latitude, offer?.longitude)) {
+        return { latitude: offer.latitude, longitude: offer.longitude };
+    }
+    const coords = offer?.locationCoords?.coordinates;
+    if (Array.isArray(coords) && coords.length === 2 && hasValidCoordinates(coords[1], coords[0])) {
+        return { latitude: coords[1], longitude: coords[0] };
+    }
+    return null;
+}
+
+function resolveRoundBand(
+    distanceKm: number | null,
+    settings: Pick<MatchingSettingsDTO, "round1Km" | "round2Km" | "round3Km">
+): 1 | 2 | 3 | null {
+    if (distanceKm === null || !Number.isFinite(distanceKm) || distanceKm < 0) return null;
+    if (distanceKm <= settings.round1Km) return 1;
+    if (distanceKm <= settings.round2Km) return 2;
+    if (distanceKm <= settings.round3Km) return 3;
+    return null;
+}
+
+function isProviderScheduledForDate(pp: any, requestedDate?: string): boolean {
+    if (!requestedDate) return true;
+    if (pp?.temporaryOffDate && String(pp.temporaryOffDate).trim() === String(requestedDate).trim()) {
+        return false;
+    }
+    if (Array.isArray(pp?.serviceDays) && pp.serviceDays.length > 0) {
+        const parsed = new Date(`${requestedDate}T00:00:00Z`);
+        if (!Number.isNaN(parsed.getTime())) {
+            const weekdayNames = [
+                "Sunday",
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday",
+                "Saturday",
+            ];
+            const dayName = weekdayNames[parsed.getUTCDay()];
+            if (dayName && !pp.serviceDays.includes(dayName)) {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
 async function notifyAdminsOnNoMatch(offer: any, reason: string) {
@@ -255,23 +318,51 @@ export class MatchingService {
         options?: {
             search?: string;
             availableOnly?: boolean;
+            minRadiusKm?: number;
             maxRadiusKm?: number;
+            round?: 1 | 2 | 3;
             requireValidCoordinates?: boolean;
+            includeAdminMapCoordinates?: boolean;
         }
-    ): Promise<{ missingCoordinates: boolean; candidates: EligibleProviderCandidate[] }> {
-        const coordsValid = hasValidCoordinates(offer.latitude, offer.longitude);
+    ): Promise<{
+        missingCoordinates: boolean;
+        roundCounts: RoundCounts;
+        candidates: EligibleProviderCandidate[];
+    }> {
+        const settings = await this.getMatchingSettings();
+        const offerCoords = extractOfferCoordinates(offer);
+        const coordsValid = offerCoords !== null;
         if (!coordsValid && options?.requireValidCoordinates) {
-            return { missingCoordinates: true, candidates: [] };
+            return {
+                missingCoordinates: true,
+                roundCounts: { round1: 0, round2: 0, round3: 0 },
+                candidates: [],
+            };
+        }
+
+        let effectiveMinKm = options?.minRadiusKm ?? 0;
+        let effectiveMaxKm = options?.maxRadiusKm;
+        if (options?.round === 1) {
+            effectiveMinKm = 0;
+            effectiveMaxKm = settings.round1Km;
+        } else if (options?.round === 2) {
+            effectiveMinKm = settings.round1Km;
+            effectiveMaxKm = settings.round2Km;
+        } else if (options?.round === 3) {
+            effectiveMinKm = settings.round2Km;
+            effectiveMaxKm = settings.round3Km;
         }
 
         const baseQuery: Record<string, unknown> = {
             role: "provider",
             status: "active",
+            accountStatus: { $in: ["active", null] },
             approvalStatus: "approved",
             "providerProfile.kycStatus": "verified",
         };
         if (options?.availableOnly) {
             baseQuery["providerProfile.isAvailable"] = true;
+            baseQuery["providerProfile.availability"] = { $ne: "unavailable" };
         }
         if (options?.search?.trim()) {
             const regex = new RegExp(escapeRegex(options.search.trim()), "i");
@@ -285,21 +376,23 @@ export class MatchingService {
         }
 
         let providers: any[] = [];
-        if (coordsValid && options?.maxRadiusKm) {
+        if (coordsValid && effectiveMaxKm) {
             try {
-                providers = await UserModel.aggregate([
-                    {
-                        $geoNear: {
-                            near: {
-                                type: "Point",
-                                coordinates: [offer.longitude, offer.latitude],
-                            },
-                            distanceField: "geoDistanceMeters",
-                            maxDistance: options.maxRadiusKm * 1000,
-                            spherical: true,
-                            query: baseQuery,
-                        },
+                const geoNearStage: Record<string, unknown> = {
+                    near: {
+                        type: "Point",
+                        coordinates: [offerCoords.longitude, offerCoords.latitude],
                     },
+                    distanceField: "geoDistanceMeters",
+                    maxDistance: effectiveMaxKm * 1000,
+                    spherical: true,
+                    query: baseQuery,
+                };
+                if (effectiveMinKm > 0) {
+                    geoNearStage.minDistance = effectiveMinKm * 1000;
+                }
+                providers = await UserModel.aggregate([
+                    { $geoNear: geoNearStage as any },
                     {
                         $project: {
                             fullName: 1,
@@ -321,9 +414,8 @@ export class MatchingService {
                 .lean();
         }
 
-        const conflictingBookings = await BookingModel.find({
+        const activeDateBookings = await BookingModel.find({
             scheduledDate: offer.requestedDate,
-            scheduledTime: offer.preferredTime,
             status: {
                 $in: [
                     "PROVIDER_ASSIGNED",
@@ -334,67 +426,131 @@ export class MatchingService {
                 ],
             },
         } as Record<string, any>)
-            .select("providerId")
+            .select("providerId scheduledTime")
             .lean();
 
-        const busySet = new Set(conflictingBookings.map((b: any) => String(b.providerId)));
+        const busySet = new Set<string>();
+        const workloadMap = new Map<string, number>();
+        for (const b of activeDateBookings as any[]) {
+            const pid = String(b.providerId);
+            workloadMap.set(pid, (workloadMap.get(pid) || 0) + 1);
+            if (!offer.preferredTime || b.scheduledTime === offer.preferredTime) {
+                busySet.add(pid);
+            }
+        }
 
-        const candidates: EligibleProviderCandidate[] = providers
-            .map((p: any) => {
-                const pp = p.providerProfile || {};
-                const catMatch =
-                    (pp.mainCategory || "").toLowerCase() === (offer.category || "").toLowerCase() ||
-                    (pp.additionalCategories || []).some(
-                        (c: string) => c.toLowerCase() === (offer.category || "").toLowerCase()
-                    );
-
-                let distanceKm: number | null = null;
-                if (typeof p.geoDistanceMeters === "number" && Number.isFinite(p.geoDistanceMeters)) {
-                    distanceKm = Math.round((p.geoDistanceMeters / 1000) * 10) / 10;
-                } else {
-                    const provCoords = pp.coordinates?.coordinates;
-                    if (
-                        coordsValid &&
-                        Array.isArray(provCoords) &&
-                        provCoords.length === 2 &&
-                        hasValidCoordinates(provCoords[1], provCoords[0])
-                    ) {
-                        distanceKm = haversineKm(
-                            offer.latitude,
-                            offer.longitude,
-                            provCoords[1],
-                            provCoords[0]
-                        );
-                    }
-                }
-
-                const withinHours = isWithinWorkingHours(
-                    pp.workingStart,
-                    pp.workingEnd,
-                    offer.preferredTime
+        const mapped: EligibleProviderCandidate[] = providers.map((p: any) => {
+            const pp = p.providerProfile || {};
+            const catMatch =
+                (pp.mainCategory || "").toLowerCase() === (offer.category || "").toLowerCase() ||
+                (pp.additionalCategories || []).some(
+                    (c: string) => c.toLowerCase() === (offer.category || "").toLowerCase()
                 );
 
-                return {
-                    id: String(p._id),
-                    name: p.fullName,
-                    mobile: p.mobile,
-                    category: pp.mainCategory || "General",
-                    skills: pp.skills || [],
-                    area: pp.serviceArea || p.location?.city || "Local Zone",
-                    yearsExperience: pp.yearsExperience || 0,
-                    averageRating: pp.averageRating || 5.0,
-                    completedJobsCount: pp.completedJobsCount || 0,
-                    isAvailable: pp.isAvailable !== false,
-                    hasConflict: busySet.has(String(p._id)),
-                    withinWorkingHours: withinHours,
-                    categoryMatch: catMatch,
-                    skillScore: computeSkillScore(pp.skills || [], offer),
-                    distanceKm,
-                };
-            })
+            let distanceKm: number | null = null;
+            if (typeof p.geoDistanceMeters === "number" && Number.isFinite(p.geoDistanceMeters)) {
+                distanceKm = Math.round((p.geoDistanceMeters / 1000) * 10) / 10;
+            } else {
+                const provCoords = pp.coordinates?.coordinates;
+                if (
+                    coordsValid &&
+                    Array.isArray(provCoords) &&
+                    provCoords.length === 2 &&
+                    hasValidCoordinates(provCoords[1], provCoords[0])
+                ) {
+                    distanceKm = haversineKm(
+                        offerCoords.latitude,
+                        offerCoords.longitude,
+                        provCoords[1],
+                        provCoords[0]
+                    );
+                }
+            }
+
+            const withinHours =
+                isWithinWorkingHours(pp.workingStart, pp.workingEnd, offer.preferredTime) &&
+                isProviderScheduledForDate(pp, offer.requestedDate);
+            const travelRadiusKm =
+                typeof pp.travelRadiusKm === "number" ? pp.travelRadiusKm : null;
+            const withinCoverageRadius =
+                !coordsValid ||
+                distanceKm === null ||
+                travelRadiusKm === null ||
+                distanceKm <= travelRadiusKm;
+            const skillScore = computeSkillScore(pp.skills || [], offer);
+            const pid = String(p._id);
+            const isAvailable =
+                pp.isAvailable !== false && pp.availability !== "unavailable";
+            const provCoords = pp.coordinates?.coordinates;
+            const provCoordsValid =
+                Array.isArray(provCoords) &&
+                provCoords.length === 2 &&
+                hasValidCoordinates(provCoords[1], provCoords[0]);
+            const hasConflict = busySet.has(pid);
+
+            let eligibilityReason = "Eligible for dispatch";
+            if (!catMatch) eligibilityReason = "Category mismatch";
+            else if (hasConflict) eligibilityReason = "Schedule conflict at requested time";
+            else if (!isAvailable) eligibilityReason = "Provider is currently offline/unavailable";
+            else if (!withinHours) eligibilityReason = "Outside configured working hours or off-day";
+            else if (!withinCoverageRadius)
+                eligibilityReason = "Outside provider coverage radius";
+
+            return {
+                id: pid,
+                name: p.fullName,
+                mobile: p.mobile,
+                category: pp.mainCategory || "General",
+                skills: pp.skills || [],
+                area: pp.serviceArea || p.location?.city || "Local Zone",
+                yearsExperience: pp.yearsExperience || 0,
+                averageRating: pp.averageRating || 5.0,
+                completedJobsCount: pp.completedJobsCount || 0,
+                isAvailable,
+                availabilityStatus: pp.availability || (isAvailable ? "available" : "unavailable"),
+                hasConflict,
+                withinWorkingHours: withinHours,
+                categoryMatch: catMatch,
+                skillScore,
+                skillsMatch: skillScore > 0,
+                distanceKm,
+                travelRadiusKm,
+                roundBand: resolveRoundBand(distanceKm, settings),
+                activeWorkloadCount: workloadMap.get(pid) || 0,
+                withinCoverageRadius,
+                eligibilityReason,
+                ...(options?.includeAdminMapCoordinates
+                    ? {
+                          latitude: provCoordsValid ? Number(provCoords[1]) : null,
+                          longitude: provCoordsValid ? Number(provCoords[0]) : null,
+                      }
+                    : {}),
+            };
+        });
+
+        const roundCounts: RoundCounts = { round1: 0, round2: 0, round3: 0 };
+        for (const c of mapped) {
+            if (!c.withinCoverageRadius || c.distanceKm === null) continue;
+            if (c.roundBand === 1) roundCounts.round1 += 1;
+            else if (c.roundBand === 2) roundCounts.round2 += 1;
+            else if (c.roundBand === 3) roundCounts.round3 += 1;
+        }
+
+        const candidates = mapped
             .filter((c) => {
-                if (options?.maxRadiusKm !== undefined && coordsValid) {
-                    if (c.distanceKm === null || c.distanceKm > options.maxRadiusKm) {
+                if (options?.requireValidCoordinates && c.distanceKm === null) {
+                    return false;
+                }
+                if (coordsValid && !c.withinCoverageRadius) {
+                    return false;
+                }
+                if (effectiveMinKm > 0 && coordsValid) {
+                    if (c.distanceKm === null || c.distanceKm <= effectiveMinKm) {
+                        return false;
+                    }
+                }
+                if (effectiveMaxKm !== undefined && coordsValid) {
+                    if (c.distanceKm === null || c.distanceKm > effectiveMaxKm) {
                         return false;
                     }
                 }
@@ -406,17 +562,20 @@ export class MatchingService {
                 if (a.isAvailable !== b.isAvailable) return a.isAvailable ? -1 : 1;
                 if (a.withinWorkingHours !== b.withinWorkingHours)
                     return a.withinWorkingHours ? -1 : 1;
+                if (a.skillScore !== b.skillScore) return b.skillScore - a.skillScore;
                 if (a.distanceKm !== null && b.distanceKm !== null && a.distanceKm !== b.distanceKm) {
                     return a.distanceKm - b.distanceKm;
                 }
                 if (a.distanceKm !== null && b.distanceKm === null) return -1;
                 if (a.distanceKm === null && b.distanceKm !== null) return 1;
-                if (a.skillScore !== b.skillScore) return b.skillScore - a.skillScore;
+                if (a.activeWorkloadCount !== b.activeWorkloadCount) {
+                    return a.activeWorkloadCount - b.activeWorkloadCount;
+                }
                 if (a.averageRating !== b.averageRating) return b.averageRating - a.averageRating;
                 return b.completedJobsCount - a.completedJobsCount;
             });
 
-        return { missingCoordinates: !coordsValid, candidates };
+        return { missingCoordinates: !coordsValid, roundCounts, candidates };
     }
 
     async dispatchNextBatch(params: {
@@ -426,156 +585,263 @@ export class MatchingService {
         allowActiveOverwrite?: boolean;
         ip?: string;
     }) {
-        const offer: any = await ServiceOfferModel.findOne({ offerId: params.offerId });
-        if (!offer) {
-            throw new ApiError(404, "SERVICE_REQUEST_NOT_FOUND", "Service request not found.");
-        }
-
-        const currentStatus = offer.dispatchStatus || "PENDING_REVIEW";
-        if (
-            [
-                "REJECTED",
-                "CANCELLED",
-                "PROVIDER_ACCEPTED",
-                "ASSIGNED",
-                "IN_PROGRESS",
-                "COMPLETED",
-                "CUSTOMER_CONFIRMED",
-            ].includes(currentStatus)
-        ) {
-            throw new ApiError(
-                409,
-                "MATCHING_NOT_ALLOWED",
-                `Cannot run provider matching in ${currentStatus} state.`
-            );
-        }
-        if (offer.reviewStatus === "REJECTED" || currentStatus === "PENDING_REVIEW") {
-            throw new ApiError(
-                409,
-                "APPROVAL_REQUIRED",
-                "Approve the service request before starting provider matching."
-            );
-        }
-
         const now = new Date();
-        if (
-            !params.allowActiveOverwrite &&
-            currentStatus === "OFFER_SENT" &&
-            offer.status === "PENDING" &&
-            !offer.matchingMeta?.isPaused &&
-            offer.expiresAt > now
-        ) {
+        const lockUntil = new Date(now.getTime() + 30_000);
+        const offer: any = await ServiceOfferModel.findOneAndUpdate(
+            {
+                offerId: params.offerId,
+                $or: [
+                    { matchingLockUntil: { $exists: false } },
+                    { matchingLockUntil: null },
+                    { matchingLockUntil: { $lte: now } },
+                ],
+            },
+            { $set: { matchingLockUntil: lockUntil } },
+            { new: true }
+        );
+        if (!offer) {
+            const exists = await ServiceOfferModel.findOne({ offerId: params.offerId })
+                .select("_id")
+                .lean();
+            if (!exists) {
+                throw new ApiError(404, "SERVICE_REQUEST_NOT_FOUND", "Service request not found.");
+            }
             throw new ApiError(
                 409,
-                "DISPATCH_ALREADY_ACTIVE",
-                `Dispatch is already active for ${offer.offerId} until ${offer.expiresAt.toISOString()}.`
+                "MATCHING_IN_PROGRESS",
+                `Another matching operation is currently in progress for ${params.offerId}.`
             );
         }
 
-        const settings = await this.getMatchingSettings();
-        const rounds = [
-            { round: 1, minKm: 0, maxKm: settings.round1Km },
-            { round: 2, minKm: settings.round1Km, maxKm: settings.round2Km },
-            { round: 3, minKm: settings.round2Km, maxKm: settings.round3Km },
-        ];
-
-        // Validate coordinates first — never fabricate distances
-        if (!hasValidCoordinates(offer.latitude, offer.longitude)) {
-            const reason =
-                "Valid GPS coordinates are missing for this service request. Please update location or assign a provider manually.";
-            offer.dispatchStatus = "NEEDS_CLARIFICATION";
-            offer.reviewStatus = "NEEDS_CLARIFICATION";
-            offer.clarificationNote = reason;
-            offer.matchingMeta = {
-                ...(offer.matchingMeta || {}),
-                noMatchReason: reason,
-            };
-            offer.history = offer.history || [];
-            offer.history.push({
-                previousState: currentStatus,
-                nextState: "NEEDS_CLARIFICATION",
-                actorId: params.actor.id ? new Types.ObjectId(params.actor.id) : undefined,
-                actorRole: params.actor.role,
-                actorName: params.actor.name,
-                reason,
-                timestamp: now,
-            });
-            await offer.save();
-            await notifyCustomerOnRequestUpdate({
-                customerId: offer.customerId,
-                offerId: offer.offerId,
-                title: `Location Verification Needed (${offer.offerId})`,
-                message: reason,
-                eventKey: "missing_coordinates",
-            });
-            return offer.toObject();
-        }
-
-        const startRound = Math.min(
-            3,
-            Math.max(1, params.requestedRound || (offer.matchingMeta?.currentRound ?? 1))
-        );
-        const alreadyNotified = new Set(
-            (offer.dispatchOffers || []).map((d: any) => String(d.providerId))
-        );
-
-        let chosenRound = startRound;
-        let chosenBand = rounds[startRound - 1];
-        let selected: EligibleProviderCandidate[] = [];
-        let totalEvaluated = 0;
-
-        for (let r = startRound; r <= 3; r++) {
-            const band = rounds[r - 1];
-            const { candidates } = await this.discoverEligibleProviders(offer, {
-                availableOnly: true,
-                maxRadiusKm: band.maxKm,
-                requireValidCoordinates: true,
-            });
-            totalEvaluated = Math.max(totalEvaluated, candidates.length);
-
-            const eligible = candidates.filter((c) => {
-                if (!c.categoryMatch || c.hasConflict || !c.withinWorkingHours) return false;
-                if (alreadyNotified.has(c.id)) return false;
-                return true;
-            });
-
-            if (eligible.length > 0) {
-                chosenRound = r;
-                chosenBand = band;
-                selected = eligible.slice(0, settings.batchSize);
-                break;
+        try {
+            const currentStatus = offer.dispatchStatus || "PENDING_REVIEW";
+            if (
+                [
+                    "REJECTED",
+                    "CANCELLED",
+                    "PROVIDER_ACCEPTED",
+                    "ASSIGNED",
+                    "IN_PROGRESS",
+                    "COMPLETED",
+                    "CUSTOMER_CONFIRMED",
+                ].includes(currentStatus)
+            ) {
+                throw new ApiError(
+                    409,
+                    "MATCHING_NOT_ALLOWED",
+                    `Cannot run provider matching in ${currentStatus} state.`
+                );
             }
-        }
+            if (offer.reviewStatus === "REJECTED" || currentStatus === "PENDING_REVIEW") {
+                throw new ApiError(
+                    409,
+                    "APPROVAL_REQUIRED",
+                    "Approve the service request before starting provider matching."
+                );
+            }
 
-        if (selected.length === 0) {
-            const reason = `No eligible KYC-verified ${offer.category} providers available across Rounds ${startRound}–3 (up to ${settings.round3Km} km).`;
-            offer.status = "NO_MATCH";
-            offer.dispatchStatus = "NO_MATCH";
+            if (
+                !params.allowActiveOverwrite &&
+                currentStatus === "OFFER_SENT" &&
+                offer.status === "PENDING" &&
+                !offer.matchingMeta?.isPaused &&
+                offer.expiresAt > now
+            ) {
+                throw new ApiError(
+                    409,
+                    "DISPATCH_ALREADY_ACTIVE",
+                    `Dispatch is already active for ${offer.offerId} until ${offer.expiresAt.toISOString()}.`
+                );
+            }
+
+            const settings = await this.getMatchingSettings();
+            const rounds = [
+                { round: 1, minKm: 0, maxKm: settings.round1Km },
+                { round: 2, minKm: settings.round1Km, maxKm: settings.round2Km },
+                { round: 3, minKm: settings.round2Km, maxKm: settings.round3Km },
+            ];
+
+            // Validate coordinates first — never fabricate distances
+            if (!extractOfferCoordinates(offer)) {
+                const reason =
+                    "Valid GPS coordinates are missing for this service request. Please update location or assign a provider manually.";
+                offer.dispatchStatus = "NEEDS_CLARIFICATION";
+                offer.reviewStatus = "NEEDS_CLARIFICATION";
+                offer.clarificationNote = reason;
+                offer.matchingLockUntil = undefined;
+                offer.matchingMeta = {
+                    ...(offer.matchingMeta || {}),
+                    noMatchReason: reason,
+                };
+                offer.history = offer.history || [];
+                offer.history.push({
+                    previousState: currentStatus,
+                    nextState: "NEEDS_CLARIFICATION",
+                    actorId: params.actor.id ? new Types.ObjectId(params.actor.id) : undefined,
+                    actorRole: params.actor.role,
+                    actorName: params.actor.name,
+                    reason,
+                    timestamp: now,
+                });
+                await offer.save();
+                await notifyCustomerOnRequestUpdate({
+                    customerId: offer.customerId,
+                    offerId: offer.offerId,
+                    title: `Location Verification Needed (${offer.offerId})`,
+                    message: reason,
+                    eventKey: "missing_coordinates",
+                });
+                return offer.toObject();
+            }
+
+            const startRound = Math.min(
+                3,
+                Math.max(1, params.requestedRound || (offer.matchingMeta?.currentRound ?? 1))
+            );
+            const alreadyNotified = new Set(
+                (offer.dispatchOffers || []).map((d: any) => String(d.providerId))
+            );
+
+            let chosenRound = startRound;
+            let chosenBand = rounds[startRound - 1];
+            let selected: EligibleProviderCandidate[] = [];
+            let totalEvaluated = 0;
+
+            for (let r = startRound; r <= 3; r++) {
+                const band = rounds[r - 1];
+                const { candidates } = await this.discoverEligibleProviders(offer, {
+                    availableOnly: true,
+                    minRadiusKm: band.minKm,
+                    maxRadiusKm: band.maxKm,
+                    requireValidCoordinates: true,
+                });
+                totalEvaluated += candidates.length;
+
+                const seenInBatch = new Set<string>();
+                const eligible = candidates.filter((c) => {
+                    if (!c.categoryMatch || c.hasConflict || !c.withinWorkingHours) return false;
+                    if (alreadyNotified.has(c.id) || seenInBatch.has(c.id)) return false;
+                    seenInBatch.add(c.id);
+                    return true;
+                });
+
+                if (eligible.length > 0) {
+                    chosenRound = r;
+                    chosenBand = band;
+                    selected = eligible.slice(0, settings.batchSize);
+                    break;
+                }
+            }
+
+            if (selected.length === 0) {
+                const reason = `No eligible KYC-verified ${offer.category} providers available across Rounds ${startRound}–3 (up to ${settings.round3Km} km).`;
+                offer.status = "NO_MATCH";
+                offer.dispatchStatus = "NO_MATCH";
+                offer.matchingLockUntil = undefined;
+                offer.matchingMeta = {
+                    ...(offer.matchingMeta || {}),
+                    dispatchId:
+                        offer.matchingMeta?.dispatchId ||
+                        `DSP-${offer.offerId.replace(/^REQ-/, "")}`,
+                    candidatesEvaluated: totalEvaluated,
+                    radiusTierKm: settings.round3Km,
+                    currentRound: 3,
+                    isPaused: false,
+                    noMatchReason: reason,
+                };
+                offer.history = offer.history || [];
+                offer.history.push({
+                    previousState: currentStatus,
+                    nextState: "NO_MATCH",
+                    actorId: params.actor.id ? new Types.ObjectId(params.actor.id) : undefined,
+                    actorRole: params.actor.role,
+                    actorName: params.actor.name,
+                    reason,
+                    timestamp: now,
+                });
+                await offer.save();
+
+                await notifyAdminsOnNoMatch(offer, reason);
+                if (params.actor.role === "admin" && params.actor.id && params.actor.email) {
+                    await recordAuditLog({
+                        admin: {
+                            id: params.actor.id,
+                            fullName: params.actor.name,
+                            email: params.actor.email,
+                        },
+                        action: "SERVICE_REQUEST_NO_MATCH",
+                        module: "Provider Matching",
+                        recordId: offer.offerId,
+                        reason,
+                        ip: params.ip || "127.0.0.1",
+                    });
+                }
+                return offer.toObject();
+            }
+
+            const nextBatch = (offer.matchingMeta?.batchNumber || 0) + 1;
+            const dispatchId =
+                offer.matchingMeta?.dispatchId || `DSP-${offer.offerId.replace(/^REQ-/, "")}`;
+            const expiresAt = new Date(now.getTime() + settings.responseTimeoutSeconds * 1000);
+
+            offer.dispatchOffers = offer.dispatchOffers || [];
+            for (const prov of selected) {
+                offer.dispatchOffers.push({
+                    providerId: new Types.ObjectId(prov.id),
+                    providerName: prov.name,
+                    distanceKm: prov.distanceKm ?? undefined,
+                    roundBand: chosenRound,
+                    batchNumber: nextBatch,
+                    sentAt: now,
+                    expiresAt,
+                    status: "PENDING",
+                });
+
+                await ProviderNotificationModel.create({
+                    recipientId: new Types.ObjectId(prov.id),
+                    type: "OFFER",
+                    title: `New Service Offer (${offer.offerId})`,
+                    message: `${offer.serviceName} in ${offer.address}${
+                        prov.distanceKm !== null ? ` (~${prov.distanceKm} km away)` : ""
+                    } on ${offer.requestedDate} (${offer.preferredTime}).`,
+                    link: "/provider/requests",
+                }).catch(() => {});
+            }
+
+            if (selected[0]) {
+                offer.providerId = new Types.ObjectId(selected[0].id);
+                if (selected[0].distanceKm !== null) {
+                    offer.distanceKm = selected[0].distanceKm;
+                }
+            }
+
+            offer.status = "PENDING";
+            offer.dispatchStatus = "OFFER_SENT";
+            offer.expiresAt = expiresAt;
             offer.matchingLockUntil = undefined;
             offer.matchingMeta = {
                 ...(offer.matchingMeta || {}),
-                dispatchId:
-                    offer.matchingMeta?.dispatchId ||
-                    `DSP-${offer.offerId.replace(/^REQ-/, "")}`,
+                dispatchId,
                 candidatesEvaluated: totalEvaluated,
-                radiusTierKm: settings.round3Km,
-                currentRound: 3,
+                radiusTierKm: chosenBand.maxKm,
+                currentRound: chosenRound,
+                batchNumber: nextBatch,
                 isPaused: false,
-                noMatchReason: reason,
+                noMatchReason: undefined,
+                providerAssignedName: undefined,
             };
             offer.history = offer.history || [];
             offer.history.push({
                 previousState: currentStatus,
-                nextState: "NO_MATCH",
+                nextState: "OFFER_SENT",
                 actorId: params.actor.id ? new Types.ObjectId(params.actor.id) : undefined,
                 actorRole: params.actor.role,
                 actorName: params.actor.name,
-                reason,
+                reason: `Round ${chosenRound} (${chosenBand.minKm}–${chosenBand.maxKm} km), Batch #${nextBatch}: sent offers to ${selected.length} verified provider(s).`,
                 timestamp: now,
             });
             await offer.save();
 
-            await notifyAdminsOnNoMatch(offer, reason);
             if (params.actor.role === "admin" && params.actor.id && params.actor.email) {
                 await recordAuditLog({
                     admin: {
@@ -583,95 +849,23 @@ export class MatchingService {
                         fullName: params.actor.name,
                         email: params.actor.email,
                     },
-                    action: "SERVICE_REQUEST_NO_MATCH",
+                    action: "START_PROVIDER_MATCHING",
                     module: "Provider Matching",
                     recordId: offer.offerId,
-                    reason,
+                    reason: `Round ${chosenRound} Batch #${nextBatch} sent to ${selected.length} provider(s) within ${chosenBand.maxKm} km`,
                     ip: params.ip || "127.0.0.1",
                 });
             }
+
             return offer.toObject();
-        }
-
-        const nextBatch = (offer.matchingMeta?.batchNumber || 0) + 1;
-        const dispatchId =
-            offer.matchingMeta?.dispatchId || `DSP-${offer.offerId.replace(/^REQ-/, "")}`;
-        const expiresAt = new Date(now.getTime() + settings.responseTimeoutSeconds * 1000);
-
-        offer.dispatchOffers = offer.dispatchOffers || [];
-        for (const prov of selected) {
-            offer.dispatchOffers.push({
-                providerId: new Types.ObjectId(prov.id),
-                providerName: prov.name,
-                distanceKm: prov.distanceKm ?? undefined,
-                roundBand: chosenRound,
-                batchNumber: nextBatch,
-                sentAt: now,
-                expiresAt,
-                status: "PENDING",
-            });
-
-            await ProviderNotificationModel.create({
-                recipientId: new Types.ObjectId(prov.id),
-                type: "OFFER",
-                title: `New Service Offer (${offer.offerId})`,
-                message: `${offer.serviceName} in ${offer.address}${
-                    prov.distanceKm !== null ? ` (~${prov.distanceKm} km away)` : ""
-                } on ${offer.requestedDate} (${offer.preferredTime}).`,
-                link: "/provider/requests",
-            }).catch(() => {});
-        }
-
-        if (selected[0]) {
-            offer.providerId = new Types.ObjectId(selected[0].id);
-            if (selected[0].distanceKm !== null) {
-                offer.distanceKm = selected[0].distanceKm;
+        } finally {
+            if (offer?.matchingLockUntil) {
+                await ServiceOfferModel.updateOne(
+                    { _id: offer._id, matchingLockUntil: lockUntil },
+                    { $set: { matchingLockUntil: null } }
+                ).catch(() => undefined);
             }
         }
-
-        offer.status = "PENDING";
-        offer.dispatchStatus = "OFFER_SENT";
-        offer.expiresAt = expiresAt;
-        offer.matchingLockUntil = undefined;
-        offer.matchingMeta = {
-            ...(offer.matchingMeta || {}),
-            dispatchId,
-            candidatesEvaluated: totalEvaluated,
-            radiusTierKm: chosenBand.maxKm,
-            currentRound: chosenRound,
-            batchNumber: nextBatch,
-            isPaused: false,
-            noMatchReason: undefined,
-            providerAssignedName: undefined,
-        };
-        offer.history = offer.history || [];
-        offer.history.push({
-            previousState: currentStatus,
-            nextState: "OFFER_SENT",
-            actorId: params.actor.id ? new Types.ObjectId(params.actor.id) : undefined,
-            actorRole: params.actor.role,
-            actorName: params.actor.name,
-            reason: `Round ${chosenRound} (${chosenBand.minKm}–${chosenBand.maxKm} km), Batch #${nextBatch}: sent offers to ${selected.length} verified provider(s).`,
-            timestamp: now,
-        });
-        await offer.save();
-
-        if (params.actor.role === "admin" && params.actor.id && params.actor.email) {
-            await recordAuditLog({
-                admin: {
-                    id: params.actor.id,
-                    fullName: params.actor.name,
-                    email: params.actor.email,
-                },
-                action: "START_PROVIDER_MATCHING",
-                module: "Provider Matching",
-                recordId: offer.offerId,
-                reason: `Round ${chosenRound} Batch #${nextBatch} sent to ${selected.length} provider(s) within ${chosenBand.maxKm} km`,
-                ip: params.ip || "127.0.0.1",
-            });
-        }
-
-        return offer.toObject();
     }
 
     async pauseDispatch(
@@ -750,6 +944,12 @@ export class MatchingService {
             const eligible = candidates.filter(
                 (c) => c.categoryMatch && !c.hasConflict && c.withinWorkingHours
             );
+            const roundCounts = {
+                round1: eligible.filter((c) => c.roundBand === 1).length,
+                round2: eligible.filter((c) => c.roundBand === 2).length,
+                round3: eligible.filter((c) => c.roundBand === 3).length,
+            };
+            const reqCoords = extractOfferCoordinates(req);
             previews.push({
                 offerId: req.offerId,
                 serviceName: req.serviceName,
@@ -759,8 +959,11 @@ export class MatchingService {
                 requestedDate: req.requestedDate,
                 preferredTime: req.preferredTime,
                 dispatchStatus: req.dispatchStatus,
+                latitude: reqCoords?.latitude ?? null,
+                longitude: reqCoords?.longitude ?? null,
                 missingCoordinates,
                 eligibleCount: eligible.length,
+                roundCounts,
                 topCandidates: eligible.slice(0, 5),
             });
         }
@@ -817,6 +1020,7 @@ export class MatchingService {
                     ? Math.max(0, Math.floor((expiresAtMs - nowMs) / 1000))
                     : 0;
 
+            const reqCoords = extractOfferCoordinates(offer);
             return {
                 dispatchId:
                     offer.matchingMeta?.dispatchId ||
@@ -826,6 +1030,9 @@ export class MatchingService {
                 category: offer.category,
                 customerName: offer.customerName,
                 address: offer.address,
+                latitude: reqCoords?.latitude ?? null,
+                longitude: reqCoords?.longitude ?? null,
+                missingCoordinates: !reqCoords,
                 requestedDate: offer.requestedDate,
                 preferredTime: offer.preferredTime,
                 dispatchStatus: offer.dispatchStatus || "PENDING_REVIEW",

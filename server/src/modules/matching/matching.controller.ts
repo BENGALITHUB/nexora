@@ -148,19 +148,43 @@ export class MatchingController {
 
     async searchEligibleProviders(req: Request, res: Response) {
         const offerId = String(req.params?.offerId || "");
-        const offer = await ServiceOfferModel.findOne({ offerId }).lean();
+        const offer: any = await ServiceOfferModel.findOne({ offerId }).lean();
         if (!offer) {
             throw new ApiError(404, "SERVICE_REQUEST_NOT_FOUND", "Service request not found.");
         }
         const search = typeof req.query?.search === "string" ? req.query.search : undefined;
         const availableOnly = req.query?.availableOnly !== "false";
+        const roundRaw = Number(req.query?.round);
+        const round =
+            roundRaw === 1 || roundRaw === 2 || roundRaw === 3
+                ? (roundRaw as 1 | 2 | 3)
+                : undefined;
+
         const result = await matchingService.discoverEligibleProviders(offer, {
             search,
             availableOnly,
+            round,
+            includeAdminMapCoordinates: true,
         });
         res.status(200).json({
             success: true,
-            data: result,
+            data: {
+                ...result,
+                diagnostics: {
+                    offerId: offer.offerId,
+                    serviceName: offer.serviceName,
+                    category: offer.category,
+                    customerName: offer.customerName,
+                    address: offer.address,
+                    requestedDate: offer.requestedDate,
+                    preferredTime: offer.preferredTime,
+                    dispatchStatus: offer.dispatchStatus,
+                    currentRound: offer.matchingMeta?.currentRound ?? 1,
+                    radiusTierKm: offer.matchingMeta?.radiusTierKm ?? 5,
+                    noMatchReason: offer.matchingMeta?.noMatchReason || null,
+                    selectedRound: round ?? null,
+                },
+            },
         });
     }
 

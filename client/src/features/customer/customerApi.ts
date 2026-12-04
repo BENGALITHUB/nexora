@@ -1,4 +1,6 @@
 import { env } from "../../config/environment";
+import type { SupportAttachment } from "../../components/support/TicketAttachmentPicker";
+import type { SupportTicketMessageItem } from "../../components/support/TicketSupportChatBox";
 
 export interface CustomerPreferences {
     smsUpdates: boolean;
@@ -516,9 +518,12 @@ export interface CustomerComplaintItem {
     subject: string;
     description: string;
     bookingId?: string;
+    attachments?: SupportAttachment[];
     status: "OPEN" | "UNDER_REVIEW" | "RESOLVED" | "REJECTED";
     createdAt: string;
     resolutionNote?: string;
+    messageCount?: number;
+    unreadCount?: number;
 }
 
 export class CustomerApiError extends Error {
@@ -834,6 +839,8 @@ export interface CreateServiceRequestInput {
     serviceName: string;
     description: string;
     address: string;
+    formattedAddress?: string;
+    placeId?: string;
     city: string;
     pinCode: string;
     latitude?: number;
@@ -860,6 +867,8 @@ export async function createServiceRequest(
         formData.append("serviceName", data.serviceName);
         formData.append("description", data.description);
         formData.append("address", data.address);
+        if (data.formattedAddress) formData.append("formattedAddress", data.formattedAddress);
+        if (data.placeId) formData.append("placeId", data.placeId);
         formData.append("city", data.city);
         formData.append("pinCode", data.pinCode);
         if (typeof data.latitude === "number") formData.append("latitude", String(data.latitude));
@@ -1153,9 +1162,70 @@ export function createComplaint(data: {
     subject: string;
     description: string;
     bookingId?: string;
+    attachments?: File[];
 }): Promise<CustomerComplaintItem> {
+    if (data.attachments && data.attachments.length > 0) {
+        const formData = new FormData();
+        formData.append("category", data.category);
+        formData.append("subject", data.subject);
+        formData.append("description", data.description);
+        if (data.bookingId) {
+            formData.append("bookingId", data.bookingId);
+        }
+        for (const file of data.attachments) {
+            formData.append("attachments", file);
+        }
+        return customerApi<CustomerComplaintItem>("/customers/support", {
+            method: "POST",
+            body: formData,
+        });
+    }
+
     return customerApi<CustomerComplaintItem>("/customers/support", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+            category: data.category,
+            subject: data.subject,
+            description: data.description,
+            ...(data.bookingId ? { bookingId: data.bookingId } : {}),
+        }),
     });
+}
+
+export async function getCustomerTicketMessages(
+    ticketId: string
+): Promise<SupportTicketMessageItem[]> {
+    const data = await customerApi<{ messages: SupportTicketMessageItem[] }>(
+        `/customers/support/${encodeURIComponent(ticketId)}/messages`
+    );
+    return data.messages ?? [];
+}
+
+export function sendCustomerTicketMessage(
+    ticketId: string,
+    text: string,
+    attachments: File[] = []
+): Promise<SupportTicketMessageItem> {
+    if (attachments.length > 0) {
+        const formData = new FormData();
+        formData.append("text", text);
+        for (const file of attachments) {
+            formData.append("attachments", file);
+        }
+        return customerApi<SupportTicketMessageItem>(
+            `/customers/support/${encodeURIComponent(ticketId)}/messages`,
+            {
+                method: "POST",
+                body: formData,
+            }
+        );
+    }
+
+    return customerApi<SupportTicketMessageItem>(
+        `/customers/support/${encodeURIComponent(ticketId)}/messages`,
+        {
+            method: "POST",
+            body: JSON.stringify({ text }),
+        }
+    );
 }

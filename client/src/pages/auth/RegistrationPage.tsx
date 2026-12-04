@@ -1,8 +1,17 @@
 import { CircleAlert, LockKeyhole } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import {
+    getRegistrationLegalPolicies,
+    type RegistrationLegalPolicies,
+} from "../../features/auth/authApi";
 import { CustomerRegistration } from "../../features/registration/CustomerRegistration";
 import { ProviderRegistration } from "../../features/registration/ProviderRegistration";
+import {
+    DEFAULT_REGISTRATION_POLICIES,
+    PolicyFullModal,
+    type PolicyKind,
+} from "../../features/registration/RegistrationPolicies";
 import {
     RoleSelector,
     type RegistrationRole,
@@ -24,6 +33,35 @@ export function RegistrationPage({
             ? "Customer registration selected."
             : "Service provider registration selected."
     );
+    const [legalPolicies, setLegalPolicies] = useState<RegistrationLegalPolicies>(
+        DEFAULT_REGISTRATION_POLICIES
+    );
+    const [activePolicyModal, setActivePolicyModal] = useState<{
+        role: RegistrationRole;
+        type: PolicyKind;
+    } | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        const loadPolicies = () => {
+            getRegistrationLegalPolicies()
+                .then((data) => {
+                    if (!cancelled && data?.customer && data?.provider) {
+                        setLegalPolicies(data);
+                    }
+                })
+                .catch(() => {
+                    // Keep default policy points if backend is unreachable
+                });
+        };
+
+        loadPolicies();
+        window.addEventListener("focus", loadPolicies);
+        return () => {
+            cancelled = true;
+            window.removeEventListener("focus", loadPolicies);
+        };
+    }, []);
 
     useEffect(() => {
         if (initialRole) {
@@ -62,11 +100,9 @@ export function RegistrationPage({
 
     const announce = (message: string) => setStatusMessage(message);
 
-    const showUnavailableNotice = (subject: string) => {
-        announce(
-            `${subject} is not available yet. NEXORA will enable it only after the required product, security and owner review is complete.`
-        );
-    };
+    const activeModalPolicies = activePolicyModal
+        ? legalPolicies[activePolicyModal.role]
+        : null;
 
     return (
         <RegistrationLayout>
@@ -110,10 +146,22 @@ export function RegistrationPage({
             </div>
 
             <div hidden={role !== "customer"}>
-                <CustomerRegistration onStatus={announce} />
+                <CustomerRegistration
+                    onStatus={announce}
+                    policies={legalPolicies.customer}
+                    onViewPolicy={(type) =>
+                        setActivePolicyModal({ role: "customer", type })
+                    }
+                />
             </div>
             <div hidden={role !== "provider"}>
-                <ProviderRegistration onStatus={announce} />
+                <ProviderRegistration
+                    onStatus={announce}
+                    policies={legalPolicies.provider}
+                    onViewPolicy={(type) =>
+                        setActivePolicyModal({ role: "provider", type })
+                    }
+                />
             </div>
 
             <footer className="mt-10 border-t border-[#101F30]/10 pt-6 text-center">
@@ -134,7 +182,9 @@ export function RegistrationPage({
                     <button
                         className="transition hover:text-[#9E7F46] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
                         type="button"
-                        onClick={() => showUnavailableNotice("Privacy Policy")}
+                        onClick={() =>
+                            setActivePolicyModal({ role, type: "privacy" })
+                        }
                     >
                         Privacy Policy
                     </button>
@@ -142,13 +192,32 @@ export function RegistrationPage({
                         className="transition hover:text-[#9E7F46] focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
                         type="button"
                         onClick={() =>
-                            showUnavailableNotice("Terms and Conditions")
+                            setActivePolicyModal({ role, type: "terms" })
                         }
                     >
                         Terms and Conditions
                     </button>
                 </div>
             </footer>
+
+            <PolicyFullModal
+                isOpen={Boolean(activePolicyModal)}
+                roleLabel={
+                    activePolicyModal?.role === "provider"
+                        ? "Service Provider"
+                        : "Customer"
+                }
+                policyType={activePolicyModal?.type ?? "terms"}
+                points={
+                    activePolicyModal && activeModalPolicies
+                        ? activePolicyModal.type === "terms"
+                            ? activeModalPolicies.termsAndConditions
+                            : activeModalPolicies.privacyPolicy
+                        : []
+                }
+                updatedAt={activeModalPolicies?.updatedAt}
+                onClose={() => setActivePolicyModal(null)}
+            />
         </RegistrationLayout>
     );
 }

@@ -5,7 +5,7 @@ import { providerService } from "../modules/providers/provider.service.js";
 import { authorize } from "../middleware/authorize.js";
 import { requireTrustedOrigin } from "../middleware/trustedOrigin.js";
 import { validateBody } from "../middleware/validate.js";
-import { memoryUpload } from "../middleware/upload.js";
+import { memoryUpload, memoryDocumentUpload } from "../middleware/upload.js";
 import { adminOngoingEnquiryController } from "../modules/ongoingEnquiries/adminOngoingEnquiry.controller.js";
 import {
     adminCancelOngoingEnquirySchema,
@@ -59,6 +59,10 @@ import {
     cancelAdminServiceRequest,
     actionAdminServiceRequest,
     getAdminSidebarCounts,
+    getAdminSupportTickets,
+    updateAdminSupportTicket,
+    getAdminSupportTicketMessages,
+    sendAdminSupportTicketMessage,
 } from "../modules/admin/adminManagement.controller.js";
 
 export const adminRouter = express.Router();
@@ -541,6 +545,41 @@ adminRouter.get(
     authenticate,
     authorize("admin"),
     asyncHandler(reviewController.getUserWarnings.bind(reviewController))
+);
+
+/* -------------------------------------------------------------------------- */
+/*                     11. PLATFORM SUPPORT & COMPLAINTS                      */
+/* -------------------------------------------------------------------------- */
+
+adminRouter.get(
+    "/support",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminSupportTickets)
+);
+
+adminRouter.patch(
+    "/support/:ticketId",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(updateAdminSupportTicket)
+);
+
+adminRouter.get(
+    "/support/:ticketId/messages",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminSupportTicketMessages)
+);
+
+adminRouter.post(
+    "/support/:ticketId/messages",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    memoryDocumentUpload.array("attachments", 3),
+    asyncHandler(sendAdminSupportTicketMessage)
 );
 
 export default adminRouter;

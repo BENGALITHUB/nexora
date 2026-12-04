@@ -20,10 +20,22 @@ const serviceOfferSchema = new Schema(
         subcategory: { type: String },
         description: { type: String, required: true },
         address: { type: String, required: true },
+        formattedAddress: { type: String, trim: true, maxlength: 400 },
+        placeId: { type: String, trim: true, maxlength: 256 },
         city: { type: String, default: "" },
         pinCode: { type: String, default: "" },
         latitude: { type: Number },
         longitude: { type: Number },
+        locationCoords: {
+            type: {
+                type: String,
+                enum: ["Point"],
+            },
+            coordinates: {
+                type: [Number],
+                default: undefined,
+            },
+        },
         distanceKm: { type: Number },
         urgency: {
             type: String,
@@ -162,6 +174,7 @@ const serviceOfferSchema = new Schema(
 export const ServiceOfferModel = model("ServiceOffer", serviceOfferSchema);
 
 serviceOfferSchema.index({ providerId: 1, status: 1, expiresAt: 1 });
+serviceOfferSchema.index({ locationCoords: "2dsphere" }, { sparse: true });
 
 // --- Booking Model ---
 const bookingSchema = new Schema(
@@ -225,7 +238,6 @@ const bookingSchema = new Schema(
     { timestamps: true }
 );
 
-bookingSchema.index({ providerId: 1, scheduledDate: 1, status: 1 });
 bookingSchema.index(
     { offerId: 1 },
     {
@@ -233,6 +245,7 @@ bookingSchema.index(
         partialFilterExpression: { offerId: { $type: "string" } },
     }
 );
+bookingSchema.index({ providerId: 1, scheduledDate: 1, status: 1 });
 
 export const BookingModel = model("Booking", bookingSchema);
 
@@ -267,11 +280,29 @@ export const ProviderNotificationModel = model(
     providerNotificationSchema
 );
 
+const supportAttachmentSchema = new Schema(
+    {
+        publicId: { type: String, required: true },
+        secureUrl: { type: String, required: true },
+        resourceType: { type: String, default: "image" },
+        format: String,
+        originalName: String,
+        mimeType: String,
+        bytes: Number,
+    },
+    { _id: false }
+);
+
 // --- Support Ticket Model ---
 const supportTicketSchema = new Schema(
     {
         ticketId: { type: String, required: true, unique: true, index: true },
         providerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+        creatorRole: {
+            type: String,
+            enum: ["customer", "provider"],
+            default: "customer",
+        },
         category: {
             type: String,
             enum: [
@@ -286,6 +317,7 @@ const supportTicketSchema = new Schema(
         subject: { type: String, required: true, maxlength: 150 },
         description: { type: String, required: true, maxlength: 2000 },
         bookingId: { type: String, trim: true },
+        attachments: { type: [supportAttachmentSchema], default: [] },
         status: {
             type: String,
             enum: ["OPEN", "UNDER_REVIEW", "RESOLVED", "REJECTED"],

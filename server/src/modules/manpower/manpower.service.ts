@@ -4,7 +4,8 @@ import { ApiError } from "../../utils/apiError.js";
 import { generateSimplePdf, type PdfLine } from "../../utils/pdfGenerator.js";
 import { sendManpowerEventEmail } from "../../services/email/email.service.js";
 import { recordAuditLog } from "../admin/adminAuditLog.model.js";
-import { ProviderNotificationModel } from "../providers/provider.model.js";
+import { BookingModel, ProviderNotificationModel } from "../providers/provider.model.js";
+import { hasValidCoordinates } from "../matching/matching.service.js";
 import { UserModel } from "../users/user.model.js";
 import {
     GeneratedDocumentModel,
@@ -182,10 +183,13 @@ export class ManpowerService {
         const endDate =
             data.endDate || computeEndDate(data.requiredDate, data.durationDays || 1);
 
-        const location =
-            typeof data.latitude === "number" && typeof data.longitude === "number"
-                ? { type: "Point" as const, coordinates: [data.longitude, data.latitude] }
-                : undefined;
+        const hasValidCoords =
+            typeof data.latitude === "number" &&
+            typeof data.longitude === "number" &&
+            hasValidCoordinates(data.latitude, data.longitude);
+        const location = hasValidCoords
+            ? { type: "Point" as const, coordinates: [data.longitude, data.latitude] }
+            : undefined;
 
         const docPayload = {
             requirementId,
@@ -200,10 +204,14 @@ export class ManpowerService {
             requiredSkills: data.requiredSkills || [],
             description: data.description,
             address: data.address,
+            formattedAddress: data.formattedAddress || data.address,
+            placeId: data.placeId,
             city: data.city || customer.location?.city || "Dinhata",
             district: data.district || customer.location?.district || "Cooch Behar",
             state: data.state || customer.location?.state || "West Bengal",
             pinCode: data.pinCode || customer.location?.pinCode || "736135",
+            latitude: hasValidCoords ? data.latitude : undefined,
+            longitude: hasValidCoords ? data.longitude : undefined,
             location,
             requiredDate: data.requiredDate,
             endDate,
@@ -574,6 +582,8 @@ export class ManpowerService {
         limit?: number;
         search?: string;
         status?: string;
+        category?: string;
+        region?: string;
         sortBy?: string;
         sortOrder?: "asc" | "desc";
     }) {
@@ -583,6 +593,19 @@ export class ManpowerService {
 
         if (query.status && query.status !== "ALL") {
             filter.status = query.status;
+        }
+        if (query.category && query.category !== "ALL") {
+            filter.category = query.category;
+        }
+        if (query.region && query.region !== "ALL") {
+            const regRegex = new RegExp(
+                `^${query.region.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+                "i"
+            );
+            filter.$and = [
+                ...(Array.isArray(filter.$and) ? (filter.$and as any[]) : []),
+                { $or: [{ city: regRegex }, { district: regRegex }] },
+            ];
         }
         if (query.search?.trim()) {
             const regex = new RegExp(query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
@@ -708,8 +731,11 @@ export class ManpowerService {
         return reqDoc.toObject();
     }
 
-    async findEligibleWorkers(requirementId: string) {
-        const reqDoc = await ManpowerRequirementModel.findOne({ requirementId }).lean();
+    async findEligibleWorkers(
+        requirementId: string,
+        options?: { round?: 1 | 2 | 3; maxRadiusKm?: number }
+    ) {
+        const reqDoc: any = await ManpowerRequirementModel.findOne({ requirementId }).lean();
         if (!reqDoc) {
             throw new ApiError(404, "REQUIREMENT_NOT_FOUND", "Manpower requirement not found.");
         }
@@ -718,28 +744,111 @@ export class ManpowerService {
         const endDate =
             reqDoc.endDate || computeEndDate(reqDoc.requiredDate, reqDoc.durationDays || 1);
 
-        const [providers, existingOffers, overlappingAssignments, admins] =
+        const reqCoords = reqDoc.location?.coordinates;
+        const reqLat =
+            typeof reqDoc.latitude === "number"
+                ? reqDoc.latitude
+                : Array.isArray(reqCoords) && reqCoords.length === 2
+                  ? Number(reqCoords[1])
+                  : null;
+        const reqLng =
+            typeof reqDoc.longitude === "number"
+                ? reqDoc.longitude
+                : Array.isArray(reqCoords) && reqCoords.length === 2
+                  ? Number(reqCoords[0])
+                  : null;
+        const coordsValid = hasValidCoordinates(reqLat, reqLng);
+
+        let minKm = 0;
+        let maxKm = options?.maxRadiusKm;
+        if (options?.round === 1) {
+            minKm = 0;
+            maxKm = 5;
+        } else if (options?.round === 2) {
+            minKm = 5;
+            maxKm = 10;
+        } else if (options?.round === 3) {
+            minKm = 10;
+            maxKm = 20;
+        }
+
+        const baseProviderQuery: Record<string, unknown> = {
+            role: "provider",
+            status: "active",
+            accountStatus: { $in: ["active", null] },
+            approvalStatus: "approved",
+            "providerProfile.kycStatus": "verified",
+            "providerProfile.isAvailable": true,
+            "providerProfile.availability": { $ne: "unavailable" },
+            "providerProfile.supportsGroupManpower": { $ne: false },
+        };
+
+        const loadProviders = async (): Promise<any[]> => {
+            if (coordsValid && maxKm) {
+                try {
+                    const geoNear: Record<string, unknown> = {
+                        near: { type: "Point", coordinates: [reqLng as number, reqLat as number] },
+                        distanceField: "geoDistanceMeters",
+                        maxDistance: maxKm * 1000,
+                        spherical: true,
+                        query: baseProviderQuery,
+                    };
+                    if (minKm > 0) {
+                        geoNear.minDistance = minKm * 1000;
+                    }
+                    return await UserModel.aggregate([
+                        { $geoNear: geoNear as any },
+                        {
+                            $project: {
+                                fullName: 1,
+                                mobile: 1,
+                                email: 1,
+                                location: 1,
+                                providerProfile: 1,
+                                geoDistanceMeters: 1,
+                            },
+                        },
+                    ]);
+                } catch {
+                    // Fallback to standard query if 2dsphere index unavailable in unit tests
+                }
+            }
+            return UserModel.find(baseProviderQuery)
+                .select("fullName mobile email location providerProfile")
+                .lean();
+        };
+
+        const [providers, existingOffers, overlappingAssignments, conflictingBookings, admins] =
             await Promise.all([
-                UserModel.find({
-                    role: "provider",
-                    status: "active",
-                    approvalStatus: "approved",
-                    "providerProfile.kycStatus": "verified",
-                    "providerProfile.isAvailable": true,
-                    "providerProfile.supportsGroupManpower": { $ne: false },
-                })
-                    .select("fullName mobile email location providerProfile")
-                    .lean(),
+                loadProviders(),
                 ManpowerOfferModel.find({ requirementId: reqDoc.requirementId }).lean(),
                 ManpowerAssignmentModel.find({
                     status: { $in: ["CONFIRMED", "DISPATCHED", "ARRIVED", "IN_PROGRESS"] },
                 })
                     .select("providerId requirementId startDate endDate")
                     .lean(),
+                BookingModel.find({
+                    scheduledDate: startDate,
+                    status: {
+                        $in: [
+                            "PROVIDER_ASSIGNED",
+                            "PROVIDER_ACCEPTED",
+                            "PROVIDER_EN_ROUTE",
+                            "PROVIDER_ARRIVED",
+                            "SERVICE_STARTED",
+                        ],
+                    },
+                } as Record<string, any>)
+                    .select("providerId")
+                    .lean(),
                 UserModel.find({ role: "admin", status: "active" })
                     .select("fullName mobile email role")
                     .lean(),
             ]);
+
+        const busyBookingProviders = new Set(
+            (conflictingBookings as any[]).map((b) => String(b.providerId))
+        );
 
         const offerByProvider = new Map<string, any>();
         for (const o of existingOffers) {
@@ -749,10 +858,12 @@ export class ManpowerService {
         const reqSkills = new Set(
             (reqDoc.requiredSkills || []).map((s: string) => s.toLowerCase())
         );
-        const reqCoords = reqDoc.location?.coordinates;
 
         const eligibleWorkers = providers
             .filter((p) => {
+                if (busyBookingProviders.has(String(p._id))) {
+                    return false;
+                }
                 const busy = overlappingAssignments.some(
                     (a) =>
                         String(a.providerId) === String(p._id) &&
@@ -776,19 +887,33 @@ export class ManpowerService {
 
                 let distanceKm: number | null = null;
                 const provCoords = pp.coordinates?.coordinates;
-                if (
-                    Array.isArray(reqCoords) &&
-                    reqCoords.length === 2 &&
+                const provCoordsValid =
                     Array.isArray(provCoords) &&
-                    provCoords.length === 2
-                ) {
+                    provCoords.length === 2 &&
+                    hasValidCoordinates(provCoords[1], provCoords[0]);
+                if (typeof p.geoDistanceMeters === "number" && Number.isFinite(p.geoDistanceMeters)) {
+                    distanceKm = Math.round((p.geoDistanceMeters / 1000) * 10) / 10;
+                } else if (coordsValid && provCoordsValid) {
                     distanceKm = haversineKm(
-                        reqCoords[1],
-                        reqCoords[0],
+                        reqLat as number,
+                        reqLng as number,
                         provCoords[1],
                         provCoords[0]
                     );
                 }
+
+                const travelRadiusKm =
+                    typeof pp.travelRadiusKm === "number" ? pp.travelRadiusKm : null;
+                const roundBand =
+                    distanceKm === null
+                        ? null
+                        : distanceKm <= 5
+                          ? 1
+                          : distanceKm <= 10
+                            ? 2
+                            : distanceKm <= 20
+                              ? 3
+                              : null;
 
                 const existingOffer = offerByProvider.get(String(p._id));
 
@@ -805,8 +930,30 @@ export class ManpowerService {
                     categoryMatch: catMatch,
                     skillsMatched,
                     distanceKm,
+                    travelRadiusKm,
+                    roundBand,
+                    isAvailable: pp.isAvailable !== false,
+                    latitude: provCoordsValid ? Number(provCoords[1]) : null,
+                    longitude: provCoordsValid ? Number(provCoords[0]) : null,
                     offerStatus: existingOffer?.status || null,
                 };
+            })
+            .filter((w) => {
+                if (
+                    coordsValid &&
+                    typeof w.travelRadiusKm === "number" &&
+                    w.distanceKm !== null &&
+                    w.distanceKm > w.travelRadiusKm
+                ) {
+                    return false;
+                }
+                if (minKm > 0 && coordsValid) {
+                    if (w.distanceKm === null || w.distanceKm <= minKm) return false;
+                }
+                if (maxKm !== undefined && coordsValid) {
+                    if (w.distanceKm === null || w.distanceKm > maxKm) return false;
+                }
+                return true;
             })
             .sort((a, b) => {
                 if (a.categoryMatch !== b.categoryMatch) return a.categoryMatch ? -1 : 1;
@@ -833,6 +980,15 @@ export class ManpowerService {
         ];
 
         return {
+            missingCoordinates: !coordsValid,
+            workSite: {
+                requirementId: reqDoc.requirementId,
+                workTitle: reqDoc.workTitle || reqDoc.workType,
+                category: reqDoc.category,
+                address: reqDoc.formattedAddress || reqDoc.address,
+                latitude: coordsValid ? reqLat : null,
+                longitude: coordsValid ? reqLng : null,
+            },
             eligibleWorkers,
             eligibleSupervisors,
         };
@@ -1406,7 +1562,7 @@ export class ManpowerService {
         const reqIds = assignments.map((a) => a.requirementId);
         const [requirements, attendance] = await Promise.all([
             ManpowerRequirementModel.find({ requirementId: { $in: reqIds } })
-                .select("requirementId workTitle category address city requiredDate endDate durationDays workingHours description supervisor status")
+                .select("requirementId workTitle category address formattedAddress placeId latitude longitude location city requiredDate endDate durationDays workingHours description supervisor status")
                 .lean(),
             WorkerAttendanceModel.find({
                 providerId,
@@ -1515,6 +1671,175 @@ export class ManpowerService {
         ).lean();
 
         return { assignment: assignment.toObject(), attendance, requirementStatus: reqDoc.status };
+    }
+
+    async adminGetGeographicAnalytics(filters?: {
+        dateFrom?: string;
+        dateTo?: string;
+        category?: string;
+        region?: string;
+        status?: string;
+    }) {
+        const reqMatch: Record<string, unknown> = {};
+        if (filters?.category && filters.category !== "ALL") {
+            reqMatch.category = filters.category;
+        }
+        if (filters?.status && filters.status !== "ALL") {
+            reqMatch.status = filters.status;
+        }
+        if (filters?.region && filters.region !== "ALL") {
+            const regRegex = new RegExp(
+                `^${filters.region.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+                "i"
+            );
+            reqMatch.$or = [{ city: regRegex }, { district: regRegex }];
+        }
+        if (filters?.dateFrom || filters?.dateTo) {
+            const dateFilter: Record<string, string> = {};
+            if (filters.dateFrom) dateFilter.$gte = filters.dateFrom;
+            if (filters.dateTo) dateFilter.$lte = filters.dateTo;
+            reqMatch.requiredDate = dateFilter;
+        }
+
+        const ACTIVE_SITE_STATUSES = [
+            "APPROVED",
+            "SOURCING",
+            "PARTIALLY_ASSIGNED",
+            "ASSIGNED",
+            "IN_PROGRESS",
+        ];
+
+        const [reqAgg, workerAgg, activeDeployments, missingCoordsCount] = await Promise.all([
+            ManpowerRequirementModel.aggregate([
+                { $match: reqMatch },
+                {
+                    $group: {
+                        _id: { $ifNull: ["$city", "Unspecified"] },
+                        requirementsCount: { $sum: 1 },
+                        activeWorkSites: {
+                            $sum: {
+                                $cond: [{ $in: ["$status", ACTIVE_SITE_STATUSES] }, 1, 0],
+                            },
+                        },
+                        workersRequested: { $sum: { $ifNull: ["$numWorkers", 0] } },
+                        workersAssigned: { $sum: { $ifNull: ["$assignedWorkersCount", 0] } },
+                    },
+                },
+                { $sort: { requirementsCount: -1 } },
+            ]),
+            UserModel.aggregate([
+                {
+                    $match: {
+                        role: "provider",
+                        status: "active",
+                        approvalStatus: "approved",
+                        "providerProfile.kycStatus": "verified",
+                        "providerProfile.supportsGroupManpower": { $ne: false },
+                        ...(filters?.category && filters.category !== "ALL"
+                            ? { "providerProfile.mainCategory": filters.category }
+                            : {}),
+                    },
+                },
+                {
+                    $group: {
+                        _id: {
+                            $ifNull: [
+                                "$providerProfile.serviceArea",
+                                { $ifNull: ["$location.city", "Unspecified"] },
+                            ],
+                        },
+                        totalVerifiedWorkers: { $sum: 1 },
+                        availableEligibleWorkers: {
+                            $sum: {
+                                $cond: [{ $eq: ["$providerProfile.isAvailable", true] }, 1, 0],
+                            },
+                        },
+                    },
+                },
+                { $sort: { availableEligibleWorkers: -1 } },
+            ]),
+            ManpowerAssignmentModel.countDocuments({
+                status: { $in: ["CONFIRMED", "DISPATCHED", "ARRIVED", "IN_PROGRESS"] },
+            }),
+            ManpowerRequirementModel.countDocuments({
+                ...reqMatch,
+                $or: [
+                    { "location.coordinates": { $exists: false } },
+                    { "location.coordinates": { $size: 0 } },
+                ],
+            }),
+        ]);
+
+        const workersByAreaMap = new Map<
+            string,
+            { totalVerifiedWorkers: number; availableEligibleWorkers: number }
+        >();
+        for (const w of workerAgg as any[]) {
+            const key = String(w._id || "Unspecified").trim();
+            workersByAreaMap.set(key.toLowerCase(), {
+                totalVerifiedWorkers: w.totalVerifiedWorkers || 0,
+                availableEligibleWorkers: w.availableEligibleWorkers || 0,
+            });
+        }
+
+        const requirementsByRegion = (reqAgg as any[]).map((r) => {
+            const regionName = String(r._id || "Unspecified");
+            const areaWorkers = workersByAreaMap.get(regionName.toLowerCase()) || {
+                totalVerifiedWorkers: 0,
+                availableEligibleWorkers: 0,
+            };
+            const unfilledDemand = Math.max(
+                0,
+                (r.workersRequested || 0) - (r.workersAssigned || 0)
+            );
+            return {
+                region: regionName,
+                requirementsCount: r.requirementsCount || 0,
+                activeWorkSites: r.activeWorkSites || 0,
+                workersRequested: r.workersRequested || 0,
+                workersAssigned: r.workersAssigned || 0,
+                unfilledDemand,
+                availableEligibleWorkers: areaWorkers.availableEligibleWorkers,
+                coverageGap: Math.max(0, unfilledDemand - areaWorkers.availableEligibleWorkers),
+            };
+        });
+
+        const workersByArea = (workerAgg as any[]).map((w) => ({
+            area: String(w._id || "Unspecified"),
+            totalVerifiedWorkers: w.totalVerifiedWorkers || 0,
+            availableEligibleWorkers: w.availableEligibleWorkers || 0,
+        }));
+
+        const totalRequirements = requirementsByRegion.reduce(
+            (s, r) => s + r.requirementsCount,
+            0
+        );
+        const activeWorkSites = requirementsByRegion.reduce((s, r) => s + r.activeWorkSites, 0);
+        const totalWorkersRequested = requirementsByRegion.reduce(
+            (s, r) => s + r.workersRequested,
+            0
+        );
+        const totalAssigned = requirementsByRegion.reduce((s, r) => s + r.workersAssigned, 0);
+        const unfilledManpowerDemand = Math.max(0, totalWorkersRequested - totalAssigned);
+        const availableEligibleWorkers = workersByArea.reduce(
+            (s, w) => s + w.availableEligibleWorkers,
+            0
+        );
+
+        return {
+            summary: {
+                totalRequirements,
+                activeWorkSites,
+                totalWorkersRequested,
+                totalDeployedWorkers: activeDeployments,
+                unfilledManpowerDemand,
+                availableEligibleWorkers,
+                missingCoordinatesCount: missingCoordsCount,
+            },
+            requirementsByRegion,
+            workersByArea,
+            coverageGaps: requirementsByRegion.filter((r) => r.coverageGap > 0),
+        };
     }
 
     async generateAgreementPdf(

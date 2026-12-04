@@ -66,12 +66,12 @@ async function startServer(): Promise<void> {
         pollEmailOutbox();
         pollOverdueOngoingEnquiries();
         outboxTimer = setInterval(pollEmailOutbox, 5_000).unref();
+        pollMatchingEngine();
+        matchingTimer = setInterval(pollMatchingEngine, 5_000).unref();
         ongoingExpiryTimer = setInterval(pollOverdueOngoingEnquiries, 60_000).unref();
         reminderTimer = setInterval(() => {
             void reviewService.dispatchPendingReviewReminders().catch(() => undefined);
         }, 6 * 60 * 60 * 1000).unref();
-        pollMatchingEngine();
-        matchingTimer = setInterval(pollMatchingEngine, 5_000).unref();
 
         // Start listening on configured PORT
         server.listen(env.PORT, () => {
@@ -92,9 +92,15 @@ async function startServer(): Promise<void> {
 // Graceful shutdown handling
 async function shutdown(signal: string): Promise<void> {
     clearInterval(outboxTimer);
+<<<<<<< HEAD
     clearInterval(reminderTimer);
     clearInterval(ongoingExpiryTimer);
     clearInterval(matchingTimer);
+=======
+    clearInterval(matchingTimer);
+    clearInterval(reminderTimer);
+    clearInterval(ongoingExpiryTimer);
+>>>>>>> siraj
     console.log(
         `\n🛑 [Server] Received ${signal}. Starting graceful shutdown...`
     );

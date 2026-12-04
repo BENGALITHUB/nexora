@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
 import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
+import AdminManpowerWorkSiteMap from "../../components/admin/AdminManpowerWorkSiteMap";
 import {
     fetchAdminManpowerStats,
     fetchAdminManpowerDirectory,
@@ -84,6 +85,7 @@ export const ManpowerPage: React.FC = () => {
     const [eligibleWorkers, setEligibleWorkers] = useState<EligibleWorkerItem[]>([]);
     const [eligibleSupervisors, setEligibleSupervisors] = useState<EligibleSupervisorItem[]>([]);
     const [selectedWorkerIds, setSelectedWorkerIds] = useState<string[]>([]);
+    const [crewRoundFilter, setCrewRoundFilter] = useState<1 | 2 | 3 | undefined>(undefined);
     const [loadingWorkers, setLoadingWorkers] = useState(false);
 
     // Supervisor modal
@@ -224,12 +226,20 @@ export const ManpowerPage: React.FC = () => {
         }
     };
 
-    const openCrewSourcingModal = async (requirementId: string) => {
+    const openCrewSourcingModal = async (
+        requirementId: string,
+        roundOverride?: 1 | 2 | 3 | undefined
+    ) => {
         setIsCrewModalOpen(true);
         setLoadingWorkers(true);
         setSelectedWorkerIds([]);
+        if (roundOverride === undefined) {
+            setCrewRoundFilter(undefined);
+        }
         try {
-            const res = await fetchEligibleWorkersForRequirement(requirementId);
+            const res = await fetchEligibleWorkersForRequirement(requirementId, {
+                round: roundOverride,
+            });
             setEligibleWorkers(res.eligibleWorkers);
             setEligibleSupervisors(res.eligibleSupervisors);
         } catch (err) {
@@ -463,6 +473,16 @@ export const ManpowerPage: React.FC = () => {
                     subtext="Estimated vs completed value"
                 />
             </div>
+
+            {/* Work-Site Map & Geographic Analytics */}
+            <AdminManpowerWorkSiteMap
+                requirements={items}
+                onOpenDossier={(reqId) => void refreshActiveDossier(reqId)}
+                onOpenCrewModal={async (reqId) => {
+                    await refreshActiveDossier(reqId);
+                    await openCrewSourcingModal(reqId);
+                }}
+            />
 
             {/* Recent Requirement Cards Preview */}
             {items.length > 0 && (
@@ -876,6 +896,36 @@ export const ManpowerPage: React.FC = () => {
                             </button>
                         </div>
 
+                        <div className="px-4 py-2.5 border-b border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="text-[11px] font-semibold text-[#576561] dark:text-[#B3C1BD]">
+                                Geographic Search Band ({activeReq.formattedAddress || activeReq.address}):
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1">
+                                {([
+                                    { label: "All Bands", round: undefined },
+                                    { label: "0–5 km", round: 1 as const },
+                                    { label: "5–10 km", round: 2 as const },
+                                    { label: "10–20 km", round: 3 as const },
+                                ] as const).map((b) => (
+                                    <button
+                                        key={b.label}
+                                        type="button"
+                                        onClick={() => {
+                                            setCrewRoundFilter(b.round);
+                                            void openCrewSourcingModal(activeReq.requirementId, b.round);
+                                        }}
+                                        className={`px-2.5 py-1 rounded text-[10px] font-bold border transition-colors ${
+                                            crewRoundFilter === b.round
+                                                ? "bg-[#C6A56B] text-[#101F30] border-[#C6A56B]"
+                                                : "bg-white dark:bg-[#101F30] text-[#576561] dark:text-[#B3C1BD] border-[#E9E5DD] dark:border-[#1E344F]"
+                                        }`}
+                                    >
+                                        {b.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
                         <div className="p-4 overflow-y-auto flex-1 space-y-2 text-xs">
                             {loadingWorkers ? (
                                 <div className="flex items-center justify-center py-12 gap-2 text-[#83918D]">
@@ -917,6 +967,8 @@ export const ManpowerPage: React.FC = () => {
                                                     <div className="text-[11px] text-[#83918D]">
                                                         {w.mainCategory} • {w.city} • {w.yearsExperience}y exp
                                                         {w.distanceKm !== null ? ` • ${w.distanceKm} km away` : ""}
+                                                        {typeof w.travelRadiusKm === "number" ? ` (Radius ${w.travelRadiusKm} km)` : ""}
+                                                        {w.roundBand ? ` • R${w.roundBand}` : ""}
                                                     </div>
                                                 </div>
                                             </div>

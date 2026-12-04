@@ -5,10 +5,15 @@ const optionalPositiveBudget = z.preprocess((val) => {
     return Number(val);
 }, z.number().min(100, "Minimum budget is ₹100").max(50000, "Maximum budget is ₹50,000").optional());
 
-const optionalCoord = z.preprocess((val) => {
+const optionalLat = z.preprocess((val) => {
     if (val === "" || val === null || val === undefined) return undefined;
     return Number(val);
-}, z.number().optional());
+}, z.number().finite().min(-90, "Latitude must be between -90 and 90.").max(90, "Latitude must be between -90 and 90.").optional());
+
+const optionalLng = z.preprocess((val) => {
+    if (val === "" || val === null || val === undefined) return undefined;
+    return Number(val);
+}, z.number().finite().min(-180, "Longitude must be between -180 and 180.").max(180, "Longitude must be between -180 and 180.").optional());
 
 const optionalQuestionResponses = z.preprocess((val) => {
     if (!val) return undefined;
@@ -36,10 +41,12 @@ export const createServiceRequestSchema = z.object({
         .trim()
         .min(5, "Please enter a complete street/house address.")
         .max(300),
+    formattedAddress: z.string().trim().max(400).optional(),
+    placeId: z.string().trim().max(256).optional(),
     city: z.string().trim().min(2, "Please enter a city or town.").max(80),
     pinCode: z.string().trim().regex(/^\d{6}$/, "Must be a valid 6-digit PIN code."),
-    latitude: optionalCoord,
-    longitude: optionalCoord,
+    latitude: optionalLat,
+    longitude: optionalLng,
     preferredDate: z.string().trim().min(2, "Please choose a preferred date."),
     preferredTime: z.string().trim().min(2, "Please choose a preferred time."),
     urgency: z
@@ -48,6 +55,23 @@ export const createServiceRequestSchema = z.object({
     budget: optionalPositiveBudget,
     preferredProviderId: z.string().trim().optional(),
     questionResponses: optionalQuestionResponses,
+}).superRefine((val, ctx) => {
+    const hasLat = typeof val.latitude === "number";
+    const hasLng = typeof val.longitude === "number";
+    if (hasLat !== hasLng) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [hasLat ? "longitude" : "latitude"],
+            message: "Both latitude and longitude must be provided together.",
+        });
+    }
+    if (hasLat && hasLng && val.latitude === 0 && val.longitude === 0) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["latitude"],
+            message: "Coordinates (0, 0) are invalid.",
+        });
+    }
 });
 
 export const cancelServiceRequestSchema = z.object({

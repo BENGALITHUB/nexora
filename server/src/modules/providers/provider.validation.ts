@@ -79,7 +79,28 @@ export const updateProfileSchema = z.object({
     expectedCharges: z.number().min(0).max(50000).optional(),
     serviceArea: z.string().trim().optional(),
     travelRadiusKm: z.number().min(1).max(50).optional(),
+    workingAddress: z.string().trim().max(300).optional(),
+    workingPlaceId: z.string().trim().max(200).optional(),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional(),
     acceptingOngoingEnquiries: z.boolean().optional(),
+}).superRefine((data, ctx) => {
+    const hasLat = data.latitude !== undefined;
+    const hasLng = data.longitude !== undefined;
+    if (hasLat !== hasLng) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Both latitude and longitude must be provided together.",
+            path: hasLat ? ["longitude"] : ["latitude"],
+        });
+    }
+    if (hasLat && hasLng && data.latitude === 0 && data.longitude === 0) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Please select a valid working location on the map.",
+            path: ["latitude"],
+        });
+    }
 });
 
 export const submitKycSchema = z.object({
@@ -120,3 +141,31 @@ export const createSupportTicketSchema = z.object({
     subject: z.string().min(5).max(150),
     description: z.string().min(10).max(2000),
 });
+
+export const bookingDirectionsSchema = z
+    .object({
+        originMode: z.enum(["current", "working_location"]).default("working_location"),
+        originLatitude: z.number().min(-90).max(90).optional(),
+        originLongitude: z.number().min(-180).max(180).optional(),
+    })
+    .superRefine((data, ctx) => {
+        if (data.originMode === "current") {
+            if (
+                typeof data.originLatitude !== "number" ||
+                typeof data.originLongitude !== "number"
+            ) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message:
+                        "Current origin coordinates are required when originMode is 'current'.",
+                    path: ["originLatitude"],
+                });
+            } else if (data.originLatitude === 0 && data.originLongitude === 0) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: "Origin coordinates cannot be (0, 0).",
+                    path: ["originLatitude"],
+                });
+            }
+        }
+    });

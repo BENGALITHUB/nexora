@@ -29,10 +29,14 @@ const manpowerRequirementSchema = new Schema(
         requiredSkills: { type: [String], default: [] },
         description: { type: String, required: true, maxlength: 2000 },
         address: { type: String, required: true },
+        formattedAddress: { type: String, trim: true, maxlength: 400 },
+        placeId: { type: String, trim: true, maxlength: 256 },
         city: { type: String, default: "Dinhata" },
         district: { type: String, default: "Cooch Behar" },
         state: { type: String, default: "West Bengal" },
         pinCode: { type: String, default: "736135" },
+        latitude: { type: Number },
+        longitude: { type: Number },
         location: {
             type: {
                 type: String,

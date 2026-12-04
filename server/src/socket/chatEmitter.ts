@@ -127,3 +127,44 @@ export function emitProviderScheduleUpdated(
     if (!ioInstance || !providerId) return;
     ioInstance.to(`user:${providerId}`).emit("provider:schedule-updated", payload);
 }
+
+export function emitSupportTicketMessage(
+    creatorId: string,
+    payload: {
+        id: string;
+        messageId: string;
+        ticketId: string;
+        senderId: string;
+        senderRole: "customer" | "provider" | "admin";
+        senderName: string;
+        text: string;
+        attachments: Array<{
+            publicId: string;
+            secureUrl: string;
+            resourceType: string;
+            format?: string;
+            originalName?: string;
+            mimeType?: string;
+            bytes?: number;
+        }>;
+        sentAt: string;
+    }
+): void {
+    if (!ioInstance) return;
+    ioInstance.to(`support:${payload.ticketId}`).emit("support:message", payload);
+    if (payload.senderRole === "admin" && creatorId) {
+        ioInstance.to(`user:${creatorId}`).emit("support:message", payload);
+    }
+}
+
+export function emitSupportTicketUpdated(
+    ticketId: string,
+    payload: {
+        ticketId: string;
+        status: string;
+        resolutionNote?: string;
+    }
+): void {
+    if (!ioInstance) return;
+    ioInstance.to(`support:${ticketId}`).emit("support:ticket_updated", payload);
+}

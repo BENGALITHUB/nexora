@@ -1,43 +1,73 @@
 import React, { useState, useEffect } from "react";
 import {
+    AlertCircle,
+    CheckCircle2,
+    ChevronDown,
+    ChevronUp,
     Headphones,
+    MessageSquare,
     PhoneCall,
     Send,
-    CheckCircle2,
 } from "lucide-react";
 import {
     getSupportTickets,
     createSupportTicket,
+    getProviderTicketMessages,
+    sendProviderTicketMessage,
     type SupportTicketItem,
 } from "../../features/provider/providerApi";
-import { INITIAL_SUPPORT_TICKETS } from "../../features/provider/mockProviderData";
+import {
+    TicketAttachmentPicker,
+    TicketAttachmentsList,
+} from "../../components/support/TicketAttachmentPicker";
+import { TicketSupportChatBox } from "../../components/support/TicketSupportChatBox";
+
+function normalizeTicketStatusForChat(
+    status: SupportTicketItem["status"]
+): "OPEN" | "UNDER_REVIEW" | "RESOLVED" | "REJECTED" {
+    if (status === "RESOLVED") return "RESOLVED";
+    if (status === "REJECTED" || status === "CLOSED") return "REJECTED";
+    if (status === "UNDER_REVIEW" || status === "IN_PROGRESS") return "UNDER_REVIEW";
+    return "OPEN";
+}
 
 export const HelpSupportPage: React.FC = () => {
-    const [tickets, setTickets] = useState<SupportTicketItem[]>(INITIAL_SUPPORT_TICKETS);
+    const [tickets, setTickets] = useState<SupportTicketItem[]>([]);
     const [category, setCategory] = useState<SupportTicketItem["category"]>("PAYMENT_DISPUTE");
     const [subject, setSubject] = useState("");
     const [description, setDescription] = useState("");
+    const [attachments, setAttachments] = useState<File[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [successMsg, setSuccessMsg] = useState("");
+    const [errorMsg, setErrorMsg] = useState("");
+    const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
 
     useEffect(() => {
-        getSupportTickets().then(setTickets);
+        void getSupportTickets().then(setTickets);
     }, []);
 
     const handleCreateTicket = async (e: React.FormEvent) => {
         e.preventDefault();
         setSubmitting(true);
+        setErrorMsg("");
         try {
             const newTicket = await createSupportTicket({
                 category,
                 subject,
                 description,
+                attachments,
             });
-            setTickets([newTicket, ...tickets]);
+            setTickets((prev) => [newTicket, ...prev]);
+            setExpandedTicketId(newTicket.ticketId);
             setSubject("");
             setDescription("");
+            setAttachments([]);
             setSuccessMsg(`Ticket ${newTicket.ticketId} created. Operations desk will review within 2 hours.`);
             setTimeout(() => setSuccessMsg(""), 5000);
+        } catch (err) {
+            setErrorMsg(
+                err instanceof Error ? err.message : "Failed to submit support ticket."
+            );
         } finally {
             setSubmitting(false);
         }
@@ -95,6 +125,13 @@ export const HelpSupportPage: React.FC = () => {
                     </div>
                 )}
 
+                {errorMsg && (
+                    <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center gap-2" role="alert">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        <span>{errorMsg}</span>
+                    </div>
+                )}
+
                 <form onSubmit={handleCreateTicket} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
@@ -141,6 +178,14 @@ export const HelpSupportPage: React.FC = () => {
                                 className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
                             />
                         </div>
+
+                        <div className="sm:col-span-2">
+                            <TicketAttachmentPicker
+                                id="provider-ticket-attachments"
+                                files={attachments}
+                                onChange={setAttachments}
+                            />
+                        </div>
                     </div>
 
                     <div className="flex justify-end">
@@ -164,40 +209,95 @@ export const HelpSupportPage: React.FC = () => {
                     </h3>
                 </div>
 
-                <div className="divide-y divide-[#E9E5DD] dark:divide-[#1E344F]">
-                    {tickets.map((t) => (
-                        <div key={t.id} className="p-5 space-y-2">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <span className="font-mono text-xs font-bold text-[#C6A56B]">
-                                        {t.ticketId}
-                                    </span>
-                                    <h4 className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
-                                        {t.subject}
-                                    </h4>
+                {tickets.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-[#83918D]">
+                        No support tickets submitted yet.
+                    </div>
+                ) : (
+                    <div className="divide-y divide-[#E9E5DD] dark:divide-[#1E344F]">
+                        {tickets.map((t) => {
+                            const isExpanded = expandedTicketId === t.ticketId;
+                            return (
+                                <div key={t.id || t.ticketId} className="p-5 space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-mono text-xs font-bold text-[#C6A56B]">
+                                                {t.ticketId}
+                                            </span>
+                                            <h4 className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                                {t.subject}
+                                            </h4>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <span
+                                                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                                                    t.status === "RESOLVED"
+                                                        ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                                                        : "bg-amber-500/20 text-amber-500"
+                                                }`}
+                                            >
+                                                {t.status}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setExpandedTicketId(
+                                                        isExpanded ? null : t.ticketId
+                                                    )
+                                                }
+                                                className="inline-flex items-center gap-1 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#F8F6F1] dark:bg-[#0A1420] px-2.5 py-1 text-[11px] font-bold text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B] transition"
+                                            >
+                                                <MessageSquare className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                                <span>
+                                                    {isExpanded ? "Hide Chat" : "Support Chat"}
+                                                </span>
+                                                {isExpanded ? (
+                                                    <ChevronUp className="w-3.5 h-3.5" />
+                                                ) : (
+                                                    <ChevronDown className="w-3.5 h-3.5" />
+                                                )}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <p className="text-xs text-[#576561] dark:text-[#83918D]">
+                                        {t.description}
+                                    </p>
+                                    <TicketAttachmentsList attachments={t.attachments} />
+                                    {t.resolutionNote && (
+                                        <p className="text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 p-2.5 rounded-lg border border-emerald-500/20">
+                                            <strong>Resolution:</strong> {t.resolutionNote}
+                                        </p>
+                                    )}
+                                    <div className="text-[10px] text-[#83918D] pt-1">
+                                        Created: {t.createdAt} • Category: {t.category.replace(/_/g, " ")}
+                                    </div>
+
+                                    {isExpanded && (
+                                        <div className="pt-2">
+                                            <TicketSupportChatBox
+                                                key={t.ticketId}
+                                                ticketId={t.ticketId}
+                                                ticketStatus={normalizeTicketStatusForChat(t.status)}
+                                                viewerRole="provider"
+                                                fetchMessages={getProviderTicketMessages}
+                                                sendMessage={sendProviderTicketMessage}
+                                                onStatusUpdate={(nextStatus) => {
+                                                    setTickets((prev) =>
+                                                        prev.map((item) =>
+                                                            item.ticketId === t.ticketId
+                                                                ? { ...item, status: nextStatus }
+                                                                : item
+                                                        )
+                                                    );
+                                                }}
+                                            />
+                                        </div>
+                                    )}
                                 </div>
-                                <span
-                                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                                        t.status === "RESOLVED"
-                                            ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
-                                            : "bg-amber-500/20 text-amber-500"
-                                    }`}
-                                >
-                                    {t.status}
-                                </span>
-                            </div>
-                            <p className="text-xs text-[#576561] dark:text-[#83918D]">{t.description}</p>
-                            {t.resolutionNote && (
-                                <p className="text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 p-2.5 rounded-lg border border-emerald-500/20">
-                                    <strong>Resolution:</strong> {t.resolutionNote}
-                                </p>
-                            )}
-                            <div className="text-[10px] text-[#83918D] pt-1">
-                                Created: {t.createdAt} • Category: {t.category.replace(/_/g, " ")}
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { env } from "../../config/environment.js";
 import { ApiError } from "../../utils/apiError.js";
 import { UserModel, type UserDocument } from "../users/user.model.js";
 import { recordAuditLog } from "../admin/adminAuditLog.model.js";
@@ -20,6 +21,7 @@ import {
 } from "./provider.constants.js";
 import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
 import { matchingService } from "../matching/matching.service.js";
+import { supportTicketService } from "../support/supportTicket.service.js";
 import {
     sendKycStatusEmail,
     sendAccountActivation,
@@ -171,6 +173,19 @@ export class ProviderService {
                 acceptingOngoingEnquiries: Boolean(profile.acceptingOngoingEnquiries),
                 temporaryOffDate: profile.temporaryOffDate || null,
                 travelRadiusKm: profile.travelRadiusKm ?? 15,
+                workingAddress: profile.workingAddress || null,
+                workingPlaceId: profile.workingPlaceId || null,
+                workingLocationUpdatedAt: profile.workingLocationUpdatedAt || null,
+                latitude:
+                    Array.isArray(profile.coordinates?.coordinates) &&
+                    profile.coordinates.coordinates.length === 2
+                        ? Number(profile.coordinates.coordinates[1])
+                        : null,
+                longitude:
+                    Array.isArray(profile.coordinates?.coordinates) &&
+                    profile.coordinates.coordinates.length === 2
+                        ? Number(profile.coordinates.coordinates[0])
+                        : null,
                 kycStatus: profile.kycStatus || "not_submitted",
                 kycRemarks: profile.kycRemarks || null,
                 kycSubmittedAt: profile.kycSubmittedAt || user.createdAt,
@@ -730,6 +745,25 @@ export class ProviderService {
         if (data.expectedCharges !== undefined) profile.expectedCharges = data.expectedCharges;
         if (data.serviceArea !== undefined) profile.serviceArea = String(data.serviceArea).trim();
         if (data.travelRadiusKm !== undefined) profile.travelRadiusKm = data.travelRadiusKm;
+        if (data.workingAddress !== undefined) {
+            profile.workingAddress = String(data.workingAddress).trim();
+        }
+        if (data.workingPlaceId !== undefined) {
+            profile.workingPlaceId = String(data.workingPlaceId).trim();
+        }
+        if (
+            typeof data.latitude === "number" &&
+            typeof data.longitude === "number" &&
+            Number.isFinite(data.latitude) &&
+            Number.isFinite(data.longitude) &&
+            !(data.latitude === 0 && data.longitude === 0)
+        ) {
+            profile.coordinates = {
+                type: "Point",
+                coordinates: [data.longitude, data.latitude],
+            };
+            profile.workingLocationUpdatedAt = new Date();
+        }
         if (typeof data.acceptingOngoingEnquiries === "boolean") {
             profile.acceptingOngoingEnquiries = data.acceptingOngoingEnquiries;
         }
@@ -930,11 +964,18 @@ export class ProviderService {
      * Get incoming service requests/offers (auto-expiring stale pending offers first)
      */
     async getIncomingRequests(userId: string) {
+<<<<<<< HEAD
+=======
+        const now = new Date();
+>>>>>>> siraj
         if (ServiceOfferModel.db.readyState === 1) {
             await this.expireStaleOffersForProvider(userId).catch(() => undefined);
         }
 
+<<<<<<< HEAD
         const now = new Date();
+=======
+>>>>>>> siraj
         const offers: any[] = await ServiceOfferModel.find({
             $or: [
                 { providerId: userId, status: "PENDING", dispatchOffers: { $size: 0 } },
@@ -1266,8 +1307,26 @@ export class ProviderService {
         }
 
         // Action is accept: verify provider eligibility
-        if (user.status !== "active" || user.providerProfile?.kycStatus !== "verified") {
-            throw new ApiError(403, "PROVIDER_NOT_VERIFIED", "Your KYC must be verified before you can accept customer bookings.");
+        if (
+            user.status !== "active" ||
+            user.approvalStatus !== "approved" ||
+            user.providerProfile?.kycStatus !== "verified"
+        ) {
+            throw new ApiError(
+                403,
+                "PROVIDER_NOT_VERIFIED",
+                "Your account must be active, approved, and KYC-verified before you can accept customer bookings."
+            );
+        }
+        if (
+            user.providerProfile?.isAvailable === false ||
+            user.providerProfile?.availability === "unavailable"
+        ) {
+            throw new ApiError(
+                409,
+                "PROVIDER_UNAVAILABLE",
+                "You are currently marked unavailable. Switch to available before accepting jobs."
+            );
         }
 
         const existingOffer: any = await ServiceOfferModel.findOne({
@@ -1283,8 +1342,12 @@ export class ProviderService {
 
         const alreadyAssigned =
             existingOffer.status === "ACCEPTED" ||
-            existingOffer.dispatchStatus === "PROVIDER_ASSIGNED" ||
             existingOffer.dispatchStatus === "PROVIDER_ACCEPTED" ||
+            existingOffer.dispatchStatus === "PROVIDER_ASSIGNED" ||
+<<<<<<< HEAD
+            existingOffer.dispatchStatus === "PROVIDER_ACCEPTED" ||
+=======
+>>>>>>> siraj
             existingOffer.dispatchStatus === "ASSIGNED" ||
             (Array.isArray(existingOffer.dispatchOffers) &&
                 existingOffer.dispatchOffers.some((d: any) => d.status === "ACCEPTED")) ||
@@ -1356,6 +1419,7 @@ export class ProviderService {
                     );
                 }
             }
+
             const claimedOffer: any = await ServiceOfferModel.findOneAndUpdate(
                 {
                     offerId,
@@ -2327,6 +2391,19 @@ export class ProviderService {
         }
 
         const bookings = await BookingModel.find(query).sort({ scheduledDate: -1, createdAt: -1 });
+        const offerIds = bookings
+            .map((b: any) => b.offerId)
+            .filter((id): id is string => Boolean(id));
+        const linkedOffers =
+            offerIds.length > 0 &&
+            (ServiceOfferModel.db.readyState === 1 || Boolean((ServiceOfferModel.find as any)?.mock))
+                ? await ServiceOfferModel.find({ offerId: { $in: offerIds } })
+                      .select("offerId formattedAddress placeId latitude longitude locationCoords")
+                      .lean()
+                : [];
+        const offerMap = new Map(linkedOffers.map((o: any) => [String(o.offerId), o]));
+
+        let reviewedIds = new Set<string>();
         if (
             bookings.length > 0 &&
             (CustomerReviewModel.db.readyState === 1 ||
@@ -2338,13 +2415,298 @@ export class ProviderService {
             })
                 .select("bookingId")
                 .lean();
-            const reviewedIds = new Set(authored.map((r: any) => String(r.bookingId)));
-            return bookings.map((b: any) => ({
-                ...(typeof b.toObject === "function" ? b.toObject() : b),
-                hasReview: reviewedIds.has(String(b.bookingId)),
-            }));
+            reviewedIds = new Set(authored.map((r: any) => String(r.bookingId)));
         }
-        return bookings;
+
+        return bookings.map((b: any) => {
+            const plain = typeof b.toObject === "function" ? b.toObject() : b;
+            const linked = plain.offerId ? offerMap.get(String(plain.offerId)) : undefined;
+            const coords = linked?.locationCoords?.coordinates;
+            const lat =
+                typeof linked?.latitude === "number"
+                    ? linked.latitude
+                    : Array.isArray(coords) && coords.length === 2
+                      ? Number(coords[1])
+                      : null;
+            const lng =
+                typeof linked?.longitude === "number"
+                    ? linked.longitude
+                    : Array.isArray(coords) && coords.length === 2
+                      ? Number(coords[0])
+                      : null;
+            return {
+                ...plain,
+                formattedAddress: linked?.formattedAddress || plain.address,
+                placeId: linked?.placeId || null,
+                latitude: lat,
+                longitude: lng,
+                hasReview: reviewedIds.has(String(plain.bookingId)),
+            };
+        });
+    }
+
+    /**
+     * Get authorized job location for an assigned provider booking
+     */
+    async getBookingLocation(userId: string, bookingId: string) {
+        const booking: any = await BookingModel.findOne({
+            bookingId,
+            providerId: userId,
+        }).lean();
+        if (!booking) {
+            throw new ApiError(
+                404,
+                "BOOKING_NOT_FOUND",
+                "Assigned booking not found for this provider."
+            );
+        }
+
+        const [linkedOffer, provider]: [any, any] = await Promise.all([
+            booking.offerId
+                ? ServiceOfferModel.findOne({ offerId: booking.offerId })
+                      .select("formattedAddress placeId latitude longitude locationCoords address")
+                      .lean()
+                : Promise.resolve(null),
+            UserModel.findById(userId)
+                .select("providerProfile.workingAddress providerProfile.coordinates")
+                .lean(),
+        ]);
+
+        const destCoords = linkedOffer?.locationCoords?.coordinates;
+        const latitude =
+            typeof linkedOffer?.latitude === "number"
+                ? linkedOffer.latitude
+                : Array.isArray(destCoords) && destCoords.length === 2
+                  ? Number(destCoords[1])
+                  : null;
+        const longitude =
+            typeof linkedOffer?.longitude === "number"
+                ? linkedOffer.longitude
+                : Array.isArray(destCoords) && destCoords.length === 2
+                  ? Number(destCoords[0])
+                  : null;
+        const hasCoordinates =
+            typeof latitude === "number" &&
+            typeof longitude === "number" &&
+            Number.isFinite(latitude) &&
+            Number.isFinite(longitude) &&
+            !(latitude === 0 && longitude === 0);
+
+        const provCoords = provider?.providerProfile?.coordinates?.coordinates;
+        const provLat =
+            Array.isArray(provCoords) && provCoords.length === 2
+                ? Number(provCoords[1])
+                : null;
+        const provLng =
+            Array.isArray(provCoords) && provCoords.length === 2
+                ? Number(provCoords[0])
+                : null;
+
+        return {
+            bookingId: booking.bookingId,
+            status: booking.status,
+            address: booking.address,
+            formattedAddress: linkedOffer?.formattedAddress || booking.address,
+            placeId: linkedOffer?.placeId || null,
+            latitude: hasCoordinates ? latitude : null,
+            longitude: hasCoordinates ? longitude : null,
+            hasCoordinates,
+            providerWorkingLocation: {
+                address: provider?.providerProfile?.workingAddress || null,
+                latitude: provLat,
+                longitude: provLng,
+            },
+        };
+    }
+
+    /**
+     * Compute real driving route & ETA via Google Routes API (or return Google Maps URL fallback)
+     */
+    async getBookingDirections(
+        userId: string,
+        bookingId: string,
+        payload: {
+            originMode: "current" | "working_location";
+            originLatitude?: number;
+            originLongitude?: number;
+        }
+    ) {
+        const location = await this.getBookingLocation(userId, bookingId);
+        const originLat =
+            payload.originMode === "current"
+                ? payload.originLatitude
+                : location.providerWorkingLocation.latitude;
+        const originLng =
+            payload.originMode === "current"
+                ? payload.originLongitude
+                : location.providerWorkingLocation.longitude;
+
+        if (
+            typeof originLat !== "number" ||
+            typeof originLng !== "number" ||
+            (originLat === 0 && originLng === 0)
+        ) {
+            throw new ApiError(
+                400,
+                "ORIGIN_LOCATION_UNAVAILABLE",
+                payload.originMode === "working_location"
+                    ? "Your saved working location has no GPS coordinates. Please use Current Location or update Service Area."
+                    : "Valid origin coordinates are required."
+            );
+        }
+
+        const destParam = location.hasCoordinates
+            ? `${location.latitude},${location.longitude}`
+            : encodeURIComponent(location.formattedAddress || location.address);
+        const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${originLat},${originLng}&destination=${destParam}&travelmode=driving`;
+
+        if (!location.hasCoordinates) {
+            return {
+                routeAvailable: false,
+                origin: { latitude: originLat, longitude: originLng },
+                destination: {
+                    latitude: null,
+                    longitude: null,
+                    formattedAddress: location.formattedAddress,
+                },
+                distanceKm: null,
+                durationSeconds: null,
+                durationText: null,
+                encodedPolyline: null,
+                googleMapsUrl,
+                message:
+                    "Destination GPS coordinates are unavailable; use Open in Google Maps to navigate by address.",
+            };
+        }
+
+        const serverApiKey = env.GOOGLE_MAPS_API_KEY?.trim();
+        if (!serverApiKey) {
+            return {
+                routeAvailable: false,
+                origin: { latitude: originLat, longitude: originLng },
+                destination: {
+                    latitude: location.latitude,
+                    longitude: location.longitude,
+                    formattedAddress: location.formattedAddress,
+                },
+                distanceKm: null,
+                durationSeconds: null,
+                durationText: null,
+                encodedPolyline: null,
+                googleMapsUrl,
+                message:
+                    "Server-side Routes API key is not configured. Use Open in Google Maps or browser directions.",
+            };
+        }
+
+        try {
+            const response = await fetch(
+                "https://routes.googleapis.com/directions/v2:computeRoutes",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-Goog-Api-Key": serverApiKey,
+                        "X-Goog-FieldMask":
+                            "routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline",
+                    },
+                    body: JSON.stringify({
+                        origin: {
+                            location: {
+                                latLng: { latitude: originLat, longitude: originLng },
+                            },
+                        },
+                        destination: {
+                            location: {
+                                latLng: {
+                                    latitude: location.latitude,
+                                    longitude: location.longitude,
+                                },
+                            },
+                        },
+                        travelMode: "DRIVE",
+                        routingPreference: "TRAFFIC_AWARE",
+                    }),
+                }
+            );
+
+            if (!response.ok) {
+                return {
+                    routeAvailable: false,
+                    origin: { latitude: originLat, longitude: originLng },
+                    destination: {
+                        latitude: location.latitude,
+                        longitude: location.longitude,
+                        formattedAddress: location.formattedAddress,
+                    },
+                    distanceKm: null,
+                    durationSeconds: null,
+                    durationText: null,
+                    encodedPolyline: null,
+                    googleMapsUrl,
+                    message:
+                        "Google Routes API did not return a route. Use Open in Google Maps to navigate.",
+                };
+            }
+
+            const data: any = await response.json();
+            const route = data?.routes?.[0];
+            if (!route || typeof route.distanceMeters !== "number") {
+                return {
+                    routeAvailable: false,
+                    origin: { latitude: originLat, longitude: originLng },
+                    destination: {
+                        latitude: location.latitude,
+                        longitude: location.longitude,
+                        formattedAddress: location.formattedAddress,
+                    },
+                    distanceKm: null,
+                    durationSeconds: null,
+                    durationText: null,
+                    encodedPolyline: null,
+                    googleMapsUrl,
+                    message: "No driving route found between the selected points.",
+                };
+            }
+
+            const distanceKm = Math.round((route.distanceMeters / 1000) * 10) / 10;
+            const durationSec = parseInt(String(route.duration || "0s").replace("s", ""), 10) || 0;
+            const mins = Math.max(1, Math.round(durationSec / 60));
+            const durationText =
+                mins >= 60 ? `${Math.floor(mins / 60)} hr ${mins % 60} min` : `${mins} min`;
+
+            return {
+                routeAvailable: true,
+                origin: { latitude: originLat, longitude: originLng },
+                destination: {
+                    latitude: location.latitude,
+                    longitude: location.longitude,
+                    formattedAddress: location.formattedAddress,
+                },
+                distanceKm,
+                durationSeconds: durationSec,
+                durationText,
+                encodedPolyline: route.polyline?.encodedPolyline || null,
+                googleMapsUrl,
+            };
+        } catch {
+            return {
+                routeAvailable: false,
+                origin: { latitude: originLat, longitude: originLng },
+                destination: {
+                    latitude: location.latitude,
+                    longitude: location.longitude,
+                    formattedAddress: location.formattedAddress,
+                },
+                distanceKm: null,
+                durationSeconds: null,
+                durationText: null,
+                encodedPolyline: null,
+                googleMapsUrl,
+                message:
+                    "Unable to reach Google Routes API. Use Open in Google Maps to navigate.",
+            };
+        }
     }
 
     /**
@@ -2354,6 +2716,20 @@ export class ProviderService {
         const booking = await BookingModel.findOne({ bookingId, providerId: userId });
         if (!booking) {
             throw new ApiError(404, "BOOKING_NOT_FOUND", "Booking not found.");
+        }
+
+        // Validate arrival transition
+        if (
+            nextStatus === "PROVIDER_ARRIVED" &&
+            !["PROVIDER_ASSIGNED", "PROVIDER_ACCEPTED", "PROVIDER_EN_ROUTE"].includes(
+                String(booking.status)
+            )
+        ) {
+            throw new ApiError(
+                409,
+                "INVALID_BOOKING_TRANSITION",
+                `Cannot mark arrival when booking is in ${booking.status} state.`
+            );
         }
 
         // Verify OTP if starting service
@@ -2504,29 +2880,44 @@ export class ProviderService {
     /**
      * Create help & support grievance ticket
      */
-    async createSupportTicket(userId: string, data: {
-        category: "PAYMENT_DISPUTE" | "CUSTOMER_ISSUE" | "KYC_INQUIRY" | "APP_ISSUE" | "SAFETY_REPORT";
-        subject: string;
-        description: string;
-    }) {
-        const ticketId = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
-        const ticket = await SupportTicketModel.create({
-            ticketId,
-            providerId: userId,
-            category: data.category,
-            subject: data.subject,
-            description: data.description,
-            status: "OPEN",
-        });
-
-        return ticket;
+    async createSupportTicket(
+        userId: string,
+        data: {
+            category: "PAYMENT_DISPUTE" | "CUSTOMER_ISSUE" | "KYC_INQUIRY" | "APP_ISSUE" | "SAFETY_REPORT";
+            subject: string;
+            description: string;
+        },
+        files: Express.Multer.File[] = []
+    ) {
+        return supportTicketService.createTicket(userId, "provider", data, files);
     }
 
     /**
      * Get provider support tickets
      */
     async getSupportTickets(userId: string) {
-        return SupportTicketModel.find({ providerId: userId }).sort({ createdAt: -1 });
+        return supportTicketService.getUserTickets(userId);
+    }
+
+    async getSupportTicketMessages(userId: string, ticketId: string) {
+        return supportTicketService.getTicketMessages(ticketId, userId, "provider");
+    }
+
+    async sendSupportTicketMessage(
+        userId: string,
+        ticketId: string,
+        senderName: string | undefined,
+        text: string,
+        files: Express.Multer.File[] = []
+    ) {
+        return supportTicketService.sendTicketMessage(
+            ticketId,
+            userId,
+            "provider",
+            senderName,
+            text,
+            files
+        );
     }
 }
 
