@@ -54,7 +54,7 @@ export function emitCustomerNotification(
     customerId: string,
     payload: {
         id: string;
-        type: "BOOKING" | "MATCH" | "PAYMENT" | "SYSTEM" | "MANPOWER";
+        type: "BOOKING" | "MATCH" | "PAYMENT" | "SYSTEM" | "MANPOWER" | "ONGOING_ENQUIRY";
         title: string;
         message: string;
         link: string;
@@ -68,12 +68,81 @@ export function emitCustomerNotification(
     ioInstance.to(`user:${customerId}`).emit("notification:new", payload);
 }
 
+export function emitProviderNotification(
+    providerId: string,
+    payload: {
+        id: string;
+        type: "OFFER" | "BOOKING" | "PAYMENT" | "KYC" | "ANNOUNCEMENT" | "ONGOING_ENQUIRY";
+        title: string;
+        message: string;
+        link: string;
+        read: boolean;
+        createdAt: string;
+    }
+): void {
+    if (!ioInstance || !providerId) return;
+    ioInstance.to(`user:${providerId}`).emit("notification:new", payload);
+}
+
+export type OngoingEnquirySocketEvent =
+    | "ongoing:enquiry-new"
+    | "ongoing:proposal-received"
+    | "ongoing:proposal-updated"
+    | "ongoing:proposal-withdrawn"
+    | "ongoing:provider-selected"
+    | "ongoing:enquiry-updated"
+    | "ongoing:enquiry-expired";
+
+export function emitOngoingEnquiryEvent(
+    recipientUserId: string,
+    eventName: OngoingEnquirySocketEvent,
+    payload: {
+        enquiryId: string;
+        responseId?: string;
+        engagementId?: string;
+        status?: string;
+        dispatchMode?: string;
+        serviceName?: string;
+        locality?: string;
+        pinCode?: string;
+        expiresAt?: string;
+        updatedAt: string;
+    }
+): void {
+    if (!ioInstance || !recipientUserId) return;
+    ioInstance.to(`user:${recipientUserId}`).emit(eventName, payload);
+}
+
 export function emitCustomerNotificationRead(
     customerId: string,
     payload: { notificationId?: string; all?: boolean }
 ): void {
     if (!ioInstance || !customerId) return;
     ioInstance.to(`user:${customerId}`).emit("notification:read", payload);
+}
+
+export type ProviderScheduleEventReason =
+    | "BOOKING_ASSIGNED"
+    | "OFFER_ACCEPTED"
+    | "OFFER_REJECTED"
+    | "OFFER_EXPIRED"
+    | "BOOKING_CANCELLED"
+    | "ADMIN_ASSIGNED"
+    | "BOOKING_STATUS_CHANGED"
+    | "AVAILABILITY_CHANGED";
+
+export function emitProviderScheduleUpdated(
+    providerId: string,
+    payload: {
+        reason: ProviderScheduleEventReason;
+        bookingId?: string;
+        offerId?: string;
+        scheduledDate?: string;
+        updatedAt: string;
+    }
+): void {
+    if (!ioInstance || !providerId) return;
+    ioInstance.to(`user:${providerId}`).emit("provider:schedule-updated", payload);
 }
 
 export function emitSupportTicketMessage(

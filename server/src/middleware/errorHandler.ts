@@ -60,6 +60,7 @@ export function errorHandler(
             maybeMongoError.keyPattern || maybeMongoError.keyValue || {}
         );
         const isAccountDuplicate =
+            keys.length === 0 ||
             keys.includes("email") ||
             keys.includes("normalizedEmail") ||
             keys.includes("mobile");

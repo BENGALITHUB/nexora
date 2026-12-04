@@ -777,6 +777,42 @@ export async function queueCustomerEventEmail(params: {
     };
 }
 
+export async function sendReviewWarningEmail(params: {
+    recipient: string;
+    recipientName: string;
+    violationCategory: string;
+    reason: string;
+    message?: string;
+    bookingId: string;
+}): Promise<boolean> {
+    if (!params.recipient || !env.SMTP_USER) return false;
+    try {
+        const subject = `NEXORA Policy Warning — Booking ${params.bookingId}`;
+        const text = [
+            `Hello ${params.recipientName},`,
+            "",
+            `You have received an administrative warning regarding your review on booking ${params.bookingId}.`,
+            `Category: ${params.violationCategory}`,
+            `Reason: ${params.reason}`,
+            params.message ? `Note: ${params.message}` : "",
+            "",
+            "Please follow NEXORA community guidelines. No automatic account suspension has been applied.",
+        ]
+            .filter(Boolean)
+            .join("\n");
+
+        await getTransporter().sendMail({
+            from: { name: "NEXORA", address: env.SMTP_USER },
+            to: params.recipient,
+            subject,
+            text,
+        });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export type { KycStatusType } from "./kycEmailTemplate.js";
 export type { CustomerEmailEventType } from "./customerEventEmailTemplate.js";
 export type OtpMailer = (recipient: string, otp: string) => Promise<void>;

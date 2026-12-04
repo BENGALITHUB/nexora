@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Types } from "mongoose";
 import { UserModel } from "../users/user.model.js";
 import { SavedAddressModel } from "../customers/customer.model.js";
+import { ProviderNotificationModel } from "../providers/provider.model.js";
 import { AuthSessionModel } from "./authSession.model.js";
 import * as rateLimitService from "./rateLimit.service.js";
 import { AuditLogModel } from "../admin/audit.model.js";
@@ -85,14 +86,14 @@ describe("Automatic Customer Account Activation", () => {
                 fullName: "Ananya Roy",
                 mobile: "9876543210",
                 email: "ananya@example.com",
-                challengeId: "chg-123",
+                challengeId: "11111111-1111-4111-8111-111111111111",
                 state: "West Bengal",
                 district: "Cooch Behar",
                 city: "Dinhata",
                 pinCode: "736135",
                 address: "Ward 4, Dinhata",
                 termsAccepted: true,
-                privacyAccepted: true,
+                privacyAcknowledged: true,
             },
             files: {},
         };
@@ -152,14 +153,14 @@ describe("Automatic Customer Account Activation", () => {
                 fullName: "SMTP Fail",
                 mobile: "9876543211",
                 email: "smtpfail@example.com",
-                challengeId: "chg-smtp",
+                challengeId: "22222222-2222-4222-8222-222222222222",
                 state: "West Bengal",
                 district: "Cooch Behar",
                 city: "Dinhata",
                 pinCode: "736135",
-                address: "Ward 2",
+                address: "Ward 2, Dinhata",
                 termsAccepted: true,
-                privacyAccepted: true,
+                privacyAcknowledged: true,
             },
             files: {},
         };
@@ -181,14 +182,14 @@ describe("Automatic Customer Account Activation", () => {
                         fullName: "Dup User",
                         mobile: "9876543210",
                         email: "dup@example.com",
-                        challengeId: "chg-dup",
-                        state: "WB",
-                        district: "CB",
+                        challengeId: "33333333-3333-4333-8333-333333333333",
+                        state: "West Bengal",
+                        district: "Cooch Behar",
                         city: "Dinhata",
                         pinCode: "736135",
-                        address: "Addr",
+                        address: "Ward 4, Dinhata",
                         termsAccepted: true,
-                        privacyAccepted: true,
+                        privacyAcknowledged: true,
                     },
                 } as any,
                 makeRes()
@@ -204,14 +205,14 @@ describe("Automatic Customer Account Activation", () => {
                         fullName: "Unverified User",
                         mobile: "9876543219",
                         email: "unver@example.com",
-                        challengeId: "chg-bad",
-                        state: "WB",
-                        district: "CB",
+                        challengeId: "44444444-4444-4444-8444-444444444444",
+                        state: "West Bengal",
+                        district: "Cooch Behar",
                         city: "Dinhata",
                         pinCode: "736135",
-                        address: "Addr",
+                        address: "Ward 4, Dinhata",
                         termsAccepted: true,
-                        privacyAccepted: true,
+                        privacyAcknowledged: true,
                     },
                 } as any,
                 makeRes()
@@ -292,27 +293,36 @@ describe("Automatic Customer Account Activation", () => {
             };
         }) as never);
         vi.spyOn(emailService, "queueAccountEmail").mockResolvedValue(true);
+        vi.spyOn(ProviderNotificationModel, "create").mockResolvedValue({} as never);
 
         const req: any = {
             body: {
                 fullName: "Rahul Electrician",
                 mobile: "9876543222",
                 email: "rahul@example.com",
-                challengeId: "chg-prov",
+                challengeId: "55555555-5555-4555-8555-555555555555",
                 state: "West Bengal",
                 district: "Cooch Behar",
                 city: "Dinhata",
                 pinCode: "736135",
-                address: "Ward 1",
+                address: "Station Road, Ward 1",
                 mainCategory: "Electrician",
+                additionalCategories: [],
+                skills: ["Wiring"],
                 yearsExperience: 5,
                 serviceArea: "Dinhata",
+                workingStart: "09:00",
+                workingEnd: "18:00",
                 expectedCharges: 350,
-                availability: "Full Day",
-                identityDocumentType: "Aadhaar",
+                availability: "available",
+                identityDocumentType: "Aadhaar Card",
+                panNumber: "ABCDE1234F",
+                bankAccountName: "Rahul Electrician",
+                bankAccountNumber: "123456789012",
+                bankIfsc: "SBIN0001234",
                 termsAccepted: true,
-                privacyAccepted: true,
-                kycConsentAccepted: true,
+                privacyAcknowledged: true,
+                kycConsent: true,
             },
             files: {
                 profilePhoto: [{ buffer: Buffer.from("img") }],

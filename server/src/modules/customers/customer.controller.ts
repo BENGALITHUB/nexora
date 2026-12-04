@@ -146,6 +146,10 @@ export class CustomerController {
                 maxPrice: parseQueryNum(q.maxPrice),
                 sortBy,
                 ...parseLocationContext(q),
+                acceptingOngoingEnquiries:
+                    parseQueryStr(q.acceptingOngoingEnquiries) === "true"
+                        ? true
+                        : undefined,
                 page: parseQueryNum(q.page),
                 limit: parseQueryNum(q.limit),
             };

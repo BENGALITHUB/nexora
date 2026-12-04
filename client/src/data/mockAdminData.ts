@@ -105,6 +105,18 @@ export const ADMIN_NAVIGATION: NavSection[] = [
         title: "Engagement",
         items: [
             {
+                id: "ongoing-enquiries",
+                name: "Ongoing Service Enquiries",
+                path: "/admin/ongoing-enquiries",
+                icon: "CalendarCheck",
+            },
+            {
+                id: "ongoing-engagements",
+                name: "Ongoing Engagements",
+                path: "/admin/ongoing-engagements",
+                icon: "Briefcase",
+            },
+            {
                 id: "reviews",
                 name: "Reviews & Ratings",
                 path: "/admin/reviews",
@@ -728,18 +740,7 @@ export const activeMatchingFeeds = [
 /*                                8. BOOKINGS                                 */
 /* -------------------------------------------------------------------------- */
 
-export const BOOKING_STATUSES = [
-    "REQUESTED",
-    "PROVIDER_ASSIGNED",
-    "PROVIDER_ACCEPTED",
-    "PROVIDER_ARRIVED",
-    "SERVICE_STARTED",
-    "SERVICE_COMPLETED",
-    "CUSTOMER_CONFIRMED",
-    "PAYMENT_COMPLETED",
-    "RATING_COMPLETED",
-    "CANCELLED",
-] as const;
+export { BOOKING_STATUSES, type BookingStatus } from "../features/admin/adminManagementApi";
 
 export const mockBookings = [
     {

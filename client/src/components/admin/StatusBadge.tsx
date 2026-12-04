@@ -12,7 +12,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
     const normalized = status.toUpperCase().replace(/\s+/g, "_");
 
     let style =
-        "bg-[#F2EFE9] dark:bg-[#182C43] text-[#576561] dark:text-[#B3C1BD] border-[#E9E5DD] dark:border-[#1E344F]";
+        "bg-[#F2EFE9] dark:bg-[#192336] text-[#6B675E] dark:text-[#94A3B8] border-[#EAE6DC] dark:border-[#1E293B]";
 
     // Green / Success
     if (
@@ -28,7 +28,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         normalized.includes("PAID")
     ) {
         style =
-            "bg-[#DCFCE7] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80] border-[#BBF7D0] dark:border-[#16A34A]/30";
+            "bg-[#E6F4EC] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80] border-[#CBEAD7] dark:border-[#16A34A]/30";
     }
     // Amber / Gold / Warning
     else if (
@@ -42,7 +42,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         normalized.includes("MODERATE")
     ) {
         style =
-            "bg-[#C6A56B]/15 dark:bg-[#C6A56B]/20 text-[#9E7F46] dark:text-[#E0C797] border-[#C6A56B]/30";
+            "bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] border-[#EDE0C2] dark:border-[#D4AF37]/30";
     }
     // Red / Danger
     else if (
@@ -55,7 +55,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         normalized.includes("OPEN")
     ) {
         style =
-            "bg-[#FEE2E2] dark:bg-[#DC2626]/20 text-[#DC2626] dark:text-[#F87171] border-[#FECACA] dark:border-[#DC2626]/30";
+            "bg-[#FEECEC] dark:bg-[#DC2626]/20 text-[#DC2626] dark:text-[#F87171] border-[#FACACA] dark:border-[#DC2626]/30";
     }
     // Blue / Info
     else if (

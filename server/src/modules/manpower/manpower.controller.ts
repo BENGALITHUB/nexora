@@ -126,6 +126,19 @@ export const manpowerController = {
         res.status(200).json({ success: true, data: stats });
     },
 
+    async adminGetGeographicAnalytics(req: Request, res: Response): Promise<void> {
+        getAuthActor(req);
+        const q = req.query ?? {};
+        const analytics = await manpowerService.adminGetGeographicAnalytics({
+            dateFrom: typeof q.dateFrom === "string" && q.dateFrom ? q.dateFrom : undefined,
+            dateTo: typeof q.dateTo === "string" && q.dateTo ? q.dateTo : undefined,
+            category: typeof q.category === "string" ? q.category : undefined,
+            region: typeof q.region === "string" ? q.region : undefined,
+            status: typeof q.status === "string" ? q.status : undefined,
+        });
+        res.status(200).json({ success: true, data: analytics });
+    },
+
     async adminGetDirectory(req: Request, res: Response): Promise<void> {
         getAuthActor(req);
         const q = req.query ?? {};
@@ -134,6 +147,8 @@ export const manpowerController = {
             limit: Number(q.limit) || 10,
             search: typeof q.search === "string" ? q.search : undefined,
             status: typeof q.status === "string" ? q.status : undefined,
+            category: typeof q.category === "string" ? q.category : undefined,
+            region: typeof q.region === "string" ? q.region : undefined,
             sortBy: typeof q.sortBy === "string" ? q.sortBy : undefined,
             sortOrder: q.sortOrder === "asc" ? "asc" : "desc",
         });
@@ -190,7 +205,15 @@ export const manpowerController = {
     async getEligibleWorkers(req: Request, res: Response): Promise<void> {
         getAuthActor(req);
         const id = String((req.params as any)?.id || "");
-        const data = await manpowerService.findEligibleWorkers(id);
+        const roundRaw = Number(req.query?.round);
+        const round =
+            roundRaw === 1 || roundRaw === 2 || roundRaw === 3
+                ? (roundRaw as 1 | 2 | 3)
+                : undefined;
+        const maxRadiusRaw = Number(req.query?.maxRadiusKm);
+        const maxRadiusKm =
+            Number.isFinite(maxRadiusRaw) && maxRadiusRaw > 0 ? maxRadiusRaw : undefined;
+        const data = await manpowerService.findEligibleWorkers(id, { round, maxRadiusKm });
         res.status(200).json({ success: true, data });
     },
 

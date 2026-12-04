@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import {
     User,
     Phone,
@@ -170,8 +171,8 @@ export const AdminProfilePage: React.FC = () => {
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
-                <Loader2 className="w-8 h-8 text-[#C6A56B] animate-spin" />
-                <span className="text-xs font-semibold text-[#576561] dark:text-[#B3C1BD]">
+                <Loader2 className="w-8 h-8 text-[#B69348] animate-spin" />
+                <span className="text-xs font-semibold text-[#6B675E] dark:text-[#94A3B8]">
                     Loading verified administrative credentials…
                 </span>
             </div>
@@ -181,12 +182,12 @@ export const AdminProfilePage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <AdminHeaderBanner>
                 <div>
-                    <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Admin Profile &amp; Governance
                     </h1>
-                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Manage your verified identity, administrative contact points, and operational jurisdiction
                     </p>
                 </div>
@@ -194,7 +195,7 @@ export const AdminProfilePage: React.FC = () => {
                 <button
                     onClick={handleSaveChanges}
                     disabled={isSaving}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs md:text-sm font-semibold shadow-xs transition-colors disabled:opacity-60"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs md:text-sm font-semibold shadow-2xs transition-colors disabled:opacity-60"
                 >
                     {isSaving ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -203,18 +204,18 @@ export const AdminProfilePage: React.FC = () => {
                     )}
                     <span>{isSaving ? "Saving..." : "Save Profile"}</span>
                 </button>
-            </div>
+            </AdminHeaderBanner>
 
             {/* Error or Success Banner */}
             {errorMessage && (
-                <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
+                <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-700 dark:text-red-400 flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{errorMessage}</span>
                 </div>
             )}
 
             {successMessage && (
-                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+                <div className="p-4 rounded-2xl bg-[#E6F4EC] dark:bg-[#16A34A]/20 border border-[#CBEAD7] dark:border-[#16A34A]/30 text-xs text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{successMessage}</span>
                 </div>
@@ -223,7 +224,7 @@ export const AdminProfilePage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Left Column: ID Card & Security Overview */}
                 <div className="space-y-6">
-                    <div className="p-6 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs text-center flex flex-col items-center">
+                    <div className="p-6 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs text-center flex flex-col items-center">
                         {/* Profile Picture with Upload Overlay */}
                         <div className="relative group mb-4">
                             {avatarUrl ? (
@@ -233,7 +234,7 @@ export const AdminProfilePage: React.FC = () => {
                                     className="w-24 h-24 rounded-full object-cover border-2 border-[#C6A56B] shadow-md"
                                 />
                             ) : (
-                                <div className="w-24 h-24 rounded-full bg-[#101F30] dark:bg-[#C6A56B] text-[#F8F6F1] dark:text-[#101F30] flex items-center justify-center font-headline font-bold text-2xl border-2 border-[#C6A56B] shadow-md">
+                                <div className="w-24 h-24 rounded-full bg-[#1C1B18] dark:bg-[#D4AF37] text-white dark:text-[#0B111A] flex items-center justify-center font-bold text-2xl border-2 border-[#C6A56B] shadow-md">
                                     {getInitials(profile?.fullName || "Admin")}
                                 </div>
                             )}
@@ -242,7 +243,7 @@ export const AdminProfilePage: React.FC = () => {
                                 type="button"
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={isUploadingPhoto}
-                                className="absolute bottom-0 right-0 p-2 rounded-full bg-[#C6A56B] text-[#101F30] shadow-md hover:bg-[#E0C797] transition-all cursor-pointer"
+                                className="absolute bottom-0 right-0 p-2 rounded-full bg-[#C6A56B] text-[#1C1B18] shadow-md hover:bg-[#E0C797] transition-all cursor-pointer"
                                 title="Upload new portrait photo"
                                 aria-label="Upload new portrait photo"
                             >
@@ -273,32 +274,32 @@ export const AdminProfilePage: React.FC = () => {
                             </button>
                         )}
 
-                        <h2 className="font-headline font-bold text-lg text-[#101F30] dark:text-[#F8F6F1]">
+                        <h2 className="font-bold tracking-tight text-lg text-[#1C1B18] dark:text-[#F8FAFC]">
                             {profile?.fullName || "Super Admin"}
                         </h2>
-                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                             {profile?.email}
                         </p>
 
                         <div className="flex items-center gap-2 mt-3">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#C6A56B]/15 text-[#9E7F46] dark:text-[#E0C797]">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B]">
                                 <ShieldCheck className="w-3 h-3" />
                                 <span>{profile?.role === "admin" ? "Master Admin" : profile?.role}</span>
                             </span>
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E6F4EC] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80]">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]"></span>
                                 <span className="capitalize">{profile?.status || "Active"}</span>
                             </span>
                         </div>
 
                         {/* Security Metadata Box */}
-                        <div className="w-full mt-6 pt-5 border-t border-[#E9E5DD] dark:border-[#1E344F] text-left space-y-2.5 text-xs">
-                            <div className="flex items-center justify-between text-[#576561] dark:text-[#B3C1BD]">
+                        <div className="w-full mt-6 pt-5 border-t border-[#EAE6DC] dark:border-[#1E293B] text-left space-y-2.5 text-xs">
+                            <div className="flex items-center justify-between text-[#6B675E] dark:text-[#94A3B8]">
                                 <span className="flex items-center gap-1.5">
-                                    <Clock className="w-3.5 h-3.5 text-[#83918D]" />
+                                    <Clock className="w-3.5 h-3.5 text-[#8C877E] dark:text-[#94A3B8]" />
                                     <span>Last Active</span>
                                 </span>
-                                <span className="font-mono font-medium text-[#101F30] dark:text-[#F8F6F1]">
+                                <span className="font-mono font-medium tabular-nums text-[#1C1B18] dark:text-[#F8FAFC]">
                                     {profile?.lastLoginAt
                                         ? new Date(profile.lastLoginAt).toLocaleDateString("en-IN", {
                                               day: "2-digit",
@@ -310,12 +311,12 @@ export const AdminProfilePage: React.FC = () => {
                                 </span>
                             </div>
 
-                            <div className="flex items-center justify-between text-[#576561] dark:text-[#B3C1BD]">
+                            <div className="flex items-center justify-between text-[#6B675E] dark:text-[#94A3B8]">
                                 <span className="flex items-center gap-1.5">
-                                    <Calendar className="w-3.5 h-3.5 text-[#83918D]" />
+                                    <Calendar className="w-3.5 h-3.5 text-[#8C877E] dark:text-[#94A3B8]" />
                                     <span>Member Since</span>
                                 </span>
-                                <span className="font-mono font-medium text-[#101F30] dark:text-[#F8F6F1]">
+                                <span className="font-mono font-medium tabular-nums text-[#1C1B18] dark:text-[#F8FAFC]">
                                     {profile?.createdAt
                                         ? new Date(profile.createdAt).toLocaleDateString("en-IN", {
                                               day: "2-digit",
@@ -326,12 +327,12 @@ export const AdminProfilePage: React.FC = () => {
                                 </span>
                             </div>
 
-                            <div className="flex items-center justify-between text-[#576561] dark:text-[#B3C1BD]">
+                            <div className="flex items-center justify-between text-[#6B675E] dark:text-[#94A3B8]">
                                 <span className="flex items-center gap-1.5">
-                                    <Shield className="w-3.5 h-3.5 text-[#83918D]" />
+                                    <Shield className="w-3.5 h-3.5 text-[#8C877E] dark:text-[#94A3B8]" />
                                     <span>Two-Factor Auth</span>
                                 </span>
-                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                <span className="font-semibold text-[#16A34A] dark:text-[#4ADE80]">
                                     Enforced (MFA)
                                 </span>
                             </div>
@@ -343,14 +344,14 @@ export const AdminProfilePage: React.FC = () => {
                 <div className="lg:col-span-2 space-y-6">
                     <form onSubmit={handleSaveChanges} className="space-y-6">
                         {/* Section: Personal & Contact Information */}
-                        <div className="p-6 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4">
-                            <div className="flex items-center gap-2 border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                                <User className="w-5 h-5 text-[#C6A56B]" />
+                        <div className="p-6 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-4">
+                            <div className="flex items-center gap-2 border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                                <User className="w-5 h-5 text-[#B69348]" />
                                 <div>
-                                    <h3 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                                    <h3 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC]">
                                         Administrative Credentials
                                     </h3>
-                                    <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                         Verified account identity for marketplace governance
                                     </p>
                                 </div>
@@ -358,7 +359,7 @@ export const AdminProfilePage: React.FC = () => {
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                                 <div>
-                                    <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                         Full Name
                                     </label>
                                     <div className="relative">
@@ -367,14 +368,14 @@ export const AdminProfilePage: React.FC = () => {
                                             value={fullName}
                                             onChange={(e) => setFullName(e.target.value)}
                                             placeholder="Sanjib Sen"
-                                            className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden"
+                                            className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                                             required
                                         />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                         Administrative Email
                                     </label>
                                     <div className="relative">
@@ -382,17 +383,17 @@ export const AdminProfilePage: React.FC = () => {
                                             type="email"
                                             value={profile?.email || ""}
                                             disabled
-                                            className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#F2EFE9] dark:bg-[#152335] text-[#83918D] cursor-not-allowed font-mono"
+                                            className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#F2EFE9] dark:bg-[#0B111A]/70 text-[#8C877E] dark:text-[#94A3B8] cursor-not-allowed font-mono"
                                         />
-                                        <CheckCircle2 className="w-4 h-4 text-emerald-500 absolute right-3 top-1/2 -translate-y-1/2" />
+                                        <CheckCircle2 className="w-4 h-4 text-[#16A34A] absolute right-3 top-1/2 -translate-y-1/2" />
                                     </div>
-                                    <span className="text-[11px] text-[#83918D] mt-1 block">
+                                    <span className="text-[11px] text-[#8C877E] dark:text-[#94A3B8] mt-1 block">
                                         Secured via email-dispatched MFA challenge codes
                                     </span>
                                 </div>
 
                                 <div>
-                                    <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                         Mobile Phone Number
                                     </label>
                                     <div className="relative">
@@ -401,35 +402,35 @@ export const AdminProfilePage: React.FC = () => {
                                             value={mobile}
                                             onChange={(e) => setMobile(e.target.value)}
                                             placeholder="+91 98765 43210"
-                                            className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono"
+                                            className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden font-mono tabular-nums"
                                         />
-                                        <Phone className="w-3.5 h-3.5 text-[#83918D] absolute right-3 top-1/2 -translate-y-1/2" />
+                                        <Phone className="w-3.5 h-3.5 text-[#8C877E] dark:text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2" />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                         Designated Staff Role
                                     </label>
                                     <input
                                         type="text"
                                         value="Super Administrator (Full System Scope)"
                                         disabled
-                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#F2EFE9] dark:bg-[#152335] text-[#83918D] cursor-not-allowed font-medium"
+                                        className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#F2EFE9] dark:bg-[#0B111A]/70 text-[#8C877E] dark:text-[#94A3B8] cursor-not-allowed font-medium"
                                     />
                                 </div>
                             </div>
                         </div>
 
                         {/* Section: Operational Jurisdiction & Headquarters */}
-                        <div className="p-6 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4">
-                            <div className="flex items-center gap-2 border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                                <MapPin className="w-5 h-5 text-[#C6A56B]" />
+                        <div className="p-6 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-4">
+                            <div className="flex items-center gap-2 border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                                <MapPin className="w-5 h-5 text-[#B69348]" />
                                 <div>
-                                    <h3 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                                    <h3 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC]">
                                         Operational Office &amp; Jurisdiction
                                     </h3>
-                                    <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                         Location headquarters for regional marketplace dispatches
                                     </p>
                                 </div>
@@ -437,7 +438,7 @@ export const AdminProfilePage: React.FC = () => {
 
                             <div className="space-y-4 text-xs">
                                 <div>
-                                    <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                         Office / Dispatch Address
                                     </label>
                                     <input
@@ -445,13 +446,13 @@ export const AdminProfilePage: React.FC = () => {
                                         value={address}
                                         onChange={(e) => setAddress(e.target.value)}
                                         placeholder="District Administrative Complex, Sagar Dighi Road"
-                                        className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden"
+                                        className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                                     />
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                                     <div>
-                                        <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                        <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                             City / Town
                                         </label>
                                         <input
@@ -459,12 +460,12 @@ export const AdminProfilePage: React.FC = () => {
                                             value={city}
                                             onChange={(e) => setCity(e.target.value)}
                                             placeholder="Cooch Behar"
-                                            className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden"
+                                            className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                        <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                             District
                                         </label>
                                         <input
@@ -472,12 +473,12 @@ export const AdminProfilePage: React.FC = () => {
                                             value={district}
                                             onChange={(e) => setDistrict(e.target.value)}
                                             placeholder="Cooch Behar"
-                                            className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden"
+                                            className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                        <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                             State
                                         </label>
                                         <input
@@ -485,12 +486,12 @@ export const AdminProfilePage: React.FC = () => {
                                             value={stateVal}
                                             onChange={(e) => setStateVal(e.target.value)}
                                             placeholder="West Bengal"
-                                            className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden"
+                                            className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                        <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                             PIN Code
                                         </label>
                                         <input
@@ -498,7 +499,7 @@ export const AdminProfilePage: React.FC = () => {
                                             value={pinCode}
                                             onChange={(e) => setPinCode(e.target.value)}
                                             placeholder="736101"
-                                            className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono"
+                                            className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden font-mono tabular-nums"
                                         />
                                     </div>
                                 </div>
@@ -510,7 +511,7 @@ export const AdminProfilePage: React.FC = () => {
                             <button
                                 type="submit"
                                 disabled={isSaving}
-                                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs md:text-sm font-semibold shadow-sm transition-colors disabled:opacity-60"
+                                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs md:text-sm font-semibold shadow-2xs transition-colors disabled:opacity-60"
                             >
                                 {isSaving ? (
                                     <Loader2 className="w-4 h-4 animate-spin" />

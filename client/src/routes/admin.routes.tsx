@@ -28,6 +28,8 @@ import { AdminProfilePage } from "../pages/admin/AdminProfilePage";
 import { PlatformPreferencesPage } from "../pages/admin/PlatformPreferencesPage";
 import { LegalPoliciesPage } from "../pages/admin/LegalPoliciesPage";
 import { HelpManualPage } from "../pages/admin/HelpManualPage";
+import { OngoingEnquiriesPage } from "../pages/admin/OngoingEnquiriesPage";
+import { OngoingEngagementsPage } from "../pages/admin/OngoingEngagementsPage";
 
 // Lazy-loaded Admin Login Page
 const AdminLoginPage = lazy(() =>
@@ -69,6 +71,8 @@ export const adminRoutes = (
                 element={<SettlementsPage />}
             />
             <Route path="reviews" element={<ReviewsPage />} />
+            <Route path="ongoing-enquiries" element={<OngoingEnquiriesPage />} />
+            <Route path="ongoing-engagements" element={<OngoingEngagementsPage />} />
             <Route path="complaints" element={<ComplaintsPage />} />
             <Route path="proof" element={<ProofPage />} />
             <Route

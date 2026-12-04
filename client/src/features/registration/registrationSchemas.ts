@@ -139,14 +139,16 @@ export const providerPersonalSchema = z.object({
 });
 
 export const providerProfessionalSchema = z.object({
-    mainCategory: z.enum(serviceCategoryValues, {
-        error: "Select your main service category",
-    }),
-    additionalCategories: z.array(z.enum(serviceCategoryValues)).max(6),
+    mainCategory: z
+        .string({ error: "Select your main service category" })
+        .trim()
+        .min(2, "Select your main service category")
+        .max(80),
+    additionalCategories: z.array(z.string().trim().min(2).max(80)).max(12),
     skills: z
-        .array(z.string().trim().min(2).max(40))
+        .array(z.string().trim().min(2).max(80))
         .min(1, "Add at least one professional skill")
-        .max(12, "You can add up to 12 skills"),
+        .max(20, "You can add up to 20 skills"),
     yearsExperience: z
         .number({ error: "Enter your years of experience" })
         .int("Use a whole number")

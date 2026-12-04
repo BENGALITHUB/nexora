@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { StatCard } from "../../components/admin/StatCard";
+import AdminMatchingMap from "../../components/admin/AdminMatchingMap";
 import {
     Radar,
     Radio,
@@ -29,6 +31,7 @@ import {
     type DispatchFeedItem,
     type ProximityScanPreview,
     type EligibleProviderCandidate,
+    type RoundCounts,
 } from "../../features/admin/matchingApi";
 
 const DEFAULT_SETTINGS: MatchingSettings = {
@@ -70,11 +73,44 @@ export const MatchingPage: React.FC = () => {
     const [nowMs, setNowMs] = useState(Date.now());
     const [busyOfferId, setBusyOfferId] = useState<string | null>(null);
 
+    // Interactive Matching Map state
+    const [mapOfferId, setMapOfferId] = useState<string>("");
+    const [mapCandidates, setMapCandidates] = useState<EligibleProviderCandidate[]>([]);
+    const [mapRoundCounts, setMapRoundCounts] = useState<RoundCounts | null>(null);
+    const [mapMissingCoords, setMapMissingCoords] = useState(false);
+    const [loadingMapCandidates, setLoadingMapCandidates] = useState(false);
+
     // Manual intervention / inspection modal
     const [selectedFeed, setSelectedFeed] = useState<DispatchFeedItem | null>(null);
     const [providerSearch, setProviderSearch] = useState("");
+    const [selectedRoundFilter, setSelectedRoundFilter] = useState<1 | 2 | 3 | undefined>(undefined);
+    const [candidateRoundCounts, setCandidateRoundCounts] = useState<RoundCounts | null>(null);
+    const [candidatesMissingCoords, setCandidatesMissingCoords] = useState(false);
     const [eligibleCandidates, setEligibleCandidates] = useState<EligibleProviderCandidate[]>([]);
     const [loadingCandidates, setLoadingCandidates] = useState(false);
+
+    const loadMapCandidates = useCallback(async (offerId: string, silent = false) => {
+        if (!offerId) {
+            setMapCandidates([]);
+            setMapRoundCounts(null);
+            setMapMissingCoords(false);
+            return;
+        }
+        if (!silent) setLoadingMapCandidates(true);
+        try {
+            const res = await searchEligibleProviders(offerId, "", false);
+            setMapCandidates(res.candidates);
+            setMapRoundCounts(res.roundCounts || null);
+            setMapMissingCoords(Boolean(res.missingCoordinates));
+        } catch {
+            if (!silent) {
+                setMapCandidates([]);
+                setMapRoundCounts(null);
+            }
+        } finally {
+            if (!silent) setLoadingMapCandidates(false);
+        }
+    }, []);
 
     const loadOverview = useCallback(async (silent = false) => {
         if (!silent) setLoading(true);
@@ -83,6 +119,10 @@ export const MatchingPage: React.FC = () => {
             setSettings(data.settings);
             setEngineHealth(data.engineHealth);
             setFeeds(data.feeds);
+            setMapOfferId((prev) => {
+                if (prev && data.feeds.some((f) => f.offerId === prev)) return prev;
+                return data.feeds[0]?.offerId || "";
+            });
             setLoadError(null);
         } catch (err: any) {
             if (!silent) {
@@ -94,20 +134,34 @@ export const MatchingPage: React.FC = () => {
     }, []);
 
     useEffect(() => {
+        if (mapOfferId) {
+            void loadMapCandidates(mapOfferId);
+        }
+    }, [mapOfferId, loadMapCandidates]);
+
+    useEffect(() => {
         loadOverview();
-        const pollId = setInterval(() => loadOverview(true), 5000);
+        const pollId = setInterval(() => {
+            void loadOverview(true);
+            if (mapOfferId) {
+                void loadMapCandidates(mapOfferId, true);
+            }
+        }, 5000);
         const tickId = setInterval(() => setNowMs(Date.now()), 1000);
         return () => {
             clearInterval(pollId);
             clearInterval(tickId);
         };
-    }, [loadOverview]);
+    }, [loadOverview, loadMapCandidates, mapOfferId]);
 
     const handleScanProximity = async () => {
         setIsScanning(true);
         try {
             const preview = await scanProximity();
             setScanResult(preview);
+            if (mapOfferId) {
+                await loadMapCandidates(mapOfferId);
+            }
             showToast(
                 `Proximity scan complete: ${preview.matchableCount} matchable request(s) evaluated.`,
                 "success"
@@ -220,23 +274,36 @@ export const MatchingPage: React.FC = () => {
     const openInterventionModal = async (feed: DispatchFeedItem) => {
         setSelectedFeed(feed);
         setProviderSearch("");
+        setSelectedRoundFilter(undefined);
         setLoadingCandidates(true);
         try {
             const res = await searchEligibleProviders(feed.offerId, "", true);
             setEligibleCandidates(res.candidates);
+            setCandidateRoundCounts(res.roundCounts || null);
+            setCandidatesMissingCoords(Boolean(res.missingCoordinates));
         } catch {
             setEligibleCandidates([]);
+            setCandidateRoundCounts(null);
+            setCandidatesMissingCoords(false);
         } finally {
             setLoadingCandidates(false);
         }
     };
 
-    const handleSearchCandidates = async () => {
+    const handleSearchCandidates = async (roundOverride?: 1 | 2 | 3 | undefined) => {
         if (!selectedFeed) return;
+        const activeRound = roundOverride !== undefined ? roundOverride : selectedRoundFilter;
         setLoadingCandidates(true);
         try {
-            const res = await searchEligibleProviders(selectedFeed.offerId, providerSearch, false);
+            const res = await searchEligibleProviders(
+                selectedFeed.offerId,
+                providerSearch,
+                false,
+                activeRound
+            );
             setEligibleCandidates(res.candidates);
+            if (res.roundCounts) setCandidateRoundCounts(res.roundCounts);
+            setCandidatesMissingCoords(Boolean(res.missingCoordinates));
         } catch {
             setEligibleCandidates([]);
         } finally {
@@ -244,19 +311,25 @@ export const MatchingPage: React.FC = () => {
         }
     };
 
-    const handleManualAction = async (providerId: string, mode: "OFFER" | "ASSIGN") => {
-        if (!selectedFeed) return;
-        setBusyOfferId(selectedFeed.offerId);
+    const handleManualActionForOffer = async (
+        offerId: string,
+        providerId: string,
+        mode: "OFFER" | "ASSIGN"
+    ) => {
+        setBusyOfferId(offerId);
         try {
-            await manualOfferOrAssign(selectedFeed.offerId, providerId, mode);
+            await manualOfferOrAssign(offerId, providerId, mode);
             showToast(
                 mode === "OFFER"
                     ? "Manual offer sent to selected provider."
                     : "Provider manually assigned.",
                 "success"
             );
-            setSelectedFeed(null);
+            if (selectedFeed?.offerId === offerId) setSelectedFeed(null);
             await loadOverview(true);
+            if (mapOfferId === offerId) {
+                await loadMapCandidates(offerId, true);
+            }
         } catch (err: any) {
             showToast(err?.message || "Manual intervention failed.", "error");
         } finally {
@@ -264,17 +337,22 @@ export const MatchingPage: React.FC = () => {
         }
     };
 
+    const handleManualAction = async (providerId: string, mode: "OFFER" | "ASSIGN") => {
+        if (!selectedFeed) return;
+        await handleManualActionForOffer(selectedFeed.offerId, providerId, mode);
+    };
+
     const timeoutMinutes = Math.round((settings.responseTimeoutSeconds / 60) * 10) / 10;
 
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <AdminHeaderBanner>
                 <div>
-                    <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Provider Matching Engine
                     </h1>
-                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Algorithmic radius broadcasting, SLA response timers, and auto-dispatch rules
                     </p>
                 </div>
@@ -282,12 +360,12 @@ export const MatchingPage: React.FC = () => {
                 <button
                     onClick={handleScanProximity}
                     disabled={isScanning}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs md:text-sm font-semibold shadow-xs transition-colors disabled:opacity-60"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs md:text-sm font-semibold shadow-2xs transition-colors disabled:opacity-60"
                 >
                     <RefreshCw className={`w-4 h-4 ${isScanning ? "animate-spin" : ""}`} />
                     <span>{isScanning ? "Scanning Nodes..." : "Scan Proximity"}</span>
                 </button>
-            </div>
+            </AdminHeaderBanner>
 
             {loadError && (
                 <div className="p-4 rounded-xl border border-[#DC2626]/30 bg-[#FEE2E2]/60 dark:bg-[#DC2626]/10 text-xs text-[#DC2626] dark:text-[#F87171] flex items-center justify-between">
@@ -343,26 +421,26 @@ export const MatchingPage: React.FC = () => {
 
             {/* Proximity Scan Preview Panel */}
             {scanResult && (
-                <div className="p-5 rounded-xl border border-[#C6A56B]/40 bg-[#FAF8F5] dark:bg-[#101F30] shadow-xs space-y-4">
-                    <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
+                <div className="p-5 rounded-xl border border-[#C6A56B]/40 bg-[#FAF8F4] dark:bg-[#131B29] shadow-xs space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
                         <div>
-                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                            <h2 className="tracking-tight font-bold text-base text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Proximity Scan Preview ({scanResult.matchableCount} Matchable Requests)
                             </h2>
-                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                 Read-only geospatial evaluation. Click Start Dispatch to send offers.
                             </p>
                         </div>
                         <button
                             onClick={() => setScanResult(null)}
-                            className="p-1.5 rounded-lg text-[#576561] hover:text-[#101F30] dark:hover:text-white"
+                            className="p-1.5 rounded-lg text-[#6B675E] hover:text-[#1C1B18] dark:hover:text-white"
                         >
                             <X className="w-4 h-4" />
                         </button>
                     </div>
 
                     {scanResult.requests.length === 0 ? (
-                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] py-2">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] py-2">
                             No approved, unassigned service requests waiting for dispatch.
                         </p>
                     ) : (
@@ -370,21 +448,21 @@ export const MatchingPage: React.FC = () => {
                             {scanResult.requests.map((req) => (
                                 <div
                                     key={req.offerId}
-                                    className="p-4 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#0A1420] space-y-2.5"
+                                    className="p-4 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] space-y-2.5"
                                 >
                                     <div className="flex items-center justify-between text-xs">
-                                        <span className="font-mono font-bold text-[#9E7F46] dark:text-[#E0C797]">
+                                        <span className="font-mono font-bold text-[#9E7F46] dark:text-[#E2B94B]">
                                             {req.offerId}
                                         </span>
-                                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#101F30]/10 dark:bg-[#C6A56B]/20 text-[#101F30] dark:text-[#E0C797]">
+                                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1C1B18]/10 dark:bg-[#D4AF37]/20 text-[#1C1B18] dark:text-[#E2B94B]">
                                             {req.dispatchStatus}
                                         </span>
                                     </div>
                                     <div>
-                                        <h4 className="font-bold text-xs text-[#101F30] dark:text-[#F8F6F1]">
+                                        <h4 className="font-bold text-xs text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {req.serviceName} ({req.category})
                                         </h4>
-                                        <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                                        <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                                             {req.customerName} · {req.address} · {req.requestedDate} {req.preferredTime}
                                         </p>
                                     </div>
@@ -400,18 +478,25 @@ export const MatchingPage: React.FC = () => {
                                         </p>
                                     ) : (
                                         <div className="space-y-1">
-                                            <span className="text-[10px] uppercase font-bold text-[#83918D]">
-                                                {req.eligibleCount} Eligible Nearby Provider(s):
-                                            </span>
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[10px] uppercase font-bold text-[#83918D]">
+                                                    {req.eligibleCount} Eligible Nearby Provider(s):
+                                                </span>
+                                                {req.roundCounts && (
+                                                    <span className="text-[10px] font-mono text-[#576561] dark:text-[#B3C1BD]">
+                                                        R1:{req.roundCounts.round1} · R2:{req.roundCounts.round2} · R3:{req.roundCounts.round3}
+                                                    </span>
+                                                )}
+                                            </div>
                                             {req.topCandidates.map((cand) => (
                                                 <div
                                                     key={cand.id}
-                                                    className="flex items-center justify-between text-[11px] px-2 py-1 rounded bg-[#FAF8F5] dark:bg-[#101F30]"
+                                                    className="flex items-center justify-between text-[11px] px-2 py-1 rounded bg-[#FAF8F4] dark:bg-[#131B29]"
                                                 >
-                                                    <span className="font-medium text-[#101F30] dark:text-[#F8F6F1] truncate">
+                                                    <span className="font-medium text-[#1C1B18] dark:text-[#F8FAFC] truncate">
                                                         {cand.name} ({cand.skills.slice(0, 2).join(", ") || cand.category})
                                                     </span>
-                                                    <span className="font-mono text-[#9E7F46] dark:text-[#E0C797] shrink-0 ml-2">
+                                                    <span className="font-mono text-[#9E7F46] dark:text-[#E2B94B] shrink-0 ml-2">
                                                         {cand.distanceKm !== null ? `${cand.distanceKm} km` : "N/A"} · ★{cand.averageRating}
                                                     </span>
                                                 </div>
@@ -423,7 +508,7 @@ export const MatchingPage: React.FC = () => {
                                         <button
                                             onClick={() => handleStartOrRetry(req.offerId, true)}
                                             disabled={busyOfferId === req.offerId || req.missingCoordinates}
-                                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#101F30] hover:bg-[#182C43] dark:bg-[#C6A56B] dark:text-[#101F30] text-white text-xs font-semibold disabled:opacity-50"
+                                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:text-[#0B111A] text-white text-xs font-semibold disabled:opacity-50"
                                         >
                                             <Play className="w-3.5 h-3.5" />
                                             <span>Start Dispatch</span>
@@ -439,79 +524,79 @@ export const MatchingPage: React.FC = () => {
             {/* Radius Architecture & Engine Config */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Radius Circles Card */}
-                <div className="lg:col-span-2 p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4 transition-colors">
-                    <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
+                <div className="lg:col-span-2 p-5 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-xs space-y-4 transition-colors">
+                    <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
                         <div>
-                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
+                            <h2 className="tracking-tight font-bold text-base text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
                                 <Radar className="w-5 h-5 text-[#C6A56B]" />
                                 Geographic Dispatch Radii (Step Escalation)
                             </h2>
-                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                                 NEXORA progressively widens dispatch concentric circles if first responders are busy
                             </p>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#C6A56B]/15 text-[#9E7F46] dark:text-[#E0C797] border border-[#C6A56B]/30">
+                        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#C6A56B]/15 text-[#9E7F46] dark:text-[#E2B94B] border border-[#C6A56B]/30">
                             {settings.autoReassign ? "Active Escalation" : "Manual Escalation"}
                         </span>
                     </div>
 
                     <div className="space-y-3">
                         {/* Step 1 */}
-                        <div className="p-4 rounded-xl border border-[#C6A56B]/30 bg-[#FAF8F5] dark:bg-[#182C43] flex items-center justify-between">
+                        <div className="p-4 rounded-xl border border-[#C6A56B]/30 bg-[#FAF8F4] dark:bg-[#1C273A] flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-full bg-[#101F30] dark:bg-[#C6A56B] text-white dark:text-[#101F30] flex items-center justify-center font-bold text-sm">
+                                <div className="w-9 h-9 rounded-full bg-[#1C1B18] dark:bg-[#D4AF37] text-white dark:text-[#0B111A] flex items-center justify-center font-bold text-sm">
                                     1
                                 </div>
                                 <div>
-                                    <h4 className="font-headline font-bold text-xs md:text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                                    <h4 className="tracking-tight font-bold text-xs md:text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                         Round 1: 0–{settings.round1Km} km
                                     </h4>
-                                    <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                         Immediate township circle (nearest verified providers)
                                     </p>
                                 </div>
                             </div>
-                            <span className="text-xs font-bold text-[#9E7F46] dark:text-[#E0C797] bg-white dark:bg-[#101F30] px-2.5 py-1 rounded-md border border-[#C6A56B]/30">
+                            <span className="text-xs font-bold text-[#9E7F46] dark:text-[#E2B94B] bg-white dark:bg-[#131B29] px-2.5 py-1 rounded-md border border-[#C6A56B]/30">
                                 Window: 0 - {timeoutMinutes} min
                             </span>
                         </div>
 
                         {/* Step 2 */}
-                        <div className="p-4 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] flex items-center justify-between">
+                        <div className="p-4 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-full bg-[#182C43] dark:bg-[#E0C797] text-white dark:text-[#101F30] flex items-center justify-center font-bold text-sm">
+                                <div className="w-9 h-9 rounded-full bg-[#2E2C27] dark:bg-[#E0C797] text-white dark:text-[#0B111A] flex items-center justify-center font-bold text-sm">
                                     2
                                 </div>
                                 <div>
-                                    <h4 className="font-headline font-bold text-xs md:text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                                    <h4 className="tracking-tight font-bold text-xs md:text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                         Round 2: {settings.round1Km}–{settings.round2Km} km
                                     </h4>
-                                    <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                         Suburban &amp; adjacent bypass areas
                                     </p>
                                 </div>
                             </div>
-                            <span className="text-xs font-semibold text-[#576561] dark:text-[#B3C1BD] bg-[#FAF8F5] dark:bg-[#0A1420] px-2.5 py-1 rounded-md border border-[#E9E5DD] dark:border-[#1E344F]">
+                            <span className="text-xs font-semibold text-[#6B675E] dark:text-[#94A3B8] bg-[#FAF8F4] dark:bg-[#0B111A] px-2.5 py-1 rounded-md border border-[#EAE6DC] dark:border-[#1E293B]">
                                 Window: {timeoutMinutes} - {timeoutMinutes * 2} min
                             </span>
                         </div>
 
                         {/* Step 3 */}
-                        <div className="p-4 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] flex items-center justify-between">
+                        <div className="p-4 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-full bg-[#C6A56B] text-[#101F30] flex items-center justify-center font-bold text-sm">
+                                <div className="w-9 h-9 rounded-full bg-[#C6A56B] text-[#1C1B18] flex items-center justify-center font-bold text-sm">
                                     3
                                 </div>
                                 <div>
-                                    <h4 className="font-headline font-bold text-xs md:text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                                    <h4 className="tracking-tight font-bold text-xs md:text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                         Round 3: {settings.round2Km}–{settings.round3Km} km
                                     </h4>
-                                    <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                         Subdivision boundary corridor before NO_MATCH escalation
                                     </p>
                                 </div>
                             </div>
-                            <span className="text-xs font-semibold text-[#576561] dark:text-[#B3C1BD] bg-[#FAF8F5] dark:bg-[#0A1420] px-2.5 py-1 rounded-md border border-[#E9E5DD] dark:border-[#1E344F]">
+                            <span className="text-xs font-semibold text-[#6B675E] dark:text-[#94A3B8] bg-[#FAF8F4] dark:bg-[#0B111A] px-2.5 py-1 rounded-md border border-[#EAE6DC] dark:border-[#1E293B]">
                                 Window: {timeoutMinutes * 2} - {timeoutMinutes * 3} min
                             </span>
                         </div>
@@ -519,22 +604,22 @@ export const MatchingPage: React.FC = () => {
                 </div>
 
                 {/* Engine Controls Card */}
-                <div className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4 transition-colors">
-                    <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                        <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
+                <div className="p-5 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-xs space-y-4 transition-colors">
+                    <div className="border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                        <h2 className="tracking-tight font-bold text-base text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
                             <Sliders className="w-5 h-5 text-[#C6A56B]" />
                             Broadcast Controls
                         </h2>
-                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                             Live tuning parameters (saved to MongoDB)
                         </p>
                     </div>
 
                     <div className="space-y-4 text-xs">
                         <div>
-                            <div className="flex justify-between items-center mb-1.5 font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                            <div className="flex justify-between items-center mb-1.5 font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 <span>Simultaneous Batch Size</span>
-                                <span className="font-mono text-[#9E7F46] dark:text-[#E0C797] text-sm">
+                                <span className="font-mono text-[#9E7F46] dark:text-[#E2B94B] text-sm">
                                     {settings.batchSize} Providers
                                 </span>
                             </div>
@@ -542,13 +627,13 @@ export const MatchingPage: React.FC = () => {
                                 <button
                                     disabled={savingSetting || settings.batchSize <= 1}
                                     onClick={() => handleUpdateBatchSize(-1)}
-                                    className="px-3 py-1.5 rounded bg-[#FAF8F5] dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#1E344F] hover:bg-[#E9E5DD] text-[#101F30] dark:text-[#F8F6F1] font-bold transition-colors disabled:opacity-50"
+                                    className="px-3 py-1.5 rounded bg-[#FAF8F4] dark:bg-[#1C273A] border border-[#EAE6DC] dark:border-[#1E293B] hover:bg-[#E9E5DD] text-[#1C1B18] dark:text-[#F8FAFC] font-bold transition-colors disabled:opacity-50"
                                 >
                                     -
                                 </button>
-                                <div className="flex-1 bg-[#F2EFE9] dark:bg-[#0A1420] h-2 rounded-full overflow-hidden">
+                                <div className="flex-1 bg-[#F2EFE9] dark:bg-[#0B111A] h-2 rounded-full overflow-hidden">
                                     <div
-                                        className="bg-[#101F30] dark:bg-[#C6A56B] h-full transition-all"
+                                        className="bg-[#1C1B18] dark:bg-[#D4AF37] h-full transition-all"
                                         style={{
                                             width: `${(settings.batchSize / 10) * 100}%`,
                                         }}
@@ -557,17 +642,17 @@ export const MatchingPage: React.FC = () => {
                                 <button
                                     disabled={savingSetting || settings.batchSize >= 10}
                                     onClick={() => handleUpdateBatchSize(1)}
-                                    className="px-3 py-1.5 rounded bg-[#FAF8F5] dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#1E344F] hover:bg-[#E9E5DD] text-[#101F30] dark:text-[#F8F6F1] font-bold transition-colors disabled:opacity-50"
+                                    className="px-3 py-1.5 rounded bg-[#FAF8F4] dark:bg-[#1C273A] border border-[#EAE6DC] dark:border-[#1E293B] hover:bg-[#E9E5DD] text-[#1C1B18] dark:text-[#F8FAFC] font-bold transition-colors disabled:opacity-50"
                                 >
                                     +
                                 </button>
                             </div>
                         </div>
 
-                        <div className="pt-2 border-t border-[#E9E5DD] dark:border-[#1E344F]">
-                            <div className="flex justify-between items-center mb-1.5 font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                        <div className="pt-2 border-t border-[#EAE6DC] dark:border-[#1E293B]">
+                            <div className="flex justify-between items-center mb-1.5 font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 <span>Acceptance Timeout</span>
-                                <span className="font-mono text-[#9E7F46] dark:text-[#E0C797] text-sm">
+                                <span className="font-mono text-[#9E7F46] dark:text-[#E2B94B] text-sm">
                                     {timeoutMinutes} Min ({settings.responseTimeoutSeconds}s)
                                 </span>
                             </div>
@@ -575,32 +660,32 @@ export const MatchingPage: React.FC = () => {
                                 <button
                                     disabled={savingSetting || settings.responseTimeoutSeconds <= 30}
                                     onClick={() => handleUpdateTimeout(-30)}
-                                    className="px-2.5 py-1 rounded bg-[#FAF8F5] dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#1E344F] hover:bg-[#E9E5DD] text-[#101F30] dark:text-[#F8F6F1] font-bold disabled:opacity-50"
+                                    className="px-2.5 py-1 rounded bg-[#FAF8F4] dark:bg-[#1C273A] border border-[#EAE6DC] dark:border-[#1E293B] hover:bg-[#E9E5DD] text-[#1C1B18] dark:text-[#F8FAFC] font-bold disabled:opacity-50"
                                 >
                                     -30s
                                 </button>
-                                <div className="flex-1 text-center text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                                <div className="flex-1 text-center text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                                     30s – 1800s
                                 </div>
                                 <button
                                     disabled={savingSetting || settings.responseTimeoutSeconds >= 1800}
                                     onClick={() => handleUpdateTimeout(30)}
-                                    className="px-2.5 py-1 rounded bg-[#FAF8F5] dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#1E344F] hover:bg-[#E9E5DD] text-[#101F30] dark:text-[#F8F6F1] font-bold disabled:opacity-50"
+                                    className="px-2.5 py-1 rounded bg-[#FAF8F4] dark:bg-[#1C273A] border border-[#EAE6DC] dark:border-[#1E293B] hover:bg-[#E9E5DD] text-[#1C1B18] dark:text-[#F8FAFC] font-bold disabled:opacity-50"
                                 >
                                     +30s
                                 </button>
                             </div>
-                            <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                            <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                                 Providers have {settings.responseTimeoutSeconds} seconds to accept before escalation.
                             </p>
                         </div>
 
-                        <div className="pt-2 border-t border-[#E9E5DD] dark:border-[#1E344F] flex items-center justify-between">
+                        <div className="pt-2 border-t border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between">
                             <div>
-                                <span className="font-semibold text-[#101F30] dark:text-[#F8F6F1] block">
+                                <span className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC] block">
                                     Auto-Reassign on Timeout
                                 </span>
-                                <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                                <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                                     Automatic fallback without manual admin action
                                 </span>
                             </div>
@@ -620,15 +705,37 @@ export const MatchingPage: React.FC = () => {
                 </div>
             </div>
 
+            {/* Interactive Geospatial Provider Matching Map */}
+            <AdminMatchingMap
+                requests={feeds}
+                selectedOfferId={mapOfferId}
+                onSelectOfferId={setMapOfferId}
+                candidates={mapCandidates}
+                roundCounts={mapRoundCounts}
+                missingCoordinates={mapMissingCoords}
+                loadingCandidates={loadingMapCandidates}
+                settings={settings}
+                onScanSelected={() => {
+                    if (mapOfferId) {
+                        void loadMapCandidates(mapOfferId);
+                    }
+                }}
+                scanning={isScanning}
+                onManualAction={(offerId, providerId, mode) =>
+                    void handleManualActionForOffer(offerId, providerId, mode)
+                }
+                busyOfferId={busyOfferId}
+            />
+
             {/* Live Matching Feed Stream */}
-            <div className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4 transition-colors">
-                <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
+            <div className="p-5 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-xs space-y-4 transition-colors">
+                <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
                     <div>
-                        <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
+                        <h2 className="tracking-tight font-bold text-base text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
                             <Radio className="w-5 h-5 text-[#C6A56B]" />
                             Active Dispatch Radar Stream
                         </h2>
-                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                             Live algorithmic dispatch tickets currently pinging field technicians
                         </p>
                     </div>
@@ -642,11 +749,11 @@ export const MatchingPage: React.FC = () => {
                 </div>
 
                 {loading ? (
-                    <div className="py-10 text-center text-xs text-[#576561] dark:text-[#B3C1BD]">
+                    <div className="py-10 text-center text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Loading live dispatch radar from MongoDB...
                     </div>
                 ) : feeds.length === 0 ? (
-                    <div className="py-10 text-center text-xs text-[#576561] dark:text-[#B3C1BD]">
+                    <div className="py-10 text-center text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         No active or recent dispatches yet. Approve a service request or run Scan Proximity.
                     </div>
                 ) : (
@@ -668,7 +775,7 @@ export const MatchingPage: React.FC = () => {
                             return (
                                 <div
                                     key={feed.offerId}
-                                    className="p-4 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] space-y-3 flex flex-col justify-between"
+                                    className="p-4 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] space-y-3 flex flex-col justify-between"
                                 >
                                     <div className="space-y-2.5">
                                         <div className="flex items-center justify-between text-xs">
@@ -676,7 +783,7 @@ export const MatchingPage: React.FC = () => {
                                                 <span className="font-mono text-[11px] text-[#83918D] font-semibold block">
                                                     {feed.dispatchId} · {feed.offerId}
                                                 </span>
-                                                <span className="text-[10px] text-[#9E7F46] dark:text-[#E0C797] font-semibold">
+                                                <span className="text-[10px] text-[#9E7F46] dark:text-[#E2B94B] font-semibold">
                                                     R{feed.currentRound} ({feed.radiusTierKm} km) · Batch #{feed.batchNumber}
                                                 </span>
                                             </div>
@@ -694,10 +801,10 @@ export const MatchingPage: React.FC = () => {
                                         </div>
 
                                         <div>
-                                            <h4 className="font-headline font-bold text-xs md:text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                                            <h4 className="tracking-tight font-bold text-xs md:text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                                 {feed.serviceName} ({feed.category})
                                             </h4>
-                                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5 truncate">
+                                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5 truncate">
                                                 {feed.customerName} · {feed.address}
                                             </p>
                                         </div>
@@ -710,14 +817,14 @@ export const MatchingPage: React.FC = () => {
                                     </div>
 
                                     <div className="space-y-2.5">
-                                        <div className="pt-2 border-t border-[#E9E5DD] dark:border-[#1E344F] flex items-center justify-between text-xs">
+                                        <div className="pt-2 border-t border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between text-xs">
                                             <div>
                                                 <span className="text-[10px] text-[#83918D] uppercase block">
                                                     {feed.acceptedProvider
                                                         ? "Assigned Provider"
                                                         : `Notified (${feed.providersNotified.length})`}
                                                 </span>
-                                                <span className="font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                                                <span className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                     {feed.acceptedProvider ||
                                                         (feed.providersNotified
                                                             .filter((p) => p.status === "PENDING")
@@ -742,7 +849,7 @@ export const MatchingPage: React.FC = () => {
                                                 <button
                                                     disabled={busyOfferId === feed.offerId}
                                                     onClick={() => handleStartOrRetry(feed.offerId, true)}
-                                                    className="px-2.5 py-1 rounded text-[11px] font-semibold bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] inline-flex items-center gap-1 disabled:opacity-50"
+                                                    className="px-2.5 py-1 rounded text-[11px] font-semibold bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] inline-flex items-center gap-1 disabled:opacity-50"
                                                 >
                                                     <Play className="w-3 h-3" />
                                                     <span>{feed.isPaused ? "Resume" : "Retry"}</span>
@@ -752,7 +859,7 @@ export const MatchingPage: React.FC = () => {
                                                 <button
                                                     disabled={busyOfferId === feed.offerId}
                                                     onClick={() => handlePauseDispatch(feed.offerId)}
-                                                    className="px-2.5 py-1 rounded text-[11px] font-semibold border border-[#E9E5DD] dark:border-[#1E344F] text-[#576561] dark:text-[#B3C1BD] inline-flex items-center gap-1"
+                                                    className="px-2.5 py-1 rounded text-[11px] font-semibold border border-[#EAE6DC] dark:border-[#1E293B] text-[#6B675E] dark:text-[#94A3B8] inline-flex items-center gap-1"
                                                 >
                                                     <Pause className="w-3 h-3" />
                                                     <span>Pause</span>
@@ -760,7 +867,7 @@ export const MatchingPage: React.FC = () => {
                                             )}
                                             <button
                                                 onClick={() => openInterventionModal(feed)}
-                                                className="px-2.5 py-1 rounded text-[11px] font-semibold border border-[#C6A56B]/40 text-[#9E7F46] dark:text-[#E0C797] inline-flex items-center gap-1"
+                                                className="px-2.5 py-1 rounded text-[11px] font-semibold border border-[#C6A56B]/40 text-[#9E7F46] dark:text-[#E2B94B] inline-flex items-center gap-1"
                                             >
                                                 <UserPlus className="w-3 h-3" />
                                                 <span>Inspect / Manual</span>
@@ -777,22 +884,22 @@ export const MatchingPage: React.FC = () => {
             {/* Manual Intervention & Dispatch History Modal */}
             {selectedFeed && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-sm">
-                    <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-6 space-y-5">
-                        <div className="flex items-start justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
+                    <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-6 space-y-5">
+                        <div className="flex items-start justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
                             <div>
                                 <span className="font-mono text-xs text-[#C6A56B] font-bold">
                                     {selectedFeed.dispatchId} · {selectedFeed.offerId}
                                 </span>
-                                <h3 className="text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     {selectedFeed.serviceName} — {selectedFeed.customerName}
                                 </h3>
-                                <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                     {selectedFeed.address} · {selectedFeed.requestedDate} ({selectedFeed.preferredTime})
                                 </p>
                             </div>
                             <button
                                 onClick={() => setSelectedFeed(null)}
-                                className="p-1.5 rounded-lg text-[#83918D] hover:text-[#101F30] dark:hover:text-white"
+                                className="p-1.5 rounded-lg text-[#83918D] hover:text-[#1C1B18] dark:hover:text-white"
                             >
                                 <X className="w-5 h-5" />
                             </button>
@@ -804,7 +911,7 @@ export const MatchingPage: React.FC = () => {
                                 Notified Providers ({selectedFeed.providersNotified.length})
                             </h4>
                             {selectedFeed.providersNotified.length === 0 ? (
-                                <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                     No providers have been notified yet.
                                 </p>
                             ) : (
@@ -812,10 +919,10 @@ export const MatchingPage: React.FC = () => {
                                     {selectedFeed.providersNotified.map((p, idx) => (
                                         <div
                                             key={`${p.providerId}-${idx}`}
-                                            className="flex items-center justify-between text-xs p-2.5 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F]"
+                                            className="flex items-center justify-between text-xs p-2.5 rounded-lg bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B]"
                                         >
                                             <div>
-                                                <span className="font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                                                <span className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                     {p.providerName}
                                                 </span>
                                                 <span className="text-[11px] text-[#83918D] ml-2">
@@ -828,7 +935,7 @@ export const MatchingPage: React.FC = () => {
                                                     </span>
                                                 )}
                                             </div>
-                                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#101F30]/10 dark:bg-[#C6A56B]/20 text-[#101F30] dark:text-[#E0C797]">
+                                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#1C1B18]/10 dark:bg-[#D4AF37]/20 text-[#1C1B18] dark:text-[#E2B94B]">
                                                 {p.status}
                                             </span>
                                         </div>
@@ -840,21 +947,62 @@ export const MatchingPage: React.FC = () => {
                         {/* Search Eligible Providers for Manual Intervention */}
                         {selectedFeed.dispatchStatus !== "PROVIDER_ACCEPTED" &&
                             selectedFeed.dispatchStatus !== "ASSIGNED" && (
-                                <div className="space-y-2.5 pt-2 border-t border-[#E9E5DD] dark:border-[#1E344F]">
-                                    <h4 className="text-xs font-bold uppercase text-[#83918D]">
-                                        Search Eligible Providers (Manual Offer / Assign)
-                                    </h4>
+                                <div className="space-y-2.5 pt-2 border-t border-[#EAE6DC] dark:border-[#1E293B]">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <h4 className="text-xs font-bold uppercase text-[#83918D]">
+                                            Search Eligible Providers (Manual Offer / Assign)
+                                        </h4>
+                                        <div className="flex flex-wrap items-center gap-1">
+                                            {([
+                                                { label: "All", round: undefined },
+                                                {
+                                                    label: `R1 0–${settings.round1Km}km${candidateRoundCounts ? ` (${candidateRoundCounts.round1})` : ""}`,
+                                                    round: 1 as const,
+                                                },
+                                                {
+                                                    label: `R2 ${settings.round1Km}–${settings.round2Km}km${candidateRoundCounts ? ` (${candidateRoundCounts.round2})` : ""}`,
+                                                    round: 2 as const,
+                                                },
+                                                {
+                                                    label: `R3 ${settings.round2Km}–${settings.round3Km}km${candidateRoundCounts ? ` (${candidateRoundCounts.round3})` : ""}`,
+                                                    round: 3 as const,
+                                                },
+                                            ] as const).map((item) => (
+                                                <button
+                                                    key={item.label}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setSelectedRoundFilter(item.round);
+                                                        void handleSearchCandidates(item.round);
+                                                    }}
+                                                    className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
+                                                        selectedRoundFilter === item.round
+                                                            ? "bg-[#C6A56B] text-[#101F30] border-[#C6A56B]"
+                                                            : "bg-[#FAF8F4] dark:bg-[#0B111A] text-[#6B675E] dark:text-[#94A3B8] border-[#EAE6DC] dark:border-[#1E293B]"
+                                                    }`}
+                                                >
+                                                    {item.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    {candidatesMissingCoords && (
+                                        <div className="p-2.5 rounded-lg bg-[#FEF3C7] dark:bg-[#D97706]/20 text-[11px] text-[#92400E] dark:text-[#FBBF24] flex items-center gap-1.5">
+                                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                            <span>Request is missing valid GPS coordinates; distance sorting is unavailable.</span>
+                                        </div>
+                                    )}
                                     <div className="flex gap-2">
                                         <input
                                             type="text"
                                             value={providerSearch}
                                             onChange={(e) => setProviderSearch(e.target.value)}
                                             placeholder="Search by name, skill, category, or city..."
-                                            className="flex-1 px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] text-xs text-[#101F30] dark:text-[#F8F6F1]"
+                                            className="flex-1 px-3 py-2 rounded-lg border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-xs text-[#1C1B18] dark:text-[#F8FAFC]"
                                         />
                                         <button
-                                            onClick={handleSearchCandidates}
-                                            className="px-3 py-2 rounded-lg bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] text-xs font-semibold inline-flex items-center gap-1"
+                                            onClick={() => void handleSearchCandidates()}
+                                            className="px-3 py-2 rounded-lg bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] text-xs font-semibold inline-flex items-center gap-1"
                                         >
                                             <Search className="w-3.5 h-3.5" />
                                             <span>Search</span>
@@ -863,21 +1011,32 @@ export const MatchingPage: React.FC = () => {
 
                                     {loadingCandidates ? (
                                         <p className="text-xs text-[#83918D]">Searching verified providers...</p>
+                                    ) : eligibleCandidates.length === 0 ? (
+                                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] py-2">
+                                            No eligible KYC-verified providers matched this search filter.
+                                        </p>
                                     ) : (
                                         <div className="space-y-2 max-h-48 overflow-y-auto">
                                             {eligibleCandidates.map((cand) => (
                                                 <div
                                                     key={cand.id}
-                                                    className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] text-xs"
+                                                    className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-xs"
                                                 >
                                                     <div>
-                                                        <span className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                                        <span className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                             {cand.name}
                                                         </span>
-                                                        <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] block">
+                                                        {cand.roundBand && (
+                                                            <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#C6A56B]/20 text-[#9E7F46] dark:text-[#E0C797]">
+                                                                R{cand.roundBand}
+                                                            </span>
+                                                        )}
+                                                        <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] block">
                                                             {cand.category} · {cand.area} ·{" "}
-                                                            {cand.distanceKm !== null ? `${cand.distanceKm} km` : "Distance N/A"} ·{" "}
+                                                            {cand.distanceKm !== null ? `${cand.distanceKm} km` : "Distance N/A"}
+                                                            {typeof cand.travelRadiusKm === "number" ? ` (Radius ${cand.travelRadiusKm} km)` : ""} ·{" "}
                                                             {cand.isAvailable ? "Online" : "Offline"}
+                                                            {typeof cand.activeWorkloadCount === "number" ? ` · Workload: ${cand.activeWorkloadCount}` : ""}
                                                             {cand.hasConflict ? " · Schedule Conflict" : ""}
                                                         </span>
                                                     </div>
@@ -885,14 +1044,14 @@ export const MatchingPage: React.FC = () => {
                                                         <button
                                                             disabled={busyOfferId === selectedFeed.offerId || !cand.isAvailable || cand.hasConflict}
                                                             onClick={() => handleManualAction(cand.id, "OFFER")}
-                                                            className="px-2.5 py-1 rounded bg-[#182C43] text-white text-[11px] font-semibold disabled:opacity-40"
+                                                            className="px-2.5 py-1 rounded bg-[#2E2C27] text-white text-[11px] font-semibold disabled:opacity-40"
                                                         >
                                                             Send Offer
                                                         </button>
                                                         <button
                                                             disabled={busyOfferId === selectedFeed.offerId || !cand.isAvailable || cand.hasConflict}
                                                             onClick={() => handleManualAction(cand.id, "ASSIGN")}
-                                                            className="px-2.5 py-1 rounded bg-[#C6A56B] text-[#101F30] text-[11px] font-bold disabled:opacity-40"
+                                                            className="px-2.5 py-1 rounded bg-[#C6A56B] text-[#1C1B18] text-[11px] font-bold disabled:opacity-40"
                                                         >
                                                             Assign
                                                         </button>
@@ -905,7 +1064,7 @@ export const MatchingPage: React.FC = () => {
                             )}
 
                         {/* Dispatch History */}
-                        <div className="space-y-2 pt-2 border-t border-[#E9E5DD] dark:border-[#1E344F]">
+                        <div className="space-y-2 pt-2 border-t border-[#EAE6DC] dark:border-[#1E293B]">
                             <h4 className="text-xs font-bold uppercase text-[#83918D] flex items-center gap-1.5">
                                 <History className="w-3.5 h-3.5" />
                                 <span>Dispatch Audit History</span>
@@ -914,9 +1073,9 @@ export const MatchingPage: React.FC = () => {
                                 {selectedFeed.history.map((h, i) => (
                                     <div
                                         key={i}
-                                        className="text-[11px] p-2 rounded bg-[#FAF8F5] dark:bg-[#0A1420] text-[#576561] dark:text-[#B3C1BD]"
+                                        className="text-[11px] p-2 rounded bg-[#FAF8F4] dark:bg-[#0B111A] text-[#6B675E] dark:text-[#94A3B8]"
                                     >
-                                        <span className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                        <span className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {h.previousState} → {h.nextState}
                                         </span>{" "}
                                         by {h.actorName} ({h.actorRole}) · {new Date(h.timestamp).toLocaleString()}
@@ -926,7 +1085,7 @@ export const MatchingPage: React.FC = () => {
                             </div>
                         </div>
 
-                        <div className="flex justify-end gap-2 pt-2 border-t border-[#E9E5DD] dark:border-[#1E344F]">
+                        <div className="flex justify-end gap-2 pt-2 border-t border-[#EAE6DC] dark:border-[#1E293B]">
                             {selectedFeed.dispatchStatus !== "CANCELLED" &&
                                 selectedFeed.dispatchStatus !== "COMPLETED" && (
                                     <button
@@ -939,7 +1098,7 @@ export const MatchingPage: React.FC = () => {
                                 )}
                             <button
                                 onClick={() => setSelectedFeed(null)}
-                                className="px-4 py-1.5 rounded-lg bg-[#101F30] text-white text-xs font-semibold"
+                                className="px-4 py-1.5 rounded-lg bg-[#1C1B18] text-white text-xs font-semibold"
                             >
                                 Close
                             </button>
