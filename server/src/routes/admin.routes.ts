@@ -41,6 +41,7 @@ import {
     updateAdminSupportTicket,
     getAdminSupportTicketMessages,
     sendAdminSupportTicketMessage,
+    getAdminChatProofs,
 } from "../modules/admin/adminManagement.controller.js";
 
 export const adminRouter = express.Router();
@@ -296,6 +297,17 @@ adminRouter.post(
     authorize("admin"),
     memoryDocumentUpload.array("attachments", 3),
     asyncHandler(sendAdminSupportTicketMessage)
+);
+
+/* -------------------------------------------------------------------------- */
+/*                     8. CHAT PROOF ARCHIVE                                  */
+/* -------------------------------------------------------------------------- */
+
+adminRouter.get(
+    "/proofs",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminChatProofs)
 );
 
 export default adminRouter;

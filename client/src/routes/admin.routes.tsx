@@ -18,6 +18,7 @@ import { NotificationsPage } from "../pages/admin/NotificationsPage";
 import { OverviewPage } from "../pages/admin/OverviewPage";
 import { PaymentsPage } from "../pages/admin/PaymentsPage";
 import { ProvidersPage } from "../pages/admin/ProvidersPage";
+import { ProofPage } from "../pages/admin/ProofPage";
 import { ReportsPage } from "../pages/admin/ReportsPage";
 import { RequestsPage } from "../pages/admin/RequestsPage";
 import { ReviewsPage } from "../pages/admin/ReviewsPage";
@@ -69,6 +70,7 @@ export const adminRoutes = (
             />
             <Route path="reviews" element={<ReviewsPage />} />
             <Route path="complaints" element={<ComplaintsPage />} />
+            <Route path="proof" element={<ProofPage />} />
             <Route
                 path="notifications"
                 element={<NotificationsPage />}

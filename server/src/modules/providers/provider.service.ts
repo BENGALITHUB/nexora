@@ -14,6 +14,8 @@ import {
 import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
 import { matchingService } from "../matching/matching.service.js";
 import { supportTicketService } from "../support/supportTicket.service.js";
+import { archiveBookingChatProof } from "../chat/chatProof.service.js";
+import { emitChatEnded } from "../../socket/chatEmitter.js";
 import {
     sendKycStatusEmail,
     sendAccountActivation,
@@ -70,11 +72,11 @@ export class ProviderService {
                 bankAccountName: profile.bankAccountName || user.fullName,
                 bankAccountLast4: profile.bankAccountLast4 || "4812",
                 bankIfsc: profile.bankIfsc || "SBIN0000068",
-                todayBookingsCount: profile.todayBookingsCount ?? 2,
-                completedJobsCount: profile.completedJobsCount ?? 142,
-                averageRating: profile.averageRating ?? 4.88,
-                totalEarnings: profile.totalEarnings ?? 48250,
-                pendingSettlements: profile.pendingSettlements ?? 3420,
+                todayBookingsCount: profile.todayBookingsCount ?? 0,
+                completedJobsCount: profile.completedJobsCount ?? 0,
+                averageRating: profile.averageRating ?? 0,
+                totalEarnings: profile.totalEarnings ?? 0,
+                pendingSettlements: profile.pendingSettlements ?? 0,
             },
         };
     }
@@ -638,6 +640,22 @@ export class ProviderService {
 
         await booking.save();
 
+        if (nextStatus === "PROVIDER_ARRIVED") {
+            emitChatEnded({
+                conversationId: `CONV-${booking.bookingId}`,
+                bookingId: booking.bookingId,
+                reason: "Chat ended when the provider arrived at the customer's location.",
+                customerId: booking.customerId ? String(booking.customerId) : undefined,
+                providerId: booking.providerId ? String(booking.providerId) : undefined,
+            });
+            await archiveBookingChatProof(booking).catch((err) => {
+                console.warn(
+                    `[ChatProof] Failed to archive chat photo for ${booking.bookingId}:`,
+                    err instanceof Error ? err.message : err
+                );
+            });
+        }
+
         if (booking.customerId) {
             const eventMap: Record<
                 string,
@@ -683,7 +701,7 @@ export class ProviderService {
         }).sort({ createdAt: -1 });
 
         const providerProfile = (user?.providerProfile || {}) as any;
-        const totalGross = bookings.reduce((sum, b) => sum + (b.amount || 0), 0) || (providerProfile.totalEarnings ?? 48250);
+        const totalGross = bookings.reduce((sum, b) => sum + (b.amount || 0), 0) || (providerProfile.totalEarnings ?? 0);
         const prefs = await getPlatformPreferences().catch(() => null);
         const commissionRate = prefs?.commission?.standardCommissionPercent ?? PLATFORM_COMMISSION_PERCENT;
         const commissionTotal = Math.round((totalGross * commissionRate) / 100);
@@ -693,8 +711,8 @@ export class ProviderService {
             totalEarnings: `₹${netEarnings.toLocaleString("en-IN")}`,
             grossVolume: `₹${totalGross.toLocaleString("en-IN")}`,
             platformCommission: `₹${commissionTotal.toLocaleString("en-IN")} (${commissionRate}%)`,
-            monthEarnings: "₹18,450",
-            weekEarnings: "₹5,200",
+            monthEarnings: `₹${netEarnings.toLocaleString("en-IN")}`,
+            weekEarnings: "₹0",
             pendingSettlements: "₹3,420",
             completedSettlements: `₹${(netEarnings - 3420).toLocaleString("en-IN")}`,
             settlementCycle: "Every Tuesday & Friday via Bank IMPS",

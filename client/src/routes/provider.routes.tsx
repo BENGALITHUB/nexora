@@ -15,6 +15,7 @@ import {
     SettlementsPage as ProviderSettlementsPage,
     ReviewsRatingsPage,
     NotificationsPage as ProviderNotificationsPage,
+    ProviderMessagesPage,
     HelpSupportPage,
 } from "../pages/provider";
 
@@ -49,6 +50,7 @@ export const providerRoutes = (
                 path="notifications"
                 element={<ProviderNotificationsPage />}
             />
+            <Route path="messages" element={<ProviderMessagesPage />} />
             <Route path="support" element={<HelpSupportPage />} />
             <Route
                 path="*"

@@ -28,7 +28,7 @@ describe("Batch 6: Customer–Provider Communication, Access Restrictions, Read-
         } as never);
     });
 
-    it("enables chat only after PROVIDER_ACCEPTED, restricts to two participants, and enforces read-only after configured closure window", () => {
+    it("enables chat after PROVIDER_ACCEPTED and ends (read-only) upon PROVIDER_ARRIVED", () => {
         const custId = new Types.ObjectId().toHexString();
         const provId = new Types.ObjectId().toHexString();
         const strangerId = new Types.ObjectId().toHexString();
@@ -51,37 +51,40 @@ describe("Batch 6: Customer–Provider Communication, Access Restrictions, Read-
         expect(strangerAccess.isParticipant).toBe(false);
         expect(strangerAccess.canSend).toBe(false);
 
-        // Closed 30h ago with 24h window -> read-only
-        const closedAt = new Date(Date.now() - 30 * 3_600_000);
-        const expiredAccess = evaluateBookingChatAccess(
+        // Accepted / En Route -> active and writable
+        const acceptedAccess = evaluateBookingChatAccess(
+            { customerId: custId, providerId: provId, status: "PROVIDER_ACCEPTED", timeline: [] },
+            custId,
+            24
+        );
+        expect(acceptedAccess.chatEnabled).toBe(true);
+        expect(acceptedAccess.isReadOnly).toBe(false);
+        expect(acceptedAccess.canSend).toBe(true);
+
+        const enRouteAccess = evaluateBookingChatAccess(
+            { customerId: custId, providerId: provId, status: "PROVIDER_EN_ROUTE", timeline: [] },
+            provId,
+            24
+        );
+        expect(enRouteAccess.chatEnabled).toBe(true);
+        expect(enRouteAccess.isReadOnly).toBe(false);
+        expect(enRouteAccess.canSend).toBe(true);
+
+        // Arrived at customer location -> ended (read-only)
+        const arrivedAccess = evaluateBookingChatAccess(
             {
                 customerId: custId,
                 providerId: provId,
-                status: "PAYMENT_COMPLETED",
-                timeline: [{ status: "PAYMENT_COMPLETED", timestamp: closedAt }],
+                status: "PROVIDER_ARRIVED",
+                timeline: [{ status: "PROVIDER_ARRIVED", timestamp: new Date() }],
             },
             custId,
             24
         );
-        expect(expiredAccess.chatEnabled).toBe(true);
-        expect(expiredAccess.isReadOnly).toBe(true);
-        expect(expiredAccess.canSend).toBe(false);
-
-        // Closed 2h ago with 24h window -> still writable
-        const activeClosedAt = new Date(Date.now() - 2 * 3_600_000);
-        const openAccess = evaluateBookingChatAccess(
-            {
-                customerId: custId,
-                providerId: provId,
-                status: "SERVICE_COMPLETED",
-                timeline: [{ status: "SERVICE_COMPLETED", timestamp: activeClosedAt }],
-            },
-            provId,
-            24
-        );
-        expect(openAccess.chatEnabled).toBe(true);
-        expect(openAccess.isReadOnly).toBe(false);
-        expect(openAccess.canSend).toBe(true);
+        expect(arrivedAccess.chatEnabled).toBe(true);
+        expect(arrivedAccess.isReadOnly).toBe(true);
+        expect(arrivedAccess.canSend).toBe(false);
+        expect(arrivedAccess.readOnlyReason).toMatch(/arrived/i);
     });
 
     it("rejects sending before PROVIDER_ACCEPTED, by non-participants, and when read-only", async () => {
@@ -134,7 +137,7 @@ describe("Batch 6: Customer–Provider Communication, Access Restrictions, Read-
             })
         ).rejects.toThrowError(/Only the customer and assigned provider/i);
 
-        // Read-only expired
+        // Read-only after arrival
         vi.spyOn(UserModel, "findById").mockResolvedValueOnce({
             _id: custId,
             id: custId.toHexString(),
@@ -144,11 +147,11 @@ describe("Batch 6: Customer–Provider Communication, Access Restrictions, Read-
             bookingId: "BK-6002",
             customerId: custId,
             providerId: provId,
-            status: "RATING_COMPLETED",
+            status: "PROVIDER_ARRIVED",
             timeline: [
                 {
-                    status: "RATING_COMPLETED",
-                    timestamp: new Date(Date.now() - 48 * 3_600_000),
+                    status: "PROVIDER_ARRIVED",
+                    timestamp: new Date(),
                 },
             ],
         } as never);
@@ -157,9 +160,9 @@ describe("Batch 6: Customer–Provider Communication, Access Restrictions, Read-
             customerService.sendMessage(custId.toHexString(), {
                 conversationId: "CONV-BK-6002",
                 bookingId: "BK-6002",
-                text: "Follow up after 48 hours",
+                text: "Follow up after arrival",
             })
-        ).rejects.toThrowError(/read-only/i);
+        ).rejects.toThrowError(/arrived/i);
     });
 
     it("persists message and emits realtime event for valid PROVIDER_ACCEPTED participant chat", async () => {

@@ -59,22 +59,67 @@ function setStorage<T>(key: string, data: T): void {
     }
 }
 
+export const EMPTY_PROVIDER_PROFILE: ProviderProfileData = {
+    id: "",
+    fullName: "Loading...",
+    email: "",
+    mobile: "",
+    role: "provider",
+    status: "pending",
+    bio: "",
+    profilePhoto: "",
+    location: {
+        address: "",
+        city: "",
+        district: "",
+        state: "",
+        pinCode: "",
+    },
+    providerProfile: {
+        mainCategory: "",
+        additionalCategories: [],
+        skills: [],
+        yearsExperience: 0,
+        expectedCharges: 0,
+        serviceArea: "",
+        travelRadiusKm: 0,
+        isAvailable: false,
+        availabilityStatus: "unavailable",
+        workingStart: "08:00",
+        workingEnd: "20:00",
+        serviceDays: [],
+        emergencyJobsEnabled: false,
+        temporaryOffDate: null,
+        kycStatus: "pending",
+        kycRemarks: "",
+        kycSubmittedAt: "",
+        identityDocumentType: "",
+        bankAccountName: "",
+        bankAccountLast4: "",
+        bankIfsc: "",
+        bankName: "",
+        todayBookingsCount: 0,
+        completedJobsCount: 0,
+        averageRating: 0,
+        totalEarnings: 0,
+        pendingSettlements: 0,
+    },
+};
+
 // 1. Fetch Profile
 export async function getProviderProfile(): Promise<ProviderProfileData> {
-    try {
-        const res = await fetch("/api/v1/providers/profile", { credentials: "include" });
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data) {
-                const combined = { ...INITIAL_PROVIDER_PROFILE, ...json.data };
-                setStorage(STORAGE_KEYS.PROFILE, combined);
-                return combined;
-            }
-        }
-    } catch {
-        // Fall back to storage
+    const res = await fetch(`${env.VITE_API_BASE_URL}/providers/profile`, {
+        credentials: "include",
+    });
+    if (!res.ok) {
+        throw new Error("Failed to fetch provider profile.");
     }
-    return getStorage<ProviderProfileData>(STORAGE_KEYS.PROFILE, INITIAL_PROVIDER_PROFILE);
+    const json = await res.json();
+    if (!json.data) {
+        throw new Error("Provider profile data is missing.");
+    }
+    setStorage(STORAGE_KEYS.PROFILE, json.data);
+    return json.data as ProviderProfileData;
 }
 
 // 2. Update Availability
@@ -499,5 +544,73 @@ export function sendProviderTicketMessage(
             method: "POST",
             body: JSON.stringify({ text }),
         }
+    );
+}
+
+// 12. Booking-Linked Customer Chat
+export interface ProviderConversationItem {
+    conversationId: string;
+    bookingId: string;
+    serviceName: string;
+    bookingStatus: string;
+    providerId: string;
+    providerName: string;
+    providerRole: string;
+    providerPhone: string;
+    providerPhoto: string;
+    lastMessage: string;
+    lastMessageAt: string;
+    unreadCount: number;
+    isReadOnly: boolean;
+    canSend: boolean;
+    readOnlyAt?: string;
+    readOnlyReason?: string;
+}
+
+export interface ProviderMessageItem {
+    id: string;
+    messageId: string;
+    conversationId: string;
+    bookingId?: string;
+    senderId: string;
+    senderRole: "customer" | "provider" | "admin";
+    senderName: string;
+    recipientId: string;
+    text: string;
+    sentAt: string;
+    read: boolean;
+}
+
+export function getProviderConversations(): Promise<ProviderConversationItem[]> {
+    return providerSupportFetch<ProviderConversationItem[]>("/chat/conversations");
+}
+
+export function getProviderMessages(
+    conversationId?: string
+): Promise<ProviderMessageItem[]> {
+    const qs = conversationId
+        ? `?conversationId=${encodeURIComponent(conversationId)}`
+        : "";
+    return providerSupportFetch<ProviderMessageItem[]>(`/chat/messages${qs}`);
+}
+
+export function sendProviderMessage(data: {
+    conversationId: string;
+    bookingId?: string;
+    recipientId?: string;
+    text: string;
+}): Promise<ProviderMessageItem> {
+    return providerSupportFetch<ProviderMessageItem>("/chat/messages", {
+        method: "POST",
+        body: JSON.stringify(data),
+    });
+}
+
+export function markProviderConversationRead(
+    conversationId: string
+): Promise<{ updated: number }> {
+    return providerSupportFetch<{ updated: number }>(
+        `/chat/conversations/${encodeURIComponent(conversationId)}/read`,
+        { method: "PATCH" }
     );
 }
