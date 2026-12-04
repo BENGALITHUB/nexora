@@ -3,6 +3,8 @@ export { ExploreServicesPage } from "./ExploreServicesPage";
 export { FindProfessionalsPage } from "./FindProfessionalsPage";
 export { ProviderProfileDetailPage } from "./ProviderProfileDetailPage";
 export { ServiceRequestsPage } from "./ServiceRequestsPage";
+export { OngoingEnquiriesPage } from "./OngoingEnquiriesPage";
+export { OngoingEngagementsPage } from "./OngoingEngagementsPage";
 export { CustomerBookingsPage } from "./CustomerBookingsPage";
 export { ManpowerRequirementsPage } from "./ManpowerRequirementsPage";
 export { CustomerMessagesPage } from "./CustomerMessagesPage";

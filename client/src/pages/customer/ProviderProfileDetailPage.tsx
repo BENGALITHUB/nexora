@@ -341,10 +341,34 @@ export const ProviderProfileDetailPage: React.FC = () => {
                     <div className="flex items-center gap-2">
                         <MessageSquare className="w-4 h-4 text-[#C6A56B]" />
                         <h2 className="text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
-                            Customer Reviews ({provider.reviews.length})
+                            Customer Reviews ({provider.reviewCount ?? provider.reviews.length})
                         </h2>
                     </div>
                 </div>
+
+                {provider.ratingDistribution && (provider.reviewCount ?? 0) > 0 && (
+                    <div className="p-3.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] space-y-1.5">
+                        {([5, 4, 3, 2, 1] as const).map((star) => {
+                            const count = provider.ratingDistribution?.[star] ?? 0;
+                            const total = provider.reviewCount || 1;
+                            const pct = Math.round((count / total) * 100);
+                            return (
+                                <div key={star} className="flex items-center gap-2.5 text-[11px]">
+                                    <span className="w-12 font-semibold text-[#83918D]">{star} ★</span>
+                                    <div className="flex-1 h-1.5 rounded-full bg-[#E9E5DD] dark:bg-[#1E344F] overflow-hidden">
+                                        <div
+                                            className="h-full bg-[#C6A56B] rounded-full"
+                                            style={{ width: `${pct}%` }}
+                                        />
+                                    </div>
+                                    <span className="w-12 text-right font-mono text-[#83918D]">
+                                        {count} ({pct}%)
+                                    </span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
 
                 {provider.reviews.length === 0 ? (
                     <div className="py-8 text-center border-2 border-dashed border-[#E9E5DD] dark:border-[#1E344F] rounded-xl text-xs text-[#83918D]">
@@ -358,13 +382,18 @@ export const ProviderProfileDetailPage: React.FC = () => {
                                 className="p-4 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] space-y-2"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div>
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <span className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
                                             {rev.customerName}
                                         </span>
-                                        <span className="text-[11px] text-[#83918D] ml-2">
+                                        <span className="text-[11px] text-[#83918D]">
                                             {rev.serviceName}
                                         </span>
+                                        {rev.verifiedBooking && (
+                                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                                                Verified Booking
+                                            </span>
+                                        )}
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <span className="inline-flex items-center gap-1 text-xs font-black text-amber-500">

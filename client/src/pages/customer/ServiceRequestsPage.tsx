@@ -595,6 +595,41 @@ export const ServiceRequestsPage: React.FC = () => {
 
     return (
         <div className="w-full space-y-6">
+            {/* Workflow Selector: One-Time vs Ongoing */}
+            <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-2xl border-2 border-[#0A1420] bg-white p-4 shadow-sm">
+                    <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0A1420]">
+                            <Zap className="h-4 w-4 text-[#C6A56B]" />
+                            One-Time / Immediate Service
+                        </span>
+                        <span className="rounded-full bg-[#0A1420] px-2.5 py-0.5 text-[10px] font-bold text-[#E0C797]">
+                            Active
+                        </span>
+                    </div>
+                    <p className="mt-1 text-xs text-[#64748B]">
+                        Instant or scheduled single-visit service with sequential provider matching.
+                    </p>
+                </div>
+                <Link
+                    to="/customer/ongoing-enquiries?create=1"
+                    className="rounded-2xl border border-[#E5DEC9] bg-[#FAF7F2] p-4 shadow-sm transition hover:border-[#C6A56B]"
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0A1420]">
+                            <RefreshCw className="h-4 w-4 text-[#8A6D3B]" />
+                            Ongoing / Long-Term Service
+                        </span>
+                        <span className="text-xs font-bold text-[#8A6D3B]">
+                            Open Flow →
+                        </span>
+                    </div>
+                    <p className="mt-1 text-xs text-[#64748B]">
+                        Daily, weekly, monthly, or indefinite recurring enquiries with multi-provider proposals.
+                    </p>
+                </Link>
+            </div>
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">
@@ -1154,7 +1189,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                 >
                                     {availableServices.map((svc) => (
                                         <option key={svc.id} value={svc.name}>
-                                            {svc.name} (₹{svc.basePrice})
+                                            {svc.name} ({svc.basePrice > 0 ? `₹${svc.basePrice.toLocaleString("en-IN")}` : "Price on request"})
                                         </option>
                                     ))}
                                     <option value="__custom__">Custom Task…</option>

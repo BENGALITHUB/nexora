@@ -44,7 +44,7 @@ export const HelpSupportPage: React.FC = () => {
     };
 
     return (
-        <div className="space-y-6 max-w-4xl">
+        <div className="space-y-6 w-full">
             {/* Header */}
             <div>
                 <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">

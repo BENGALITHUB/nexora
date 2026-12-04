@@ -105,6 +105,18 @@ export const ADMIN_NAVIGATION: NavSection[] = [
         title: "Engagement",
         items: [
             {
+                id: "ongoing-enquiries",
+                name: "Ongoing Service Enquiries",
+                path: "/admin/ongoing-enquiries",
+                icon: "CalendarCheck",
+            },
+            {
+                id: "ongoing-engagements",
+                name: "Ongoing Engagements",
+                path: "/admin/ongoing-engagements",
+                icon: "Briefcase",
+            },
+            {
                 id: "reviews",
                 name: "Reviews & Ratings",
                 path: "/admin/reviews",

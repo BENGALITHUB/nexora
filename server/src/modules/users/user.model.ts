@@ -106,9 +106,57 @@ const userSchema = new Schema(
             serviceArea: String,
             workingStart: String,
             workingEnd: String,
+            breakStart: String,
+            breakEnd: String,
+            serviceDays: [String],
+            weeklySchedule: [
+                {
+                    day: {
+                        type: String,
+                        enum: [
+                            "Monday",
+                            "Tuesday",
+                            "Wednesday",
+                            "Thursday",
+                            "Friday",
+                            "Saturday",
+                            "Sunday",
+                        ],
+                        required: true,
+                    },
+                    enabled: { type: Boolean, default: true },
+                    startTime: { type: String, default: "09:00" },
+                    endTime: { type: String, default: "18:00" },
+                    breaks: [
+                        {
+                            id: String,
+                            startTime: { type: String, required: true },
+                            endTime: { type: String, required: true },
+                            label: { type: String, default: "Break" },
+                            _id: false,
+                        },
+                    ],
+                    _id: false,
+                },
+            ],
+            temporaryUnavailablePeriods: [
+                {
+                    id: { type: String, required: true },
+                    date: { type: String, required: true },
+                    fullDay: { type: Boolean, default: true },
+                    startTime: String,
+                    endTime: String,
+                    reason: { type: String, default: "Unavailable" },
+                    _id: false,
+                },
+            ],
             expectedCharges: Number,
             availability: String,
             isAvailable: { type: Boolean, default: true },
+            emergencyJobsEnabled: { type: Boolean, default: false },
+            acceptingOngoingEnquiries: { type: Boolean, default: false },
+            temporaryOffDate: String,
+            travelRadiusKm: Number,
             supportsGroupManpower: { type: Boolean, default: true },
             coordinates: {
                 type: {
@@ -127,6 +175,7 @@ const userSchema = new Schema(
             bankAccountName: String,
             bankAccountLast4: String,
             bankIfsc: String,
+            bankName: String,
             kycStatus: {
                 type: String,
                 enum: [

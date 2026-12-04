@@ -215,6 +215,44 @@ export const requestMediaUpload = multer({
     fileFilter: requestMediaFilter,
 });
 
+export const ONGOING_ENQUIRY_MAX_ATTACHMENTS = 5;
+
+export const ONGOING_ENQUIRY_ALLOWED_MIMES = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    ...ALLOWED_DOC_MIMES,
+]);
+
+function ongoingEnquiryAttachmentFilter(
+    _req: Request,
+    file: Express.Multer.File,
+    cb: FileFilterCallback
+): void {
+    if (ONGOING_ENQUIRY_ALLOWED_MIMES.has(file.mimetype)) {
+        cb(null, true);
+    } else {
+        cb(
+            new ApiError(
+                400,
+                "INVALID_FILE_TYPE",
+                `Unsupported attachment type: ${file.mimetype}. Allowed: JPEG, PNG, WEBP, GIF, PDF, DOC, DOCX (SVG is not permitted).`
+            ) as unknown as null,
+            false
+        );
+    }
+}
+
+export const ongoingEnquiryAttachmentUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+        fileSize: env.MAX_FILE_SIZE_MB * 1024 * 1024,
+        files: ONGOING_ENQUIRY_MAX_ATTACHMENTS,
+    },
+    fileFilter: ongoingEnquiryAttachmentFilter,
+});
+
 export const memoryDocumentUpload = multer({
     storage: multer.memoryStorage(),
     limits: {

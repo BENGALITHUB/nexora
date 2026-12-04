@@ -15,6 +15,7 @@ import {
     MapPin,
     Headphones,
     Settings,
+    Repeat,
     ChevronLeft,
     ChevronRight,
     X,
@@ -85,6 +86,8 @@ export const CustomerSidebar: React.FC<CustomerSidebarProps> = ({
         {
             title: "My Activities",
             items: [
+                { label: "Ongoing Enquiries", path: "/customer/ongoing-enquiries", icon: Repeat },
+                { label: "Ongoing Engagements", path: "/customer/ongoing-engagements", icon: CalendarCheck },
                 { label: "Manpower Requirements", path: "/customer/manpower", icon: HardHat },
                 { label: "Messages", path: "/customer/messages", icon: MessageSquare },
                 {

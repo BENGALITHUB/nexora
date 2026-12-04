@@ -27,20 +27,10 @@ export const customerRegistrationSchema = base.extend({
     privacyAcknowledged: z.literal(true),
 });
 
-const serviceCategories = [
-    "Electrician",
-    "Plumber",
-    "Carpenter",
-    "AC Technician",
-    "Home Cleaning",
-    "Painter",
-    "General Helper / Labour",
-] as const;
-
 export const providerRegistrationSchema = base.extend({
-    mainCategory: z.enum(serviceCategories),
-    additionalCategories: z.array(z.enum(serviceCategories)).max(6),
-    skills: z.array(z.string().trim().min(2).max(40)).min(1).max(12),
+    mainCategory: z.string().trim().min(2).max(80),
+    additionalCategories: z.array(z.string().trim().min(2).max(80)).max(12),
+    skills: z.array(z.string().trim().min(2).max(80)).min(1).max(20),
     yearsExperience: z.number().int().min(0).max(60),
     serviceArea: z.string().trim().min(3).max(160),
     workingStart: z.string().regex(/^\d{2}:\d{2}$/),

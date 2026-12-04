@@ -41,9 +41,13 @@ function getLiveBadge(
     if (!counts) return fallbackBadge;
     switch (itemId) {
         case "customers":
-            return counts.customers.toLocaleString("en-IN");
+            return typeof counts.customers === "number"
+                ? counts.customers.toLocaleString("en-IN")
+                : undefined;
         case "providers":
-            return counts.providers.toLocaleString("en-IN");
+            return typeof counts.providers === "number"
+                ? counts.providers.toLocaleString("en-IN")
+                : undefined;
         case "kyc":
             return counts.kycPending > 0 ? `${counts.kycPending} New` : undefined;
         case "requests":

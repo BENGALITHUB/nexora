@@ -9,9 +9,10 @@ import {
     Wrench,
     X,
 } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { AuthApiError, registerProvider } from "../auth/authApi";
+import { fetchPublicCatalogue } from "../categories/publicCatalogueApi";
 import { RegistrationEmailVerifier } from "./RegistrationEmailVerifier";
 import { useForm, useWatch, type FieldPath } from "react-hook-form";
 import { ConsentField, StepActions, StepHeading } from "./CustomerRegistration";
@@ -129,6 +130,30 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
     const values = useWatch({ control });
     const skills = values.skills ?? [];
     const additionalCategories = values.additionalCategories ?? [];
+
+    const [availableCategories, setAvailableCategories] = useState<string[]>([
+        ...serviceCategoryValues,
+    ]);
+
+    useEffect(() => {
+        let mounted = true;
+        fetchPublicCatalogue()
+            .then((items) => {
+                if (!mounted) return;
+                const activeNames = items
+                    .filter((cat) => cat.active !== false)
+                    .map((cat) => cat.name);
+                if (activeNames.length > 0) {
+                    setAvailableCategories(activeNames);
+                }
+            })
+            .catch(() => {
+                // Keep initial approved categories if catalogue API is unreachable
+            });
+        return () => {
+            mounted = false;
+        };
+    }, []);
 
     const goForward = async () => {
         const isValid = await trigger(stepFields[currentStep], {
@@ -465,7 +490,7 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                                 <span className="text-[#C94A4A]">*</span>
                             </legend>
                             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                                {serviceCategoryValues.map((category) => (
+                                {availableCategories.map((category) => (
                                     <label
                                         className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#C6A56B] ${values.mainCategory === category ? "border-[#C6A56B] bg-[#C6A56B]/10" : "border-[#101F30]/10 bg-white hover:border-[#C6A56B]/60"}`}
                                         key={category}
@@ -539,7 +564,7 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                                 equipped to handle.
                             </p>
                             <div className="mt-3 flex flex-wrap gap-2">
-                                {serviceCategoryValues
+                                {availableCategories
                                     .filter(
                                         (category) =>
                                             category !== values.mainCategory
