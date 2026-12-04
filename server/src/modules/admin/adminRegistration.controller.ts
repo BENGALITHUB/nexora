@@ -198,6 +198,10 @@ export async function listRegistrations(
         createdAt: u.createdAt,
         registeredAt: u.createdAt,
         approvedAt: u.approvedAt,
+        activationSource:
+            u.activationSource ||
+            (u.approvedBy ? "admin" : u.status === "active" ? "automatic" : undefined),
+        activatedAt: u.activatedAt || u.approvedAt,
         approvedBy: u.approvedBy ? { id: u.approvedBy._id, name: u.approvedBy.fullName, email: u.approvedBy.email } : null,
         rejectedAt: u.rejectedAt,
         rejectedBy: u.rejectedBy ? { id: u.rejectedBy._id, name: u.rejectedBy.fullName, email: u.rejectedBy.email } : null,
@@ -688,6 +692,227 @@ export async function decideProviderKyc(
             id: provider.id,
             kycStatus: updatedProvider?.providerProfile?.kycStatus,
             isAvailable: updatedProvider?.providerProfile?.isAvailable,
+        },
+    });
+}
+
+/**
+ * PATCH /api/v1/admin/registrations/:id/status
+ * Suspends or reactivates a customer/provider account with audit logging.
+ */
+export async function updateAccountStatus(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const admin = getAdminUser(req);
+    const id = (req.params as any)?.id;
+    const { action, reason } = (req.body || {}) as {
+        action?: "suspend" | "reactivate";
+        reason?: string;
+    };
+
+    if (!id || (action !== "suspend" && action !== "reactivate")) {
+        throw new ApiError(
+            400,
+            "VALIDATION_ERROR",
+            "Valid action ('suspend' or 'reactivate') is required."
+        );
+    }
+    if (!reason || reason.trim().length < 5) {
+        throw new ApiError(
+            400,
+            "VALIDATION_ERROR",
+            "A reason of at least 5 characters is required."
+        );
+    }
+
+    const target = await UserModel.findOne({
+        _id: id,
+        role: { $in: ["customer", "provider"] },
+    });
+    if (!target) {
+        throw new ApiError(404, "ACCOUNT_NOT_FOUND", "Account not found.");
+    }
+
+    const now = new Date();
+    const isSuspend = action === "suspend";
+    const updated = await UserModel.findByIdAndUpdate(
+        target._id,
+        {
+            $set: isSuspend
+                ? {
+                      status: "suspended",
+                      accountStatus: "suspended",
+                      rejectionReason: reason.trim(),
+                  }
+                : {
+                      status: "active",
+                      accountStatus: "active",
+                      activatedAt: target.activatedAt || now,
+                  },
+        },
+        { new: true }
+    );
+
+    if (isSuspend) {
+        await AuthSessionModel.updateMany(
+            { userId: target._id, revokedAt: null },
+            {
+                $set: {
+                    revokedAt: now,
+                    revokeReason: "ADMIN_SUSPENDED",
+                },
+            }
+        );
+    }
+
+    await AuditLogModel.create({
+        adminId: admin.id,
+        adminEmail: admin.email,
+        action: isSuspend ? "SUSPEND_USER" : "UNSUSPEND_USER",
+        targetUserId: target._id,
+        targetRole: target.role,
+        details: { reason: reason.trim(), previousStatus: target.status },
+        ip: req.ip || "unknown",
+        userAgent: String(req.get?.("user-agent") || ""),
+    });
+
+    res.status(200).json({
+        success: true,
+        message: `${target.fullName} has been ${isSuspend ? "suspended" : "reactivated"}.`,
+        data: {
+            id: target.id,
+            status: updated?.status,
+            accountStatus: updated?.accountStatus,
+        },
+    });
+}
+
+/**
+ * GET /api/v1/admin/registrations/customers/migration-report
+ * Dry-run inspection of existing customer account statuses without modifying records.
+ */
+export async function getCustomerMigrationReport(
+    _req: Request,
+    res: Response
+): Promise<void> {
+    const [
+        totalCustomers,
+        alreadyActive,
+        eligibleForMigration,
+        preservedSuspendedOrRejected,
+        unverifiedPending,
+    ] = await Promise.all([
+        UserModel.countDocuments({ role: "customer" }),
+        UserModel.countDocuments({
+            role: "customer",
+            status: "active",
+            approvalStatus: "approved",
+        }),
+        UserModel.countDocuments({
+            role: "customer",
+            emailVerified: true,
+            approvalStatus: { $in: ["pending", "under_review"] },
+            status: { $nin: ["suspended", "rejected"] },
+        }),
+        UserModel.countDocuments({
+            role: "customer",
+            $or: [
+                { status: { $in: ["suspended", "rejected"] } },
+                { approvalStatus: "rejected" },
+            ],
+        }),
+        UserModel.countDocuments({
+            role: "customer",
+            emailVerified: false,
+            status: { $nin: ["suspended", "rejected"] },
+        }),
+    ]);
+
+    res.status(200).json({
+        success: true,
+        data: {
+            dryRun: true,
+            totalCustomers,
+            alreadyActive,
+            eligibleForMigration,
+            preservedSuspendedOrRejected,
+            unverifiedPending,
+            generatedAt: new Date().toISOString(),
+        },
+    });
+}
+
+/**
+ * POST /api/v1/admin/registrations/customers/migrate
+ * Explicitly approved bulk migration of legacy verified pending customers.
+ * Preserves suspended/rejected/unverified accounts and never resets passwords.
+ */
+export async function executeCustomerMigration(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const admin = getAdminUser(req);
+    const { confirmBulkMigration, reason } = (req.body || {}) as {
+        confirmBulkMigration?: boolean;
+        reason?: string;
+    };
+
+    if (confirmBulkMigration !== true) {
+        throw new ApiError(
+            400,
+            "MIGRATION_CONFIRMATION_REQUIRED",
+            "Explicit confirmBulkMigration=true approval is required."
+        );
+    }
+    if (!reason || reason.trim().length < 5) {
+        throw new ApiError(
+            400,
+            "VALIDATION_ERROR",
+            "Migration audit reason (minimum 5 characters) is required."
+        );
+    }
+
+    const now = new Date();
+    const result = await UserModel.updateMany(
+        {
+            role: "customer",
+            emailVerified: true,
+            approvalStatus: { $in: ["pending", "under_review"] },
+            status: { $nin: ["suspended", "rejected"] },
+        },
+        {
+            $set: {
+                status: "active",
+                accountStatus: "active",
+                approvalStatus: "approved",
+                activationSource: "migration",
+                activatedAt: now,
+                approvedAt: now,
+            },
+        }
+    );
+
+    await AuditLogModel.create({
+        adminId: admin.id,
+        adminEmail: admin.email,
+        action: "MIGRATE_PENDING_CUSTOMERS",
+        targetRole: "customer",
+        details: {
+            reason: reason.trim(),
+            matchedCount: result.matchedCount,
+            modifiedCount: result.modifiedCount,
+        },
+        ip: req.ip || "unknown",
+        userAgent: String(req.get?.("user-agent") || ""),
+    });
+
+    res.status(200).json({
+        success: true,
+        message: `Migrated ${result.modifiedCount} verified pending customer account(s).`,
+        data: {
+            matchedCount: result.matchedCount,
+            modifiedCount: result.modifiedCount,
         },
     });
 }

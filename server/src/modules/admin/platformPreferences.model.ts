@@ -13,6 +13,7 @@ export interface PlatformPreferences {
     matching: {
         primaryRadiusKm: number;
         secondaryRadiusKm: number;
+        tertiaryRadiusKm?: number;
         providerTimeoutSeconds: number;
         maxDispatchCandidates: number;
         autoRetryDispatch: boolean;
@@ -125,8 +126,9 @@ const platformPreferencesSchema = new Schema<PlatformPreferencesDocument>(
         matching: {
             primaryRadiusKm: { type: Number, default: 5, min: 1, max: 50 },
             secondaryRadiusKm: { type: Number, default: 10, min: 2, max: 100 },
-            providerTimeoutSeconds: { type: Number, default: 60, min: 15, max: 300 },
-            maxDispatchCandidates: { type: Number, default: 5, min: 1, max: 20 },
+            tertiaryRadiusKm: { type: Number, default: 20, min: 5, max: 150 },
+            providerTimeoutSeconds: { type: Number, default: 180, min: 30, max: 1800 },
+            maxDispatchCandidates: { type: Number, default: 3, min: 1, max: 10 },
             autoRetryDispatch: { type: Boolean, default: true },
             surgeMultiplier: { type: Number, default: 1.2, min: 1.0, max: 3.0 },
         },

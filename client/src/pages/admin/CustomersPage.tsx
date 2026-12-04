@@ -3,8 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import {
     fetchRegistrations,
     fetchRegistrationStats,
-    approveRegistration,
-    rejectRegistration,
+    updateAccountStatus,
     type RegistrationItem,
     type RegistrationStatsResponse,
 } from "../../features/admin/adminRegistrationApi";
@@ -41,9 +40,9 @@ export const CustomersPage: React.FC = () => {
     const [selectedCustomer, setSelectedCustomer] =
         useState<RegistrationItem | null>(null);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-    const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
-    const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
-    const [rejectionReason, setRejectionReason] = useState("");
+    const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
+    const [statusAction, setStatusAction] = useState<"suspend" | "reactivate">("suspend");
+    const [statusReason, setStatusReason] = useState("");
 
     const requestIdRef = useRef(0);
 
@@ -114,8 +113,16 @@ export const CustomersPage: React.FC = () => {
         { key: "locationDisplay", label: "Location" },
         { key: "registeredAt", label: "Registered" },
         { key: "emailVerification", label: "Email OTP" },
-        { key: "approvalStatusBadge", label: "Approval Status" },
+        { key: "accountStatusBadge", label: "Account Status" },
+        { key: "activationMethod", label: "Activation Method" },
     ];
+
+    const getActivationLabel = (c: RegistrationItem) => {
+        if (c.activationSource === "automatic") return "AUTO-ACTIVATED";
+        if (c.activationSource === "migration") return "MIGRATED";
+        if (c.activationSource === "admin" || c.approvedBy) return "ADMIN APPROVED";
+        return c.status === "active" ? "AUTO-ACTIVATED" : "PENDING";
+    };
 
     const tableRows = customers.map((c) => ({
         ...c,
@@ -126,8 +133,9 @@ export const CustomersPage: React.FC = () => {
             year: "numeric",
         }),
         emailVerification: c.emailVerified ? "VERIFIED" : "UNVERIFIED",
-        approvalStatusBadge: c.approvalStatus.toUpperCase(),
-        status: c.approvalStatus.toUpperCase(),
+        accountStatusBadge: c.status.toUpperCase(),
+        activationMethod: getActivationLabel(c),
+        status: c.status.toUpperCase(),
         rawCustomer: c,
     }));
 
@@ -137,75 +145,39 @@ export const CustomersPage: React.FC = () => {
         setIsDrawerOpen(true);
     };
 
-    const handleOpenApproveModal = () => {
+    const handleOpenStatusModal = (action: "suspend" | "reactivate") => {
         setIsDrawerOpen(false);
-        setIsApproveModalOpen(true);
+        setStatusAction(action);
+        setStatusReason("");
+        setIsStatusModalOpen(true);
     };
 
-    const handleConfirmApprove = async () => {
+    const handleConfirmStatusChange = async () => {
         if (!selectedCustomer) return;
-        setActionLoading(true);
-        try {
-            const result = await approveRegistration(selectedCustomer.id);
-            setIsApproveModalOpen(false);
-            showToast(
-                `Registration approved for ${selectedCustomer.fullName}.${
-                    result.emailSent
-                        ? " Welcome email delivered."
-                        : " Email queued."
-                }`,
-                "success"
-            );
-            await loadData();
-        } catch (error) {
-            showToast(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to approve customer.",
-                "error"
-            );
-        } finally {
-            setActionLoading(false);
-        }
-    };
-
-    const handleOpenRejectModal = () => {
-        setIsDrawerOpen(false);
-        setRejectionReason("");
-        setIsRejectModalOpen(true);
-    };
-
-    const handleConfirmReject = async () => {
-        if (!selectedCustomer) return;
-        if (rejectionReason.trim().length < 5) {
-            showToast(
-                "Please provide a rejection reason (minimum 5 characters).",
-                "error"
-            );
+        if (statusReason.trim().length < 5) {
+            showToast("Please provide a reason (minimum 5 characters).", "error");
             return;
         }
-
         setActionLoading(true);
         try {
-            const result = await rejectRegistration(
+            await updateAccountStatus(
                 selectedCustomer.id,
-                rejectionReason.trim()
+                statusAction,
+                statusReason.trim()
             );
-            setIsRejectModalOpen(false);
+            setIsStatusModalOpen(false);
             showToast(
-                `Registration rejected for ${selectedCustomer.fullName}.${
-                    result.emailSent
-                        ? " Rejection update email sent."
-                        : " Email queued."
-                }`,
-                "info"
+                `${selectedCustomer.fullName} has been ${
+                    statusAction === "suspend" ? "suspended" : "reactivated"
+                }.`,
+                statusAction === "suspend" ? "info" : "success"
             );
             await loadData();
         } catch (error) {
             showToast(
                 error instanceof Error
                     ? error.message
-                    : "Failed to reject customer.",
+                    : "Failed to update customer status.",
                 "error"
             );
         } finally {
@@ -218,11 +190,10 @@ export const CustomersPage: React.FC = () => {
             {/* Page Header */}
             <div>
                 <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
-                    Customer Directory &amp; Registration Approval
+                    Customers Directory &amp; Account Governance
                 </h1>
                 <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                    Real-time MongoDB customer records, email OTP standing, and
-                    administrative decision desk
+                    Auto-activated customer accounts, email verification standing, and account moderation
                 </p>
             </div>
 
@@ -384,15 +355,15 @@ export const CustomersPage: React.FC = () => {
                     document.body.removeChild(link);
                     showToast("Exported customer ledger to CSV.", "info");
                 }}
-                actionLabel="Review Dossier"
+                actionLabel="View Profile"
             />
 
             {/* Detail Drawer */}
             {selectedCustomer && (
                 <DetailDrawer
                     isOpen={isDrawerOpen}
-                    title="Customer Application Dossier"
-                    subtitle={`Review registration details for ${selectedCustomer.fullName}`}
+                    title="Customer Profile Dossier"
+                    subtitle={`Account details and moderation controls for ${selectedCustomer.fullName}`}
                     data={{
                         id: selectedCustomer.id,
                         fullName: selectedCustomer.fullName,
@@ -406,81 +377,76 @@ export const CustomersPage: React.FC = () => {
                         emailVerificationStatus: selectedCustomer.emailVerified
                             ? "OTP Verified"
                             : "Unverified",
-                        accountStatus: selectedCustomer.status,
-                        approvalStatus: selectedCustomer.approvalStatus,
-                        rejectionReason:
-                            selectedCustomer.rejectionReason || "None",
-                        approvedBy: selectedCustomer.approvedBy?.name || "N/A",
-                        approvedAt: selectedCustomer.approvedAt
-                            ? new Date(
-                                  selectedCustomer.approvedAt
-                              ).toLocaleString("en-IN")
+                        accountStatus: selectedCustomer.status.toUpperCase(),
+                        activationMethod: getActivationLabel(selectedCustomer),
+                        activatedAt: selectedCustomer.activatedAt
+                            ? new Date(selectedCustomer.activatedAt).toLocaleString("en-IN")
                             : "N/A",
+                        moderationNote: selectedCustomer.rejectionReason || "None",
                     }}
                     type="customer"
                     onClose={() => setIsDrawerOpen(false)}
                     primaryActionLabel={
-                        selectedCustomer.approvalStatus === "approved"
-                            ? "Approved"
-                            : "Approve Customer"
+                        selectedCustomer.status === "suspended"
+                            ? "Reactivate Account"
+                            : undefined
                     }
                     onPrimaryAction={
-                        selectedCustomer.approvalStatus !== "approved"
-                            ? handleOpenApproveModal
+                        selectedCustomer.status === "suspended"
+                            ? () => handleOpenStatusModal("reactivate")
                             : undefined
                     }
                     secondaryActionLabel={
-                        selectedCustomer.approvalStatus === "rejected"
-                            ? "Rejected"
-                            : "Reject Customer"
+                        selectedCustomer.status !== "suspended"
+                            ? "Suspend Account"
+                            : undefined
                     }
                     onSecondaryAction={
-                        selectedCustomer.approvalStatus !== "rejected"
-                            ? handleOpenRejectModal
+                        selectedCustomer.status !== "suspended"
+                            ? () => handleOpenStatusModal("suspend")
                             : undefined
                     }
                 />
             )}
 
-            {/* Approve Confirmation Modal */}
+            {/* Suspend / Reactivate Confirmation Modal */}
             <ConfirmationModal
-                isOpen={isApproveModalOpen}
-                title={`Approve Customer: ${selectedCustomer?.fullName}`}
-                message={`Are you sure you want to approve this customer registration? This will mark their account as active, allow them to sign in via Email OTP, and dispatch a welcome confirmation email.`}
-                confirmText={actionLoading ? "Approving…" : "Confirm Approval"}
-                confirmType="primary"
-                confirmDisabled={actionLoading}
-                onConfirm={handleConfirmApprove}
-                onClose={() => setIsApproveModalOpen(false)}
-            />
-
-            {/* Reject Confirmation Modal with Reason Input */}
-            <ConfirmationModal
-                isOpen={isRejectModalOpen}
-                title={`Reject Customer: ${selectedCustomer?.fullName}`}
-                message={`Please specify an administrative rejection reason. This reason will be safely communicated in the notification email sent to ${selectedCustomer?.email}.`}
-                confirmText={actionLoading ? "Rejecting…" : "Confirm Rejection"}
-                confirmType="danger"
-                confirmDisabled={
-                    actionLoading || rejectionReason.trim().length < 5
+                isOpen={isStatusModalOpen}
+                title={
+                    statusAction === "suspend"
+                        ? `Suspend Customer: ${selectedCustomer?.fullName}`
+                        : `Reactivate Customer: ${selectedCustomer?.fullName}`
                 }
-                onConfirm={handleConfirmReject}
-                onClose={() => setIsRejectModalOpen(false)}
+                message={
+                    statusAction === "suspend"
+                        ? `Suspending ${selectedCustomer?.fullName} will immediately block sign-in and revoke active sessions.`
+                        : `Reactivating ${selectedCustomer?.fullName} will restore customer portal sign-in access.`
+                }
+                confirmText={
+                    actionLoading
+                        ? "Updating…"
+                        : statusAction === "suspend"
+                          ? "Confirm Suspension"
+                          : "Confirm Reactivation"
+                }
+                confirmType={statusAction === "suspend" ? "danger" : "primary"}
+                confirmDisabled={actionLoading || statusReason.trim().length < 5}
+                onConfirm={handleConfirmStatusChange}
+                onClose={() => setIsStatusModalOpen(false)}
             >
                 <div className="space-y-2">
                     <label className="block text-xs font-bold uppercase tracking-wider text-[#101F30] dark:text-[#F8F6F1]">
-                        Rejection Reason <span className="text-red-500">*</span>
+                        Audit Reason <span className="text-red-500">*</span>
                     </label>
                     <textarea
-                        value={rejectionReason}
-                        onChange={(e) => setRejectionReason(e.target.value)}
-                        placeholder="e.g. Identity documentation could not be verified against municipal records."
+                        value={statusReason}
+                        onChange={(e) => setStatusReason(e.target.value)}
+                        placeholder="e.g. Policy violation review or verified customer request."
                         rows={3}
                         className="w-full rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#142232] p-2.5 text-xs text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-none"
                     />
                     <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
-                        Minimum 5 characters. Must be courteous, professional,
-                        and clear.
+                        Minimum 5 characters. Recorded in the administrative audit log.
                     </p>
                 </div>
             </ConfirmationModal>

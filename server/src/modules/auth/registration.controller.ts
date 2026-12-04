@@ -24,7 +24,10 @@ import {
     type CustomerRegistrationInput,
     type ProviderRegistrationInput,
 } from "./registration.validation.js";
-import { queueAccountEmail } from "../../services/email/email.service.js";
+import {
+    queueAccountEmail,
+    sendAccountActivation,
+} from "../../services/email/email.service.js";
 
 type FilesMap = Record<string, Express.Multer.File[]>;
 
@@ -150,18 +153,22 @@ export async function registerCustomer(
             CLOUDINARY_FOLDERS.AVATARS
         );
 
+        const now = new Date();
         const user = await UserModel.create({
             email: normalizedEmail,
             normalizedEmail,
             fullName: data.fullName,
             mobile: normalizedMobile,
             role: "customer",
-            status: "pending",
-            accountStatus: "pending",
-            approvalStatus: "pending",
+            status: "active",
+            accountStatus: "active",
+            approvalStatus: "approved",
+            activationSource: "automatic",
+            activatedAt: now,
+            approvedAt: now,
             emailVerified: true,
-            registrationReceiptPending: true,
-            emailVerifiedAt: new Date(),
+            activationEmailPending: true,
+            emailVerifiedAt: now,
             phoneVerified: false,
             profilePhoto: photo ? toAsset(photo) : undefined,
             location: {
@@ -195,14 +202,21 @@ export async function registerCustomer(
             // Optional address initialization
         }
 
-        await queueAccountEmail(user, "receipt").catch(() => {
-            console.error("[EmailService] Registration receipt will be retried.");
+        const emailSent = await sendAccountActivation(user).catch(() => {
+            console.error("[EmailService] Customer activation email delivery failed.");
+            return false;
         });
+
         res.status(201).json({
             success: true,
-            message:
-                "Registration submitted successfully. Your account is awaiting administrator approval.",
-            data: { user: toSafeUser(user) },
+            message: emailSent
+                ? "Registration complete! Your NEXORA customer account is active and your login details have been sent to your verified email."
+                : "Registration complete and your NEXORA customer account is active, but we could not deliver your login email right now. Use Forgot Password on the sign-in page to set your password.",
+            data: {
+                user: toSafeUser(user),
+                activated: true,
+                emailSent: Boolean(emailSent),
+            },
         });
     } catch (error) {
         await releaseRegistrationChallenge(data.challengeId);

@@ -24,6 +24,8 @@ export interface RegistrationItem {
     createdAt: string;
     registeredAt: string;
     approvedAt?: string;
+    activationSource?: "automatic" | "admin" | "migration";
+    activatedAt?: string;
     approvedBy?: { id: string; name: string; email: string } | null;
     rejectedAt?: string;
     rejectedBy?: { id: string; name: string; email: string } | null;
@@ -191,6 +193,20 @@ export function decideProviderKyc(
         {
             method: "PATCH",
             body: JSON.stringify({ status, remarks, reason }),
+        }
+    );
+}
+
+export function updateAccountStatus(
+    id: string,
+    action: "suspend" | "reactivate",
+    reason: string
+): Promise<{ id: string; status: string; accountStatus: string }> {
+    return adminApi<{ id: string; status: string; accountStatus: string }>(
+        `/admin/registrations/${id}/status`,
+        {
+            method: "PATCH",
+            body: JSON.stringify({ action, reason }),
         }
     );
 }

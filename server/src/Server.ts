@@ -7,6 +7,8 @@ import { retryPendingEmailOutbox } from "./services/email/email.service.js";
 import { reviewService } from "./modules/reviews/review.service.js";
 import { ongoingEnquiryService } from "./modules/ongoingEnquiries/ongoingEnquiry.service.js";
 import { attachChatSocket } from "./socket/chatSocket.js";
+import { matchingService } from "./modules/matching/matching.service.js";
+import { ManpowerRequirementModel } from "./modules/customers/customer.model.js";
 
 const server = http.createServer(app);
 let outboxTimer: NodeJS.Timeout | undefined;
@@ -14,6 +16,8 @@ let reminderTimer: NodeJS.Timeout | undefined;
 let ongoingExpiryTimer: NodeJS.Timeout | undefined;
 let outboxRun: Promise<unknown> | undefined;
 let ongoingExpiryRun: Promise<unknown> | undefined;
+let matchingTimer: NodeJS.Timeout | undefined;
+let matchingRun: Promise<unknown> | undefined;
 
 function pollEmailOutbox(): void {
     if (outboxRun) return;
@@ -28,6 +32,16 @@ function pollOverdueOngoingEnquiries(): void {
         .expireOverdueEnquiries()
         .catch(() => console.error("[OngoingEnquiry] Expiry sweep failed."))
         .finally(() => { ongoingExpiryRun = undefined; });
+}
+
+function pollMatchingEngine(): void {
+    if (matchingRun) return;
+    matchingRun = matchingService
+        .processMatchingEngineCycle()
+        .catch((err) => console.error("[MatchingEngine] Background cycle failed:", err?.message || err))
+        .finally(() => {
+            matchingRun = undefined;
+        });
 }
 
 // Initialize Socket.IO with CORS settings aligned with env configuration
@@ -48,6 +62,7 @@ async function startServer(): Promise<void> {
     try {
         // Connect to MongoDB Atlas
         await connectDatabase();
+        await ManpowerRequirementModel.syncIndexes().catch(() => {});
         pollEmailOutbox();
         pollOverdueOngoingEnquiries();
         outboxTimer = setInterval(pollEmailOutbox, 5_000).unref();
@@ -55,6 +70,8 @@ async function startServer(): Promise<void> {
         reminderTimer = setInterval(() => {
             void reviewService.dispatchPendingReviewReminders().catch(() => undefined);
         }, 6 * 60 * 60 * 1000).unref();
+        pollMatchingEngine();
+        matchingTimer = setInterval(pollMatchingEngine, 5_000).unref();
 
         // Start listening on configured PORT
         server.listen(env.PORT, () => {
@@ -77,6 +94,7 @@ async function shutdown(signal: string): Promise<void> {
     clearInterval(outboxTimer);
     clearInterval(reminderTimer);
     clearInterval(ongoingExpiryTimer);
+    clearInterval(matchingTimer);
     console.log(
         `\n🛑 [Server] Received ${signal}. Starting graceful shutdown...`
     );
@@ -89,6 +107,7 @@ async function shutdown(signal: string): Promise<void> {
         console.log("🛑 [HTTP] Server stopped listening for new requests.");
         try {
             await outboxRun;
+            await matchingRun;
             await disconnectDatabase();
             console.log("✅ [Server] Graceful shutdown completed cleanly.");
             process.exit(0);

@@ -107,6 +107,7 @@ export interface RegistrationApprovalEmailParams {
     fullName: string;
     role: "customer" | "provider";
     kycVerified?: boolean;
+    autoActivated?: boolean;
     loginUrl?: string;
     loginEmail?: string;
     temporaryPassword?: string;
@@ -152,11 +153,21 @@ export function renderRegistrationApprovalEmail(
 } {
     const loginUrl = params.loginUrl || new URL("/login", env.CLIENT_URL).toString();
     const hasTempPassword = Boolean(params.temporaryPassword);
-    const subject = hasTempPassword
-        ? "NEXORA — Account Approved & Your Login Credentials"
-        : "Welcome to NEXORA — Your Registration Has Been Approved";
+    const isAutoCustomer = params.role === "customer" && Boolean(params.autoActivated);
+    const subject = isAutoCustomer
+        ? "NEXORA — Your Account Is Ready"
+        : hasTempPassword
+          ? "NEXORA — Account Approved & Your Login Credentials"
+          : "Welcome to NEXORA — Your Registration Has Been Approved";
 
     const isProvider = params.role === "provider";
+    const badgeLabel = isAutoCustomer ? "Active" : "Approved";
+    const introSentence = isAutoCustomer
+        ? "Your NEXORA customer registration is complete and your account is now active. You can sign in immediately using the details below."
+        : "Congratulations! Your NEXORA registration has been reviewed and approved by our administrative team.";
+    const introText = isAutoCustomer
+        ? "Your NEXORA customer registration is complete and your account is now active."
+        : "Congratulations! Your NEXORA registration has been approved.";
     const providerDispatchNote = isProvider
         ? params.kycVerified
             ? "Your identity documents and trade credentials have been verified. You are now active for client dispatches."
@@ -173,7 +184,7 @@ export function renderRegistrationApprovalEmail(
     const text = [
         `Hello ${params.fullName},`,
         "",
-        "Congratulations! Your NEXORA registration has been approved.",
+        introText,
         "",
         hasTempPassword ? "Your account login details are:" : "",
         params.loginEmail ? `Login Email: ${params.loginEmail}` : "",
@@ -217,7 +228,7 @@ export function renderRegistrationApprovalEmail(
                   </td>
                   <td align="right">
                     <span style="display: inline-block; padding: 4px 12px; border-radius: 9999px; background-color: rgba(198, 165, 107, 0.15); border: 1px solid #C6A56B; color: #C6A56B; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;">
-                      Approved
+                      ${badgeLabel}
                     </span>
                   </td>
                 </tr>
@@ -235,7 +246,7 @@ export function renderRegistrationApprovalEmail(
                 Hello <strong>${escapeHtml(params.fullName)}</strong>,
               </p>
               <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.6; color: #101F30;">
-                Congratulations! Your NEXORA registration has been reviewed and approved by our administrative team.
+                ${introSentence}
               </p>
               ${
                   hasTempPassword

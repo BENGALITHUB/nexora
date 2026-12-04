@@ -19,6 +19,7 @@ import {
     type BookingStatus,
 } from "./provider.constants.js";
 import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
+import { matchingService } from "../matching/matching.service.js";
 import {
     sendKycStatusEmail,
     sendAccountActivation,
@@ -933,31 +934,53 @@ export class ProviderService {
             await this.expireStaleOffersForProvider(userId).catch(() => undefined);
         }
 
-        const offers = await ServiceOfferModel.find({
+        const now = new Date();
+        const offers: any[] = await ServiceOfferModel.find({
             $or: [
-                { providerId: userId, status: "PENDING" },
+                { providerId: userId, status: "PENDING", dispatchOffers: { $size: 0 } },
                 { dispatchOffers: { $elemMatch: { providerId: userId, status: "PENDING" } } },
             ],
             status: "PENDING",
-            expiresAt: { $gt: new Date() },
+            "matchingMeta.isPaused": { $ne: true },
+            expiresAt: { $gt: now },
         }).sort({ createdAt: -1 });
 
-        return offers.map((offer) => ({
-            id: offer.offerId,
-            customer: offer.customerName,
-            phone: offer.customerPhone,
-            service: offer.serviceName,
-            category: offer.category,
-            description: offer.description,
-            location: offer.address,
-            distance: `${offer.distanceKm ?? 0} km away`,
-            date: offer.requestedDate,
-            time: offer.preferredTime,
-            urgency: offer.urgency,
-            budget: `₹${offer.budget ?? 0}`,
-            expiresAt: offer.expiresAt.toISOString(),
-            status: offer.status,
-        }));
+        return offers.map((offer) => {
+            const myOffer = Array.isArray(offer.dispatchOffers)
+                ? offer.dispatchOffers.find(
+                      (d: any) =>
+                          String(d.providerId) === String(userId) && d.status === "PENDING"
+                  )
+                : null;
+            const distanceVal =
+                typeof myOffer?.distanceKm === "number" ? myOffer.distanceKm : offer.distanceKm;
+            const effectiveExpiry = myOffer?.expiresAt || offer.expiresAt;
+
+            return {
+                id: offer.offerId,
+                dispatchId:
+                    offer.matchingMeta?.dispatchId ||
+                    `DSP-${String(offer.offerId || "").replace(/^REQ-/, "")}`,
+                roundBand: myOffer?.roundBand ?? offer.matchingMeta?.currentRound ?? 1,
+                batchNumber: myOffer?.batchNumber ?? offer.matchingMeta?.batchNumber ?? 1,
+                customer: offer.customerName,
+                phone: offer.customerPhone,
+                service: offer.serviceName,
+                category: offer.category,
+                subcategory: offer.subcategory,
+                description: offer.description,
+                location: offer.address,
+                distanceKm: distanceVal ?? null,
+                distance:
+                    typeof distanceVal === "number" ? `${distanceVal} km away` : "Local zone",
+                date: offer.requestedDate,
+                time: offer.preferredTime,
+                urgency: offer.urgency,
+                budget: offer.budget ? `₹${offer.budget}` : "Standard tariff",
+                expiresAt: new Date(effectiveExpiry).toISOString(),
+                status: offer.status,
+            };
+        });
     }
 
     async expireStaleOffersForProvider(userId: string): Promise<void> {
@@ -1233,6 +1256,8 @@ export class ProviderService {
         const alreadyAssigned =
             existingOffer.status === "ACCEPTED" ||
             existingOffer.dispatchStatus === "PROVIDER_ASSIGNED" ||
+            existingOffer.dispatchStatus === "PROVIDER_ACCEPTED" ||
+            existingOffer.dispatchStatus === "ASSIGNED" ||
             (Array.isArray(existingOffer.dispatchOffers) &&
                 existingOffer.dispatchOffers.some((d: any) => d.status === "ACCEPTED")) ||
             (existingOffer.providerId &&
@@ -1247,8 +1272,21 @@ export class ProviderService {
             );
         }
 
-        if (existingOffer.status !== "PENDING" || existingOffer.expiresAt < new Date()) {
-            throw new ApiError(400, "OFFER_EXPIRED", "This offer has already expired or been assigned.");
+        if (
+            existingOffer.status !== "PENDING" ||
+            existingOffer.matchingMeta?.isPaused ||
+            existingOffer.expiresAt < new Date()
+        ) {
+            throw new ApiError(400, "OFFER_EXPIRED", "This offer has already expired, been paused, or been assigned.");
+        }
+
+        if (Array.isArray(existingOffer.dispatchOffers) && existingOffer.dispatchOffers.length > 0) {
+            const myOffer = existingOffer.dispatchOffers.find(
+                (d: any) => String(d.providerId) === String(userId) && d.status === "PENDING"
+            );
+            if (!myOffer || (myOffer.expiresAt && new Date(myOffer.expiresAt) < new Date())) {
+                throw new ApiError(400, "OFFER_EXPIRED", "Your dispatch offer is no longer active.");
+            }
         }
 
         if (

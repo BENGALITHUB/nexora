@@ -23,6 +23,7 @@ import {
     resolveOneTimeServiceDurationMinutes,
 } from "../ongoingEnquiries/recurringSchedule.service.js";
 import { sendManpowerEventEmail } from "../../services/email/email.service.js";
+import { matchingService } from "../matching/matching.service.js";
 
 function escapeRegex(text: string): string {
     return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -435,132 +436,38 @@ export class AdminServiceRequestService {
         if (!offer) {
             throw new ApiError(404, "SERVICE_REQUEST_NOT_FOUND", "Service request not found.");
         }
+        const { candidates } = await matchingService.discoverEligibleProviders(offer, {
+            search: filters?.search,
+            availableOnly: filters?.availableOnly,
+        });
 
-        const providerQuery: Record<string, unknown> = {
-            role: "provider",
-            status: "active",
-            approvalStatus: "approved",
-            "providerProfile.kycStatus": "verified",
-        };
-        if (filters?.availableOnly) {
-            providerQuery["providerProfile.isAvailable"] = true;
-        }
-        if (filters?.search?.trim()) {
-            const regex = new RegExp(escapeRegex(filters.search.trim()), "i");
-            providerQuery.$or = [
-                { fullName: regex },
-                { "providerProfile.mainCategory": regex },
-                { "providerProfile.skills": regex },
-                { "providerProfile.serviceArea": regex },
-                { "location.city": regex },
-            ];
-        }
-
-        const [providers, conflictingBookings, activeEngagements] = await Promise.all([
-            UserModel.find(providerQuery)
-                .select("fullName mobile location providerProfile")
-                .lean(),
-            BookingModel.find({
-                scheduledDate: offer.requestedDate,
-                scheduledTime: offer.preferredTime,
-                status: {
-                    $in: [
-                        "PROVIDER_ASSIGNED",
-                        "PROVIDER_ACCEPTED",
-                        "PROVIDER_EN_ROUTE",
-                        "PROVIDER_ARRIVED",
-                        "SERVICE_STARTED",
-                    ],
-                },
-            } as Record<string, any>)
-                .select("providerId")
-                .lean(),
-            canQueryModel(OngoingEngagementModel)
-                ? OngoingEngagementModel.find({
-                      status: "ACTIVE",
-                  })
-                      .select("providerId agreedFrequency startDate endDate durationType recurringSchedule")
-                      .lean()
-                : Promise.resolve([]),
-        ]);
-
-        const busySet = new Set(conflictingBookings.map((b: any) => String(b.providerId)));
         const offerStartMins = parseTimeToMinutes(offer.preferredTime);
-        const ongoingBusySet = new Set<string>();
-        if (offerStartMins !== null) {
+        if (offerStartMins !== null && candidates.length > 0 && canQueryModel(OngoingEngagementModel)) {
+            const activeEngagements = await OngoingEngagementModel.find({
+                providerId: { $in: candidates.map((c: any) => c.id) },
+                status: "ACTIVE",
+            })
+                .select("providerId agreedFrequency startDate endDate durationType recurringSchedule")
+                .lean();
             const offerDurationMins = await resolveOneTimeServiceDurationMinutes({
                 serviceName: offer.serviceName,
                 category: offer.category,
             });
             const offerEndMins = offerStartMins + offerDurationMins;
+            const ongoingBusySet = new Set<string>();
             for (const eng of activeEngagements as any[]) {
                 const occ = getEngagementOccurrenceForDate(eng, offer.requestedDate);
                 if (occ && intervalsOverlap(offerStartMins, offerEndMins, occ.startMinutes, occ.endMinutes)) {
                     ongoingBusySet.add(String(eng.providerId));
                 }
             }
+            return candidates.map((c: any) => ({
+                ...c,
+                hasConflict: Boolean(c.hasConflict) || ongoingBusySet.has(String(c.id)),
+            }));
         }
 
-        return providers
-            .map((p: any) => {
-                const pp = p.providerProfile || {};
-                const catMatch =
-                    (pp.mainCategory || "").toLowerCase() === (offer.category || "").toLowerCase() ||
-                    (pp.additionalCategories || []).some(
-                        (c: string) => c.toLowerCase() === (offer.category || "").toLowerCase()
-                    );
-
-                let distanceKm: number | null = null;
-                const provCoords = pp.coordinates?.coordinates;
-                if (
-                    typeof offer.latitude === "number" &&
-                    typeof offer.longitude === "number" &&
-                    Array.isArray(provCoords) &&
-                    provCoords.length === 2
-                ) {
-                    distanceKm = haversineKm(
-                        offer.latitude,
-                        offer.longitude,
-                        provCoords[1],
-                        provCoords[0]
-                    );
-                }
-
-                const scheduleAvailable = isProviderAvailableForSlot(
-                    pp,
-                    offer.requestedDate,
-                    offer.preferredTime,
-                    offer.urgency
-                );
-
-                return {
-                    id: String(p._id),
-                    name: p.fullName,
-                    mobile: p.mobile,
-                    category: pp.mainCategory || "General",
-                    skills: pp.skills || [],
-                    area: pp.serviceArea || p.location?.city || "Dinhata",
-                    yearsExperience: pp.yearsExperience || 0,
-                    averageRating: pp.averageRating || 5.0,
-                    isAvailable: pp.isAvailable !== false,
-                    scheduleAvailable,
-                    hasConflict:
-                        busySet.has(String(p._id)) ||
-                        ongoingBusySet.has(String(p._id)) ||
-                        !scheduleAvailable,
-                    categoryMatch: catMatch,
-                    distanceKm,
-                };
-            })
-            .sort((a, b) => {
-                if (a.categoryMatch !== b.categoryMatch) return a.categoryMatch ? -1 : 1;
-                if (a.hasConflict !== b.hasConflict) return a.hasConflict ? 1 : -1;
-                if (a.isAvailable !== b.isAvailable) return a.isAvailable ? -1 : 1;
-                if (a.distanceKm !== null && b.distanceKm !== null) {
-                    return a.distanceKm - b.distanceKm;
-                }
-                return b.averageRating - a.averageRating;
-            });
+        return candidates;
     }
 
     async startOrRetryMatching(
@@ -569,141 +476,18 @@ export class AdminServiceRequestService {
         requestedRound?: number,
         ip = "127.0.0.1"
     ) {
-        const offer: any = await ServiceOfferModel.findOne({ offerId });
-        if (!offer) {
-            throw new ApiError(404, "SERVICE_REQUEST_NOT_FOUND", "Service request not found.");
-        }
-
-        const ds = deriveDispatchStatus(offer);
-        if (["REJECTED", "CANCELLED", "PROVIDER_ACCEPTED", "ASSIGNED", "IN_PROGRESS", "COMPLETED", "CUSTOMER_CONFIRMED"].includes(ds)) {
-            throw new ApiError(
-                409,
-                "MATCHING_NOT_ALLOWED",
-                `Cannot run provider matching in ${ds} state.`
-            );
-        }
-        if (offer.reviewStatus === "REJECTED" || ds === "PENDING_REVIEW") {
-            throw new ApiError(
-                409,
-                "APPROVAL_REQUIRED",
-                "Approve the service request before starting provider matching."
-            );
-        }
-
-        const prefs = await getPlatformPreferences().catch(() => null);
-        const batchSize = prefs?.matching?.maxDispatchCandidates ?? 5;
-        const timeoutSeconds = prefs?.matching?.providerTimeoutSeconds ?? 300;
-        const roundNum = Math.min(3, Math.max(1, requestedRound || (offer.matchingMeta?.currentRound ?? 1)));
-        const band = RADIUS_BANDS[roundNum - 1];
-
-        const candidates = await this.findEligibleProviders(offerId, { availableOnly: true });
-        const eligible = candidates.filter((c) => {
-            if (!c.categoryMatch || c.hasConflict) return false;
-            if (c.distanceKm !== null && c.distanceKm > band.maxKm) return false;
-            return true;
-        });
-
-        const selected = eligible.slice(0, batchSize);
-        const now = new Date();
-        const expiresAt = new Date(now.getTime() + Math.max(timeoutSeconds, 300) * 1000);
-
-        if (selected.length === 0) {
-            const prev = ds;
-            offer.status = "NO_MATCH";
-            offer.dispatchStatus = "NO_MATCH";
-            offer.matchingMeta = {
-                candidatesEvaluated: candidates.length,
-                radiusTierKm: band.maxKm,
-                currentRound: roundNum,
-                noMatchReason: `No available KYC-verified ${offer.category} providers found in Round ${roundNum} (${band.minKm}–${band.maxKm} km).`,
-            };
-            offer.history = offer.history || [];
-            offer.history.push({
-                previousState: prev,
-                nextState: "NO_MATCH",
-                actorId: new Types.ObjectId(admin.id),
-                actorRole: "admin",
-                actorName: admin.fullName,
-                reason: offer.matchingMeta.noMatchReason,
-                timestamp: now,
-            });
-            await offer.save();
-
-            await recordAuditLog({
-                admin,
-                action: "SERVICE_REQUEST_NO_MATCH",
-                module: "Service Requests",
-                recordId: offer.offerId,
-                reason: offer.matchingMeta.noMatchReason,
-                ip,
-            });
-
-            return offer.toObject();
-        }
-
-        const existingOfferSet = new Set(
-            (offer.dispatchOffers || []).map((d: any) => String(d.providerId))
-        );
-
-        for (const prov of selected) {
-            if (!existingOfferSet.has(prov.id)) {
-                offer.dispatchOffers.push({
-                    providerId: new Types.ObjectId(prov.id),
-                    providerName: prov.name,
-                    distanceKm: prov.distanceKm ?? undefined,
-                    roundBand: roundNum,
-                    sentAt: now,
-                    expiresAt,
-                    status: "PENDING",
-                });
-            }
-
-            await ProviderNotificationModel.create({
-                recipientId: new Types.ObjectId(prov.id),
-                type: "OFFER",
-                title: `New Service Offer (${offer.offerId})`,
-                message: `${offer.serviceName} in ${offer.address} on ${offer.requestedDate} (${offer.preferredTime}).`,
-                link: "/provider/requests",
-            }).catch(() => {});
-        }
-
-        // Keep top candidate in providerId for legacy single-offer queries while dispatchStatus is OFFER_SENT
-        if (!offer.providerId && selected[0]) {
-            offer.providerId = new Types.ObjectId(selected[0].id);
-        }
-        const prev = ds;
-        offer.status = "PENDING";
-        offer.dispatchStatus = "OFFER_SENT";
-        offer.expiresAt = expiresAt;
-        offer.matchingMeta = {
-            candidatesEvaluated: candidates.length,
-            radiusTierKm: band.maxKm,
-            currentRound: roundNum,
-            providerAssignedName: undefined,
-            noMatchReason: undefined,
-        };
-        offer.history = offer.history || [];
-        offer.history.push({
-            previousState: prev,
-            nextState: "OFFER_SENT",
-            actorId: new Types.ObjectId(admin.id),
-            actorRole: "admin",
-            actorName: admin.fullName,
-            reason: `Round ${roundNum} (${band.minKm}–${band.maxKm} km): sent offers to ${selected.length} verified provider(s).`,
-            timestamp: now,
-        });
-        await offer.save();
-
-        await recordAuditLog({
-            admin,
-            action: "START_PROVIDER_MATCHING",
-            module: "Service Requests",
-            recordId: offer.offerId,
-            reason: `Sent offers to ${selected.length} provider(s) in Round ${roundNum} (${band.maxKm} km)`,
+        return matchingService.dispatchNextBatch({
+            offerId,
+            actor: {
+                id: admin.id,
+                role: "admin",
+                name: admin.fullName,
+                email: admin.email,
+            },
+            requestedRound,
+            allowActiveOverwrite: true,
             ip,
         });
-
-        return offer.toObject();
     }
 
     async manualAssignProvider(
@@ -725,7 +509,7 @@ export class AdminServiceRequestService {
             );
         }
 
-        const provider = await UserModel.findOne({
+        const provider: any = await UserModel.findOne({
             _id: providerId,
             role: "provider",
             status: "active",
@@ -738,6 +522,39 @@ export class AdminServiceRequestService {
                 404,
                 "PROVIDER_NOT_ELIGIBLE",
                 "Selected provider must have an active, approved, KYC-verified account."
+            );
+        }
+
+        if (provider.providerProfile?.isAvailable === false) {
+            throw new ApiError(
+                409,
+                "PROVIDER_UNAVAILABLE",
+                "Selected provider is currently offline / unavailable for dispatch."
+            );
+        }
+
+        const conflict = await BookingModel.findOne({
+            providerId: provider._id,
+            scheduledDate: offer.requestedDate,
+            scheduledTime: offer.preferredTime,
+            status: {
+                $in: [
+                    "PROVIDER_ASSIGNED",
+                    "PROVIDER_ACCEPTED",
+                    "PROVIDER_EN_ROUTE",
+                    "PROVIDER_ARRIVED",
+                    "SERVICE_STARTED",
+                ],
+            },
+        } as Record<string, any>)
+            .select("bookingId")
+            .lean();
+
+        if (conflict) {
+            throw new ApiError(
+                409,
+                "PROVIDER_SCHEDULE_CONFLICT",
+                `Provider already has a conflicting booking (${conflict.bookingId}) at ${offer.requestedDate} ${offer.preferredTime}.`
             );
         }
 
