@@ -1,4 +1,6 @@
 import { adminRequest } from "./adminApiClient";
+import type { SupportAttachment } from "../../components/support/TicketAttachmentPicker";
+import type { SupportTicketMessageItem } from "../../components/support/TicketSupportChatBox";
 
 export interface AdminProfileData {
     id: string;
@@ -80,6 +82,18 @@ export interface PlatformPreferencesData {
         requireNumber: boolean;
         requireSpecialChar: boolean;
         forceChangeOnFirstLogin: boolean;
+    };
+    legalPolicies?: {
+        customer?: {
+            termsAndConditions?: string[];
+            privacyPolicy?: string[];
+            updatedAt?: string;
+        };
+        provider?: {
+            termsAndConditions?: string[];
+            privacyPolicy?: string[];
+            updatedAt?: string;
+        };
     };
     updatedAt?: string;
 }
@@ -432,4 +446,99 @@ export interface AdminSidebarCounts {
 
 export function getAdminSidebarCounts(): Promise<AdminSidebarCounts> {
     return requestAdmin<AdminSidebarCounts>("/admin/sidebar-counts");
+}
+
+export interface AdminSupportTicketItem {
+    id: string;
+    ticketId: string;
+    creatorId: string;
+    creatorRole: "customer" | "provider";
+    creatorName?: string;
+    creatorEmail?: string;
+    creatorMobile?: string;
+    category:
+        | "PAYMENT_DISPUTE"
+        | "CUSTOMER_ISSUE"
+        | "KYC_INQUIRY"
+        | "APP_ISSUE"
+        | "SAFETY_REPORT";
+    subject: string;
+    description: string;
+    bookingId?: string;
+    attachments: SupportAttachment[];
+    status: "OPEN" | "UNDER_REVIEW" | "RESOLVED" | "REJECTED";
+    createdAt: string;
+    updatedAt?: string;
+    resolutionNote?: string;
+    messageCount: number;
+    unreadCount: number;
+}
+
+export function getAdminSupportTickets(params?: {
+    status?: string;
+    creatorRole?: string;
+}): Promise<AdminSupportTicketItem[]> {
+    const qs = new URLSearchParams();
+    if (params?.status && params.status !== "ALL") qs.set("status", params.status);
+    if (params?.creatorRole && params.creatorRole !== "ALL") {
+        qs.set("creatorRole", params.creatorRole);
+    }
+    const query = qs.toString();
+    return requestAdmin<AdminSupportTicketItem[]>(
+        `/admin/support${query ? `?${query}` : ""}`
+    );
+}
+
+export function updateAdminSupportTicket(
+    ticketId: string,
+    body: {
+        status?: "OPEN" | "UNDER_REVIEW" | "RESOLVED" | "REJECTED";
+        adminRemarks?: string;
+    }
+): Promise<AdminSupportTicketItem> {
+    return requestAdmin<AdminSupportTicketItem>(
+        `/admin/support/${encodeURIComponent(ticketId)}`,
+        {
+            method: "PATCH",
+            body: JSON.stringify(body),
+        }
+    );
+}
+
+export async function getAdminTicketMessages(
+    ticketId: string
+): Promise<SupportTicketMessageItem[]> {
+    const data = await requestAdmin<{ messages: SupportTicketMessageItem[] }>(
+        `/admin/support/${encodeURIComponent(ticketId)}/messages`
+    );
+    return data.messages ?? [];
+}
+
+export function sendAdminTicketMessage(
+    ticketId: string,
+    text: string,
+    attachments: File[] = []
+): Promise<SupportTicketMessageItem> {
+    if (attachments.length > 0) {
+        const formData = new FormData();
+        formData.append("text", text);
+        for (const file of attachments) {
+            formData.append("attachments", file);
+        }
+        return requestAdmin<SupportTicketMessageItem>(
+            `/admin/support/${encodeURIComponent(ticketId)}/messages`,
+            {
+                method: "POST",
+                body: formData,
+            }
+        );
+    }
+
+    return requestAdmin<SupportTicketMessageItem>(
+        `/admin/support/${encodeURIComponent(ticketId)}/messages`,
+        {
+            method: "POST",
+            body: JSON.stringify({ text }),
+        }
+    );
 }

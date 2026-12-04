@@ -3,6 +3,8 @@ import { providerController } from "../modules/providers/provider.controller.js"
 import { authenticate } from "../middleware/authenticate.js";
 import { authorize } from "../middleware/authorize.js";
 import { validateBody } from "../middleware/validate.js";
+import { requireTrustedOrigin } from "../middleware/trustedOrigin.js";
+import { memoryDocumentUpload } from "../middleware/upload.js";
 import {
     updateAvailabilitySchema,
     updateProfileSchema,
@@ -112,7 +114,9 @@ providerRouter.put(
 // Grievance & Support Tickets
 providerRouter.post(
     "/support",
+    requireTrustedOrigin,
     authorize("provider"),
+    memoryDocumentUpload.array("attachments", 3),
     validateBody(createSupportTicketSchema),
     providerController.createSupportTicket.bind(providerController)
 );
@@ -121,6 +125,20 @@ providerRouter.get(
     "/support",
     authorize("provider"),
     providerController.getSupportTickets.bind(providerController)
+);
+
+providerRouter.get(
+    "/support/:ticketId/messages",
+    authorize("provider"),
+    providerController.getSupportTicketMessages.bind(providerController)
+);
+
+providerRouter.post(
+    "/support/:ticketId/messages",
+    requireTrustedOrigin,
+    authorize("provider"),
+    memoryDocumentUpload.array("attachments", 3),
+    providerController.sendSupportTicketMessage.bind(providerController)
 );
 
 export default providerRouter;

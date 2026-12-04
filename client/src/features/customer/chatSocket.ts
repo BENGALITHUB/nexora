@@ -10,12 +10,13 @@ function resolveSocketOrigin(): string {
     }
 }
 
-export function createChatSocket(): Socket {
+export function createChatSocket(portal?: "admin" | "public"): Socket {
     return io(resolveSocketOrigin(), {
         withCredentials: true,
         autoConnect: true,
         reconnection: true,
         reconnectionAttempts: Infinity,
         reconnectionDelay: 1000,
+        ...(portal ? { auth: { portal } } : {}),
     });
 }

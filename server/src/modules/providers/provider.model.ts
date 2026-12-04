@@ -250,11 +250,29 @@ export const ProviderNotificationModel = model(
     providerNotificationSchema
 );
 
+const supportAttachmentSchema = new Schema(
+    {
+        publicId: { type: String, required: true },
+        secureUrl: { type: String, required: true },
+        resourceType: { type: String, default: "image" },
+        format: String,
+        originalName: String,
+        mimeType: String,
+        bytes: Number,
+    },
+    { _id: false }
+);
+
 // --- Support Ticket Model ---
 const supportTicketSchema = new Schema(
     {
         ticketId: { type: String, required: true, unique: true, index: true },
         providerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+        creatorRole: {
+            type: String,
+            enum: ["customer", "provider"],
+            default: "customer",
+        },
         category: {
             type: String,
             enum: [
@@ -269,6 +287,7 @@ const supportTicketSchema = new Schema(
         subject: { type: String, required: true, maxlength: 150 },
         description: { type: String, required: true, maxlength: 2000 },
         bookingId: { type: String, trim: true },
+        attachments: { type: [supportAttachmentSchema], default: [] },
         status: {
             type: String,
             enum: ["OPEN", "UNDER_REVIEW", "RESOLVED", "REJECTED"],
