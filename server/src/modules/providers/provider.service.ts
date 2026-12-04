@@ -12,6 +12,7 @@ import {
     type BookingStatus,
 } from "./provider.constants.js";
 import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
+import { matchingService } from "../matching/matching.service.js";
 import {
     sendKycStatusEmail,
     sendAccountActivation,
@@ -270,31 +271,53 @@ export class ProviderService {
      * Get incoming service requests/offers
      */
     async getIncomingRequests(userId: string) {
-        const offers = await ServiceOfferModel.find({
+        const now = new Date();
+        const offers: any[] = await ServiceOfferModel.find({
             $or: [
-                { providerId: userId, status: "PENDING" },
+                { providerId: userId, status: "PENDING", dispatchOffers: { $size: 0 } },
                 { dispatchOffers: { $elemMatch: { providerId: userId, status: "PENDING" } } },
             ],
             status: "PENDING",
-            expiresAt: { $gt: new Date() },
+            "matchingMeta.isPaused": { $ne: true },
+            expiresAt: { $gt: now },
         }).sort({ createdAt: -1 });
 
-        return offers.map((offer) => ({
-            id: offer.offerId,
-            customer: offer.customerName,
-            phone: offer.customerPhone,
-            service: offer.serviceName,
-            category: offer.category,
-            description: offer.description,
-            location: offer.address,
-            distance: offer.distanceKm ? `${offer.distanceKm} km away` : "Local zone",
-            date: offer.requestedDate,
-            time: offer.preferredTime,
-            urgency: offer.urgency,
-            budget: offer.budget ? `₹${offer.budget}` : "Standard tariff",
-            expiresAt: offer.expiresAt.toISOString(),
-            status: offer.status,
-        }));
+        return offers.map((offer) => {
+            const myOffer = Array.isArray(offer.dispatchOffers)
+                ? offer.dispatchOffers.find(
+                      (d: any) =>
+                          String(d.providerId) === String(userId) && d.status === "PENDING"
+                  )
+                : null;
+            const distanceVal =
+                typeof myOffer?.distanceKm === "number" ? myOffer.distanceKm : offer.distanceKm;
+            const effectiveExpiry = myOffer?.expiresAt || offer.expiresAt;
+
+            return {
+                id: offer.offerId,
+                dispatchId:
+                    offer.matchingMeta?.dispatchId ||
+                    `DSP-${String(offer.offerId || "").replace(/^REQ-/, "")}`,
+                roundBand: myOffer?.roundBand ?? offer.matchingMeta?.currentRound ?? 1,
+                batchNumber: myOffer?.batchNumber ?? offer.matchingMeta?.batchNumber ?? 1,
+                customer: offer.customerName,
+                phone: offer.customerPhone,
+                service: offer.serviceName,
+                category: offer.category,
+                subcategory: offer.subcategory,
+                description: offer.description,
+                location: offer.address,
+                distanceKm: distanceVal ?? null,
+                distance:
+                    typeof distanceVal === "number" ? `${distanceVal} km away` : "Local zone",
+                date: offer.requestedDate,
+                time: offer.preferredTime,
+                urgency: offer.urgency,
+                budget: offer.budget ? `₹${offer.budget}` : "Standard tariff",
+                expiresAt: new Date(effectiveExpiry).toISOString(),
+                status: offer.status,
+            };
+        });
     }
 
     /**
@@ -317,11 +340,35 @@ export class ProviderService {
             throw new ApiError(404, "OFFER_NOT_FOUND", "Offer not found or no longer available.");
         }
 
-        if (existingOffer.status !== "PENDING" || existingOffer.expiresAt < new Date()) {
-            throw new ApiError(400, "OFFER_EXPIRED", "This offer has already expired or been assigned.");
+        if (
+            existingOffer.status === "ACCEPTED" ||
+            existingOffer.dispatchStatus === "PROVIDER_ACCEPTED" ||
+            existingOffer.dispatchStatus === "ASSIGNED" ||
+            (Array.isArray(existingOffer.dispatchOffers) &&
+                existingOffer.dispatchOffers.some((d: any) => d.status === "ACCEPTED"))
+        ) {
+            throw new ApiError(409, "OFFER_ALREADY_ASSIGNED", "Another provider has already accepted this request.");
+        }
+
+        if (
+            existingOffer.status !== "PENDING" ||
+            existingOffer.matchingMeta?.isPaused ||
+            existingOffer.expiresAt < new Date()
+        ) {
+            throw new ApiError(400, "OFFER_EXPIRED", "This offer has already expired, been paused, or been assigned.");
+        }
+
+        if (Array.isArray(existingOffer.dispatchOffers) && existingOffer.dispatchOffers.length > 0) {
+            const myOffer = existingOffer.dispatchOffers.find(
+                (d: any) => String(d.providerId) === String(userId) && d.status === "PENDING"
+            );
+            if (!myOffer || (myOffer.expiresAt && new Date(myOffer.expiresAt) < new Date())) {
+                throw new ApiError(400, "OFFER_EXPIRED", "Your dispatch offer is no longer active.");
+            }
         }
 
         if (action === "reject") {
+            let shouldEscalate = false;
             if (Array.isArray(existingOffer.dispatchOffers) && existingOffer.dispatchOffers.length > 0) {
                 existingOffer.dispatchOffers = existingOffer.dispatchOffers.map((d: any) =>
                     String(d.providerId) === String(userId)
@@ -330,8 +377,14 @@ export class ProviderService {
                 );
                 const stillPending = existingOffer.dispatchOffers.some((d: any) => d.status === "PENDING");
                 if (!stillPending) {
-                    existingOffer.status = "NO_MATCH";
-                    existingOffer.dispatchStatus = "NO_MATCH";
+                    const settings = await matchingService.getMatchingSettings().catch(() => null);
+                    if (settings?.autoReassign) {
+                        existingOffer.dispatchStatus = "MATCHING";
+                        shouldEscalate = true;
+                    } else {
+                        existingOffer.status = "NO_MATCH";
+                        existingOffer.dispatchStatus = "NO_MATCH";
+                    }
                 }
             } else {
                 existingOffer.status = "REJECTED";
@@ -348,6 +401,18 @@ export class ProviderService {
                 timestamp: new Date(),
             });
             await existingOffer.save();
+
+            if (shouldEscalate) {
+                await matchingService
+                    .dispatchNextBatch({
+                        offerId,
+                        actor: { role: "system", name: "NEXORA Matching Engine" },
+                        requestedRound: existingOffer.matchingMeta?.currentRound ?? 1,
+                        allowActiveOverwrite: true,
+                    })
+                    .catch(() => {});
+            }
+
             return {
                 offerId,
                 status: "REJECTED",
@@ -446,34 +511,48 @@ export class ProviderService {
             );
             booking = await existingBooking.save();
         } else {
-            booking = await BookingModel.create({
-                bookingId: `BK-${Math.floor(1000 + Math.random() * 9000)}`,
-                offerId: offer.offerId,
-                providerId: user._id,
-                customerId: offer.customerId,
-                customerName: offer.customerName,
-                customerPhone: offer.customerPhone,
-                serviceName: offer.serviceName,
-                category: offer.category,
-                address: offer.address,
-                scheduledDate: offer.requestedDate,
-                scheduledTime: offer.preferredTime,
-                amount,
-                commission,
-                providerNet,
-                paymentMethod: "CASH",
-                paymentStatus: "PENDING",
-                status: "PROVIDER_ACCEPTED",
-                serviceOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
-                timeline: [
-                    { status: "REQUESTED", note: "Customer placed request" },
-                    {
-                        status: "PROVIDER_ASSIGNED",
-                        note: "Matched with nearest certified technician",
-                    },
-                    { status: "PROVIDER_ACCEPTED", note: `Accepted by ${user.fullName}` },
-                ],
-            });
+            try {
+                booking = await BookingModel.create({
+                    bookingId: `BK-${Math.floor(100000 + Math.random() * 900000)}`,
+                    offerId: offer.offerId,
+                    providerId: user._id,
+                    customerId: offer.customerId,
+                    customerName: offer.customerName,
+                    customerPhone: offer.customerPhone,
+                    serviceName: offer.serviceName,
+                    category: offer.category,
+                    address: offer.address,
+                    scheduledDate: offer.requestedDate,
+                    scheduledTime: offer.preferredTime,
+                    amount,
+                    commission,
+                    providerNet,
+                    paymentMethod: "CASH",
+                    paymentStatus: "PENDING",
+                    status: "PROVIDER_ACCEPTED",
+                    serviceOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
+                    timeline: [
+                        { status: "REQUESTED", note: "Customer placed request" },
+                        {
+                            status: "PROVIDER_ASSIGNED",
+                            note: "Matched with nearest certified technician",
+                        },
+                        { status: "PROVIDER_ACCEPTED", note: `Accepted by ${user.fullName}` },
+                    ],
+                });
+            } catch (err: any) {
+                if (err?.code === 11000) {
+                    booking = await BookingModel.findOne({ offerId: offer.offerId });
+                }
+                if (!booking) throw err;
+            }
+        }
+
+        if (booking && !offer.bookingId) {
+            await ServiceOfferModel.updateOne(
+                { _id: offer._id },
+                { $set: { bookingId: booking.bookingId } }
+            );
         }
 
         // Add notification

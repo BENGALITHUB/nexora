@@ -140,6 +140,8 @@ describe("Admin Service Request Management", () => {
             category: "Plumber",
             serviceName: "Pipe Leak",
             address: "Dinhata",
+            latitude: 26.3242,
+            longitude: 89.451,
             requestedDate: "2026-12-05",
             preferredTime: "10:00 AM",
             reviewStatus: "APPROVED",
@@ -154,6 +156,7 @@ describe("Admin Service Request Management", () => {
         vi.spyOn(ServiceOfferModel, "findOne")
             .mockResolvedValueOnce(offerDoc as never)
             .mockReturnValueOnce({ lean: vi.fn().mockResolvedValue(offerDoc) } as never);
+        vi.spyOn(UserModel, "aggregate").mockResolvedValue([] as never);
         vi.spyOn(UserModel, "find").mockReturnValue({
             select: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }),
         } as never);

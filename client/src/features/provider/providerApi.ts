@@ -1,6 +1,5 @@
 import {
     INITIAL_PROVIDER_PROFILE,
-    INITIAL_REQUESTS,
     INITIAL_BOOKINGS,
     INITIAL_EARNINGS,
     INITIAL_SETTLEMENTS,
@@ -219,18 +218,12 @@ export async function submitProviderKyc(data: {
 
 // 5. Incoming Requests
 export async function getIncomingRequests(): Promise<IncomingRequestItem[]> {
-    try {
-        const res = await fetch("/api/v1/providers/requests", { credentials: "include" });
-        if (res.ok) {
-            const json = await res.json();
-            if (json.data && Array.isArray(json.data) && json.data.length > 0) {
-                return json.data;
-            }
-        }
-    } catch {
-        // Fallback
+    const res = await fetch("/api/v1/providers/requests", { credentials: "include" });
+    if (!res.ok) {
+        throw new Error("Failed to fetch incoming service requests.");
     }
-    return getStorage<IncomingRequestItem[]>(STORAGE_KEYS.REQUESTS, INITIAL_REQUESTS);
+    const json = await res.json();
+    return Array.isArray(json.data) ? json.data : [];
 }
 
 export async function respondToRequest(
@@ -238,72 +231,25 @@ export async function respondToRequest(
     action: "accept" | "reject",
     reason?: string
 ): Promise<{ success: boolean; message: string; bookingId?: string }> {
-    try {
-        const res = await fetch(`/api/v1/providers/requests/${offerId}/respond`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify({ action, reason }),
-        });
-        if (res.ok) {
-            const json = await res.json();
-            return {
-                success: true,
-                message: json.data?.message || (action === "accept" ? "Request accepted!" : "Request rejected."),
-                bookingId: json.data?.bookingId,
-            };
-        }
-    } catch {
-        // Local fallback
-    }
-
-    const requests = getStorage<IncomingRequestItem[]>(STORAGE_KEYS.REQUESTS, INITIAL_REQUESTS);
-    const target = requests.find((r) => r.id === offerId);
-    const remaining = requests.filter((r) => r.id !== offerId);
-    setStorage(STORAGE_KEYS.REQUESTS, remaining);
-
-    if (action === "accept" && target) {
-        const bookings = getStorage<ProviderBookingItem[]>(STORAGE_KEYS.BOOKINGS, INITIAL_BOOKINGS);
-        const newBookingId = `BK-${Math.floor(1000 + Math.random() * 9000)}`;
-        const amountNum = parseInt(target.budget.replace(/[^0-9]/g, "")) || 600;
-        const commission = Math.round(amountNum * 0.1);
-
-        const newBooking: ProviderBookingItem = {
-            id: newBookingId,
-            bookingId: newBookingId,
-            customerName: target.customer,
-            customerPhone: target.phone,
-            serviceName: target.service,
-            category: target.category,
-            address: target.location,
-            scheduledDate: target.date,
-            scheduledTime: target.time,
-            amount: amountNum,
-            commission,
-            providerNet: amountNum - commission,
-            paymentMethod: "CASH",
-            paymentStatus: "PENDING",
-            status: "PROVIDER_ACCEPTED",
-            serviceOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
-            timeline: [
-                { status: "REQUESTED", timestamp: "Today", note: "Customer placed request" },
-                { status: "PROVIDER_ACCEPTED", timestamp: "Just now", note: "Accepted by Subrata Karmakar" },
-            ],
-        };
-
-        bookings.unshift(newBooking);
-        setStorage(STORAGE_KEYS.BOOKINGS, bookings);
-
+    const res = await fetch(`/api/v1/providers/requests/${encodeURIComponent(offerId)}/respond`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ action, reason }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) {
         return {
             success: true,
-            message: `Request accepted! Assigned booking ${newBookingId}.`,
-            bookingId: newBookingId,
+            message:
+                json.data?.message ||
+                (action === "accept" ? "Request accepted!" : "Request declined."),
+            bookingId: json.data?.bookingId,
         };
     }
-
     return {
-        success: true,
-        message: "Request passed. Algorithm will route to another technician.",
+        success: false,
+        message: json.message || json.error?.message || "Unable to respond to this offer.",
     };
 }
 

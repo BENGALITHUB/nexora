@@ -92,7 +92,10 @@ const manpowerRequirementSchema = new Schema(
 manpowerRequirementSchema.index({ location: "2dsphere" }, { sparse: true });
 manpowerRequirementSchema.index(
     { customerId: 1, idempotencyKey: 1 },
-    { unique: true, sparse: true }
+    {
+        unique: true,
+        partialFilterExpression: { idempotencyKey: { $type: "string" } },
+    }
 );
 
 export const ManpowerRequirementModel = model(

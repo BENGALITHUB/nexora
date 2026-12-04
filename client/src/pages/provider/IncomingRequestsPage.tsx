@@ -33,11 +33,13 @@ export const IncomingRequestsPage: React.FC = () => {
     const [manpowerOffers, setManpowerOffers] = useState<ManpowerOfferRecord[]>([]);
     const [decliningId, setDecliningId] = useState<string | null>(null);
     const [declineReason, setDeclineReason] = useState("");
+    const [detailReq, setDetailReq] = useState<IncomingRequestItem | null>(null);
+    const [nowMs, setNowMs] = useState(Date.now());
 
     const loadRequests = async () => {
         try {
             const [data, offers] = await Promise.all([
-                getIncomingRequests(),
+                getIncomingRequests().catch(() => []),
                 fetchProviderManpowerOffers().catch(() => []),
             ]);
             setRequests(data);
@@ -48,6 +50,12 @@ export const IncomingRequestsPage: React.FC = () => {
 
     useEffect(() => {
         loadRequests();
+        const pollId = setInterval(loadRequests, 5000);
+        const tickId = setInterval(() => setNowMs(Date.now()), 1000);
+        return () => {
+            clearInterval(pollId);
+            clearInterval(tickId);
+        };
     }, []);
 
     const isKycVerified = profile.providerProfile.kycStatus === "verified";
@@ -187,9 +195,26 @@ export const IncomingRequestsPage: React.FC = () => {
 
                                     {/* Service Title & Category */}
                                     <div>
-                                        <span className="text-[11px] font-bold text-[#C6A56B] uppercase tracking-wider">
-                                            {req.category}
-                                        </span>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] font-bold text-[#C6A56B] uppercase tracking-wider">
+                                                {req.category} · {req.id}
+                                            </span>
+                                            <span className="font-mono text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                                                {(() => {
+                                                    const rem = Math.max(
+                                                        0,
+                                                        Math.floor(
+                                                            (new Date(req.expiresAt).getTime() - nowMs) / 1000
+                                                        )
+                                                    );
+                                                    const m = Math.floor(rem / 60);
+                                                    const s = rem % 60;
+                                                    return rem > 0
+                                                        ? `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")} left`
+                                                        : "Expired";
+                                                })()}
+                                            </span>
+                                        </div>
                                         <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1] line-clamp-2">
                                             {req.service}
                                         </h3>
@@ -248,6 +273,14 @@ export const IncomingRequestsPage: React.FC = () => {
 
                                     <button
                                         type="button"
+                                        onClick={() => setDetailReq(req)}
+                                        className="px-3 py-2.5 rounded-xl text-xs font-semibold border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#FAF8F5] dark:hover:bg-[#182C43] transition-colors"
+                                    >
+                                        View Details
+                                    </button>
+
+                                    <button
+                                        type="button"
                                         onClick={() => setDecliningId(req.id)}
                                         className="px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition-colors"
                                     >
@@ -257,6 +290,48 @@ export const IncomingRequestsPage: React.FC = () => {
                             </div>
                         );
                     })}
+                </div>
+            )}
+
+            {/* Offer Details Modal */}
+            {detailReq && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-sm">
+                    <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <span className="font-mono text-xs font-bold text-[#C6A56B]">
+                                    {detailReq.id}
+                                </span>
+                                <h3 className="text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                    {detailReq.service}
+                                </h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setDetailReq(null)}
+                                className="text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <div className="space-y-2 text-xs text-[#576561] dark:text-[#B3C1BD]">
+                            <p><strong>Category:</strong> {detailReq.category}</p>
+                            <p><strong>Customer:</strong> {detailReq.customer}</p>
+                            <p><strong>Location:</strong> {detailReq.location} ({detailReq.distance})</p>
+                            <p><strong>Scheduled:</strong> {detailReq.date} at {detailReq.time}</p>
+                            <p><strong>Budget:</strong> {detailReq.budget}</p>
+                            <p><strong>Description:</strong> {detailReq.description}</p>
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setDetailReq(null)}
+                                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#101F30] text-white"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
                 </div>
             )}
 
