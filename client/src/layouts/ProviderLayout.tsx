@@ -83,7 +83,7 @@ export const ProviderLayout: React.FC = () => {
     const pendingRequestsCount = requests.filter((r) => r.status === "PENDING").length;
 
     return (
-        <div className="flex h-screen overflow-hidden bg-[#F8F6F1] dark:bg-[#0A1420] text-[#101F30] dark:text-[#F8F6F1] font-['Manrope',system-ui,sans-serif] transition-colors">
+        <div className="flex h-screen overflow-hidden bg-[#FAF9F5] dark:bg-[#0B111A] text-[#14231C] dark:text-[#F8FAFC] font-['Inter','Manrope',system-ui,sans-serif] antialiased transition-colors">
             {/* Sidebar */}
             <ProviderSidebar
                 profile={profile}
@@ -107,12 +107,12 @@ export const ProviderLayout: React.FC = () => {
 
                 {/* Toast alert banner */}
                 {toastMessage && (
-                    <div className="px-6 py-2.5 bg-[#C6A56B] text-[#0A1420] font-bold text-xs flex items-center justify-between shadow-md transition-all">
+                    <div className="px-6 py-2.5 bg-[#E06236] text-white font-semibold text-xs flex items-center justify-between shadow-md transition-all">
                         <span>{toastMessage}</span>
                         <button
                             type="button"
                             onClick={() => setToastMessage(null)}
-                            className="font-black text-sm px-1.5 hover:opacity-80"
+                            className="font-bold text-sm px-1.5 hover:opacity-80"
                         >
                             ×
                         </button>
@@ -131,7 +131,7 @@ export const ProviderLayout: React.FC = () => {
                         </div>
                         <a
                             href="/provider/kyc"
-                            className="shrink-0 px-2.5 py-1 rounded-md bg-amber-600 text-white font-bold text-[11px] hover:bg-amber-700"
+                            className="shrink-0 px-3 py-1 rounded-lg bg-amber-600 text-white font-semibold text-[11px] hover:bg-amber-700 transition-colors"
                         >
                             View Dossier
                         </a>
@@ -140,16 +140,16 @@ export const ProviderLayout: React.FC = () => {
 
                 {/* Urgent Request Floating Indicator if requests pending and online */}
                 {pendingRequestsCount > 0 && profile.providerProfile.isAvailable && !location.pathname.includes("/requests") && (
-                    <div className="px-4 py-2 sm:px-6 bg-[#101F30] text-[#F8F6F1] border-b border-[#C6A56B]/40 text-xs flex items-center justify-between gap-3 shadow-sm">
-                        <div className="flex items-center gap-2">
-                            <Zap className="w-4 h-4 text-[#C6A56B] animate-pulse shrink-0" />
+                    <div className="px-4 py-2 sm:px-6 bg-[#113122] text-[#F5F4EE] border-b border-[#1E4733] text-xs flex items-center justify-between gap-3 shadow-xs">
+                        <div className="flex items-center gap-2.5">
+                            <Zap className="w-4 h-4 text-[#34D399] shrink-0" />
                             <span>
-                                You have <strong>{pendingRequestsCount} new incoming service requests</strong> waiting for your response in Dinhata.
+                                You have <strong className="font-bold">{pendingRequestsCount} new incoming service requests</strong> waiting for your response in Dinhata.
                             </span>
                         </div>
                         <a
                             href="/provider/requests"
-                            className="shrink-0 px-3 py-1 rounded-lg bg-[#C6A56B] text-[#0A1420] font-bold text-[11px] hover:bg-[#E0C797] transition-colors"
+                            className="shrink-0 px-3.5 py-1.5 rounded-lg bg-[#E06236] text-white font-semibold text-[11px] hover:bg-[#CA5329] transition-colors shadow-xs"
                         >
                             Respond Now
                         </a>
@@ -157,7 +157,7 @@ export const ProviderLayout: React.FC = () => {
                 )}
 
                 {/* Page Outlet */}
-                <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+                <main className="flex-1 p-4 md:p-6 max-w-7xl w-full mx-auto">
                     <Outlet context={{ profile, setProfile, refreshData, showToast }} />
                 </main>
 

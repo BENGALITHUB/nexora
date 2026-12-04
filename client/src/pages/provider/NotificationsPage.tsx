@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { PortalHeaderBanner } from "../../components/common/PortalHeaderBanner";
 import { Link } from "react-router-dom";
 import {
     CheckCheck,
@@ -49,21 +50,21 @@ export const NotificationsPage: React.FC = () => {
             case "KYC":
                 return <ShieldCheck className="w-4 h-4 text-emerald-500" />;
             case "PAYMENT":
-                return <IndianRupee className="w-4 h-4 text-[#C6A56B]" />;
+                return <IndianRupee className="w-4 h-4 text-[#E06236]" />;
             default:
-                return <Info className="w-4 h-4 text-blue-500" />;
+                return <Info className="w-4 h-4 text-[#183E2C] dark:text-[#E2B94B]" />;
         }
     };
 
     return (
         <div className="space-y-6 max-w-4xl">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <PortalHeaderBanner>
                 <div>
-                    <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">
+                    <h2 className="text-xl font-bold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
                         In-App Notifications
                     </h2>
-                    <p className="text-xs text-[#83918D]">
+                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">
                         Real-time alerts regarding matches, KYC verification status, and bank IMPS settlements
                     </p>
                 </div>
@@ -71,24 +72,24 @@ export const NotificationsPage: React.FC = () => {
                 <button
                     type="button"
                     onClick={handleMarkAllRead}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B] transition-colors"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] hover:border-[#E06236] transition-colors"
                 >
-                    <CheckCheck className="w-4 h-4 text-[#C6A56B]" />
+                    <CheckCheck className="w-4 h-4 text-[#E06236]" />
                     <span>Mark All Read</span>
                 </button>
-            </div>
+            </PortalHeaderBanner>
 
             {/* Filter Tabs */}
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] overflow-x-auto">
+            <div className="flex items-center gap-1.5 p-1.5 rounded-full bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] overflow-x-auto w-fit max-w-full">
                 {CATEGORIES.map((cat) => (
                     <button
                         key={cat}
                         type="button"
                         onClick={() => setFilter(cat)}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                        className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                             filter === cat
-                                ? "bg-[#C6A56B] text-[#0A1420] shadow-sm"
-                                : "text-[#576561] dark:text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                                ? "bg-[#E06236] text-white shadow-xs"
+                                : "text-[#5F6D66] dark:text-[#94A3B8] hover:text-[#14231C] dark:hover:text-[#F8FAFC]"
                         }`}
                     >
                         {cat}
@@ -101,29 +102,29 @@ export const NotificationsPage: React.FC = () => {
                 {filtered.map((item) => (
                     <div
                         key={item.id}
-                        className={`flex items-start gap-4 p-4 rounded-xl border transition-all ${
+                        className={`flex items-start gap-4 p-4 rounded-2xl border transition-all ${
                             item.read
-                                ? "bg-white/60 dark:bg-[#101F30]/40 border-[#E9E5DD] dark:border-[#1E344F] text-[#83918D]"
-                                : "bg-white dark:bg-[#101F30] border-[#C6A56B]/60 shadow-sm text-[#101F30] dark:text-[#F8F6F1]"
+                                ? "bg-white/75 dark:bg-[#131B29]/50 border-[#E7E5DE] dark:border-[#1E293B] text-[#68736D] dark:text-[#94A3B8]"
+                                : "bg-white dark:bg-[#131B29] border-[#E06236]/55 shadow-xs text-[#14231C] dark:text-[#F8FAFC]"
                         }`}
                     >
-                        <div className="p-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] shrink-0">
+                        <div className="p-2.5 rounded-xl bg-[#FDF1EC] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] shrink-0">
                             {getIcon(item.type)}
                         </div>
 
                         <div className="flex-1 space-y-1">
                             <div className="flex items-center justify-between">
-                                <h4 className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                <h4 className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
                                     {item.title}
                                 </h4>
-                                <span className="text-[10px] text-[#83918D]">{item.createdAt}</span>
+                                <span className="text-[10px] text-[#68736D] dark:text-[#94A3B8]">{item.createdAt}</span>
                             </div>
-                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">{item.message}</p>
+                            <p className="text-xs text-[#5F6D66] dark:text-[#CBD5E1]">{item.message}</p>
                             <div className="flex items-center gap-3 pt-1">
                                 <Link
                                     to={item.link}
                                     onClick={() => handleMarkSingleRead(item.id)}
-                                    className="text-[11px] font-bold text-[#C6A56B] hover:underline flex items-center gap-0.5"
+                                    className="text-[11px] font-bold text-[#E06236] hover:underline flex items-center gap-0.5"
                                 >
                                     <span>Take Action</span>
                                     <ChevronRight className="w-3.5 h-3.5" />
@@ -132,7 +133,7 @@ export const NotificationsPage: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={() => handleMarkSingleRead(item.id)}
-                                        className="text-[10px] text-[#83918D] hover:underline"
+                                        className="text-[10px] text-[#68736D] dark:text-[#94A3B8] hover:underline"
                                     >
                                         Mark read
                                     </button>

@@ -204,10 +204,10 @@ export const CustomerLayout: React.FC = () => {
 
     if (loading && !profile) {
         return (
-            <div className="flex items-center justify-center h-screen bg-[#F8F6F1] dark:bg-[#0A1420] text-[#101F30] dark:text-[#F8F6F1] font-['Manrope',system-ui,sans-serif]">
+            <div className="flex items-center justify-center h-screen bg-[#FAF9F5] dark:bg-[#0B111A] text-[#14231C] dark:text-[#F8FAFC] font-['Inter','Manrope',system-ui,sans-serif] antialiased">
                 <div className="text-center space-y-3">
-                    <div className="w-10 h-10 mx-auto rounded-full border-4 border-[#C6A56B]/30 border-t-[#C6A56B] animate-spin" />
-                    <p className="text-xs font-bold text-[#83918D]">
+                    <div className="w-10 h-10 mx-auto rounded-full border-4 border-[#E06236]/30 border-t-[#E06236] animate-spin" />
+                    <p className="text-xs font-bold text-[#7A857F]">
                         Loading your NEXORA Customer Portal…
                     </p>
                 </div>
@@ -217,12 +217,12 @@ export const CustomerLayout: React.FC = () => {
 
     if (error && !profile) {
         return (
-            <div className="flex items-center justify-center h-screen p-6 bg-[#F8F6F1] dark:bg-[#0A1420] text-[#101F30] dark:text-[#F8F6F1] font-['Manrope',system-ui,sans-serif]">
-                <div className="max-w-md w-full p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-center space-y-4 shadow-lg">
+            <div className="flex items-center justify-center h-screen p-6 bg-[#FAF9F5] dark:bg-[#0B111A] text-[#14231C] dark:text-[#F8FAFC] font-['Inter','Manrope',system-ui,sans-serif] antialiased">
+                <div className="max-w-md w-full p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-center space-y-4 shadow-lg">
                     <AlertCircle className="w-10 h-10 mx-auto text-rose-500" />
                     <div className="space-y-1">
-                        <h2 className="text-base font-black">Could not load customer workspace</h2>
-                        <p className="text-xs text-[#83918D]">{error}</p>
+                        <h2 className="text-base font-bold tracking-tight">Could not load customer workspace</h2>
+                        <p className="text-xs text-[#7A857F]">{error}</p>
                     </div>
                     <button
                         type="button"
@@ -230,7 +230,7 @@ export const CustomerLayout: React.FC = () => {
                             setLoading(true);
                             void refreshData();
                         }}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] text-[#0A1420] text-xs font-black transition"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition"
                     >
                         <RefreshCw className="w-3.5 h-3.5" />
                         Retry
@@ -257,7 +257,7 @@ export const CustomerLayout: React.FC = () => {
     ).length;
 
     return (
-        <div className="flex h-screen overflow-hidden bg-[#F8F6F1] dark:bg-[#0A1420] text-[#101F30] dark:text-[#F8F6F1] font-['Manrope',system-ui,sans-serif] transition-colors">
+        <div className="flex h-screen overflow-hidden bg-[#FAF9F5] dark:bg-[#0B111A] text-[#14231C] dark:text-[#F8FAFC] font-['Inter','Manrope',system-ui,sans-serif] antialiased transition-colors">
             <CustomerSidebar
                 profile={profile}
                 pendingRequestsCount={pendingRequestsCount}
@@ -296,12 +296,12 @@ export const CustomerLayout: React.FC = () => {
                 )}
 
                 {toastMessage && (
-                    <div className="px-6 py-2.5 bg-[#C6A56B] text-[#0A1420] font-bold text-xs flex items-center justify-between shadow-md transition-all">
+                    <div className="px-6 py-2.5 bg-[#E06236] text-white font-bold text-xs flex items-center justify-between shadow-md transition-all">
                         <span>{toastMessage}</span>
                         <button
                             type="button"
                             onClick={() => setToastMessage(null)}
-                            className="font-black text-sm px-1.5 hover:opacity-80"
+                            className="font-bold text-sm px-1.5 hover:opacity-80"
                         >
                             ×
                         </button>

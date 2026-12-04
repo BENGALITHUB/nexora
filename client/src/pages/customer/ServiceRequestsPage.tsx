@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { PortalHeaderBanner } from "../../components/common/PortalHeaderBanner";
 import { Link, useSearchParams, useOutletContext } from "react-router-dom";
 import {
     Zap,
@@ -573,14 +574,14 @@ export const ServiceRequestsPage: React.FC = () => {
                 {steps.map((step, idx) => (
                     <div
                         key={step.key}
-                        className={`p-2 rounded-lg border text-[11px] font-bold flex items-center gap-1.5 ${
+                        className={`p-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 ${
                             step.isNoMatch
                                 ? "bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300"
                                 : step.isCancelled
-                                ? "bg-slate-100 dark:bg-slate-800/60 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400"
+                                ? "bg-[#F4F3EF] dark:bg-[#0B111A] border-[#E7E5DE] dark:border-[#1E293B] text-[#7A857F]"
                                 : step.done
-                                ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
-                                : "bg-[#F8F6F1] dark:bg-[#0A1420] border-[#E9E5DD] dark:border-[#1E344F] text-[#83918D]"
+                                ? "bg-[#EDF3EF] dark:bg-[#1B2434] border-[#C9DED1] dark:border-[#2A5E46] text-[#183E2C] dark:text-[#E2B94B]"
+                                : "bg-[#FAF9F5] dark:bg-[#0B111A] border-[#E7E5DE] dark:border-[#1E293B] text-[#7A857F]"
                         }`}
                     >
                         <span>{idx + 1}.</span>
@@ -595,24 +596,24 @@ export const ServiceRequestsPage: React.FC = () => {
 
     return (
         <div className="w-full space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <PortalHeaderBanner>
                 <div>
-                    <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">
+                    <h2 className="text-2xl font-extrabold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
                         On-Demand Service Requests
                     </h2>
-                    <p className="text-xs text-[#83918D]">
+                    <p className="text-xs text-[#64706A] dark:text-[#94A3B8] mt-0.5">
                         Submit doorstep requests, attach photos or videos, track matching progress, and manage active requests
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2 p-1 rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F]">
+                <div className="flex items-center gap-2 p-1 rounded-full bg-white dark:bg-[#131B29] border border-[#E5E3DC] dark:border-[#1E293B]">
                     <button
                         type="button"
                         onClick={() => setActiveTab("LIST")}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                        className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
                             activeTab === "LIST"
-                                ? "bg-[#C6A56B] text-[#0A1420] shadow-sm"
-                                : "text-[#576561] dark:text-[#83918D]"
+                                ? "bg-[#E06236] text-white shadow-xs"
+                                : "text-[#5F6D66] dark:text-[#94A3B8] hover:text-[#14231C] dark:hover:text-white"
                         }`}
                     >
                         My Requests ({requests.length})
@@ -623,22 +624,22 @@ export const ServiceRequestsPage: React.FC = () => {
                             setActiveTab("NEW");
                             setFormStep("EDIT");
                         }}
-                        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                        className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
                             activeTab === "NEW"
-                                ? "bg-[#C6A56B] text-[#0A1420] shadow-sm"
-                                : "text-[#576561] dark:text-[#83918D]"
+                                ? "bg-[#E06236] text-white shadow-xs"
+                                : "text-[#5F6D66] dark:text-[#94A3B8] hover:text-[#14231C] dark:hover:text-white"
                         }`}
                     >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Post New Request</span>
                     </button>
                 </div>
-            </div>
+            </PortalHeaderBanner>
 
             {error && (
                 <div
                     role="alert"
-                    className="flex items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs"
+                    className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs"
                 >
                     <span className="flex items-center gap-2 font-semibold">
                         <AlertCircle className="w-4 h-4 shrink-0" />
@@ -657,7 +658,7 @@ export const ServiceRequestsPage: React.FC = () => {
             {actionMessage && (
                 <div
                     role="status"
-                    className="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+                    className="flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
                 >
                     <span>{actionMessage}</span>
                     <button
@@ -674,7 +675,7 @@ export const ServiceRequestsPage: React.FC = () => {
                 <div
                     data-testid="request-confirmation-card"
                     role="status"
-                    className={`rounded-2xl p-5 border shadow-sm space-y-2 ${
+                    className={`rounded-[20px] p-5 border shadow-xs space-y-2 ${
                         latestConfirmation.status === "NO_MATCH"
                             ? "bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800"
                             : "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800"
@@ -688,10 +689,10 @@ export const ServiceRequestsPage: React.FC = () => {
                                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                             )}
                             <div className="space-y-1 text-xs">
-                                <h3 className="text-sm font-black text-[#101F30] dark:text-[#F8F6F1]">
+                                <h3 className="text-sm font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
                                     Service Request Submitted: {latestConfirmation.offerId}
                                 </h3>
-                                <p className="text-[#576561] dark:text-[#B3C1BD]">
+                                <p className="text-[#5F6D66] dark:text-[#94A3B8]">
                                     Booking{" "}
                                     <span className="font-mono font-bold">
                                         {latestConfirmation.bookingId || "Created"}
@@ -714,7 +715,7 @@ export const ServiceRequestsPage: React.FC = () => {
                             type="button"
                             onClick={() => setLatestConfirmation(null)}
                             aria-label="Close confirmation card"
-                            className="text-[#83918D] hover:text-[#101F30]"
+                            className="text-[#7A857F] hover:text-[#14231C] dark:hover:text-white"
                         >
                             <X className="w-4 h-4" />
                         </button>
@@ -725,35 +726,35 @@ export const ServiceRequestsPage: React.FC = () => {
             {activeTab === "LIST" && (
                 <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#83918D]">
+                        <span className="text-xs font-semibold text-[#7A857F]">
                             Showing {requests.length} service request{requests.length === 1 ? "" : "s"}
                         </span>
                         <button
                             type="button"
                             onClick={() => void loadRequestsData()}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold hover:border-[#C6A56B]"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#131B29] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-bold hover:border-[#E06236]"
                         >
-                            <RefreshCw className="w-3.5 h-3.5 text-[#C6A56B]" /> Refresh Matching Status
+                            <RefreshCw className="w-3.5 h-3.5 text-[#E06236]" /> Refresh Matching Status
                         </button>
                     </div>
 
                     {loading ? (
-                        <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#83918D]">
+                        <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#7A857F]">
                             Loading your service requests…
                         </div>
                     ) : requests.length === 0 ? (
-                        <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F]">
-                            <Zap className="w-10 h-10 mx-auto mb-3 text-[#C6A56B]" />
-                            <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                        <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B]">
+                            <Zap className="w-10 h-10 mx-auto mb-3 text-[#E06236]" />
+                            <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
                                 No Service Requests Yet
                             </h3>
-                            <p className="text-xs text-[#83918D] mt-1 mb-4">
+                            <p className="text-xs text-[#7A857F] mt-1 mb-4">
                                 Submit a requirement to trigger live provider matching and booking creation.
                             </p>
                             <button
                                 type="button"
                                 onClick={() => setActiveTab("NEW")}
-                                className="px-5 py-2.5 rounded-xl bg-[#C6A56B] text-[#0A1420] text-xs font-black"
+                                className="px-5 py-2.5 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition"
                             >
                                 Submit Your First Request
                             </button>
@@ -768,27 +769,27 @@ export const ServiceRequestsPage: React.FC = () => {
                                 <div
                                     key={req.id}
                                     data-testid={`request-card-${req.offerId}`}
-                                    className="rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-5 shadow-sm space-y-4"
+                                    className="rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4"
                                 >
-                                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E9E5DD] dark:border-[#1E344F]">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E7E5DE] dark:border-[#1E293B]">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className="font-mono text-xs font-bold text-[#C6A56B]">
+                                            <span className="font-mono text-xs font-bold text-[#D6582D] dark:text-[#E2B94B]">
                                                 {req.offerId}
                                             </span>
                                             {req.bookingId && (
-                                                <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F]">
+                                                <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-[#F4F3EF] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B]">
                                                     {req.bookingId} ({req.bookingStatus || "REQUESTED"})
                                                 </span>
                                             )}
                                             <span
-                                                className={`px-2.5 py-0.5 rounded text-[10px] font-black uppercase tracking-wider ${
+                                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                                                     req.urgency === "IMMEDIATE" ||
                                                     req.urgency === "EMERGENCY"
                                                         ? "bg-rose-500 text-white"
                                                         : req.urgency === "TODAY" ||
                                                           req.urgency === "HIGH"
-                                                        ? "bg-amber-500 text-[#0A1420]"
-                                                        : "bg-blue-600 text-white"
+                                                        ? "bg-[#FDF1EC] dark:bg-[#E06236]/20 text-[#D6582D] dark:text-[#E2B94B]"
+                                                        : "bg-[#EDF3EF] dark:bg-[#1B2434] text-[#183E2C] dark:text-[#E2B94B]"
                                                 }`}
                                             >
                                                 {req.urgency}
@@ -801,32 +802,32 @@ export const ServiceRequestsPage: React.FC = () => {
                                     </div>
 
                                     <div>
-                                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#9E7F46] dark:text-[#C6A56B]">
+                                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#D6582D] dark:text-[#E2B94B]">
                                             <span>{req.category}</span>
                                             {req.subcategory && <span>• {req.subcategory}</span>}
                                         </div>
-                                        <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                                        <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC] mt-0.5">
                                             {req.serviceName}
                                         </h3>
-                                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-1 bg-[#F8F6F1] dark:bg-[#0A1420] p-3 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F]">
+                                        <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8] mt-1.5 bg-[#FAF9F5] dark:bg-[#0B111A] p-3.5 rounded-xl border border-[#E7E5DE] dark:border-[#1E293B]">
                                             {req.description}
                                         </p>
                                     </div>
 
                                     {renderMatchingTracker(req)}
 
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#576561] dark:text-[#83918D]">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#5F6D66] dark:text-[#94A3B8]">
                                         <div className="flex items-center gap-1.5">
-                                            <MapPin className="w-3.5 h-3.5 text-[#C6A56B] shrink-0" />
+                                            <MapPin className="w-3.5 h-3.5 text-[#E06236] shrink-0" />
                                             <span className="truncate">{req.address}</span>
                                         </div>
                                         <div className="flex items-center gap-1.5">
-                                            <Clock className="w-3.5 h-3.5 text-[#83918D] shrink-0" />
+                                            <Clock className="w-3.5 h-3.5 text-[#7A857F] shrink-0" />
                                             <span>
                                                 {req.requestedDate} • {req.preferredTime}
                                             </span>
                                         </div>
-                                        <div className="sm:text-right font-black text-[#101F30] dark:text-[#F8F6F1]">
+                                        <div className="sm:text-right font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
                                             {typeof req.budget === "number"
                                                 ? `Budget: ₹${req.budget}`
                                                 : "Budget: Flexible / Quote"}
@@ -841,12 +842,12 @@ export const ServiceRequestsPage: React.FC = () => {
                                                     href={media.secureUrl}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-[11px] font-semibold hover:border-[#C6A56B]"
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#F4F3EF] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-[11px] font-semibold hover:border-[#E06236]"
                                                 >
                                                     {media.resourceType === "video" ? (
-                                                        <FileVideo className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                                        <FileVideo className="w-3.5 h-3.5 text-[#E06236]" />
                                                     ) : (
-                                                        <ImageIcon className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                                        <ImageIcon className="w-3.5 h-3.5 text-[#E06236]" />
                                                     )}
                                                     <span>{media.originalName || "Attachment"}</span>
                                                 </a>
@@ -870,14 +871,14 @@ export const ServiceRequestsPage: React.FC = () => {
                                             <div className="flex flex-wrap gap-2">
                                                 <Link
                                                     to="/customer/professionals"
-                                                    className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#101F30] border border-amber-300 dark:border-amber-700 font-bold"
+                                                    className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#131B29] border border-amber-300 dark:border-amber-700 font-bold"
                                                 >
                                                     Browse Verified Professionals
                                                 </Link>
                                                 <button
                                                     type="button"
                                                     onClick={() => setActiveTab("NEW")}
-                                                    className="px-3 py-1.5 rounded-lg bg-[#C6A56B] text-[#0A1420] font-black"
+                                                    className="px-3.5 py-1.5 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white font-bold"
                                                 >
                                                     Post Modified Request
                                                 </button>
@@ -886,19 +887,19 @@ export const ServiceRequestsPage: React.FC = () => {
                                     )}
 
                                     {req.matchedProvider && (
-                                        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs">
+                                        <div className="p-3.5 rounded-xl bg-[#EDF3EF] dark:bg-[#1B2434]/50 border border-[#C9DED1] dark:border-[#2A5E46] flex items-center justify-between text-xs">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-9 h-9 rounded-xl bg-[#182C43] flex items-center justify-center font-bold text-[#C6A56B]">
+                                                <div className="w-9 h-9 rounded-xl bg-[#113122] flex items-center justify-center font-bold text-white">
                                                     {req.matchedProvider.name.charAt(0)}
                                                 </div>
                                                 <div>
-                                                    <p className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                                    <p className="font-bold text-[#14231C] dark:text-[#F8FAFC]">
                                                         {req.matchedProvider.name}
                                                         {req.matchedProvider.rating > 0
                                                             ? ` (★ ${req.matchedProvider.rating})`
                                                             : ""}
                                                     </p>
-                                                    <p className="text-[11px] text-[#576561] dark:text-[#83918D]">
+                                                    <p className="text-[11px] text-[#5F6D66] dark:text-[#94A3B8]">
                                                         {req.status === "ACCEPTED"
                                                             ? "Provider accepted booking"
                                                             : "Offer dispatched — awaiting provider confirmation"}
@@ -908,7 +909,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                             {req.matchedProvider.phone && (
                                                 <a
                                                     href={`tel:${req.matchedProvider.phone}`}
-                                                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-xs"
+                                                    className="px-3.5 py-1.5 rounded-xl bg-[#113122] hover:bg-[#194530] text-white font-semibold text-xs"
                                                 >
                                                     Call Provider
                                                 </a>
@@ -917,7 +918,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                     )}
 
                                     {cancellable && (
-                                        <div className="flex justify-end pt-2 border-t border-[#E9E5DD] dark:border-[#1E344F]">
+                                        <div className="flex justify-end pt-2 border-t border-[#E7E5DE] dark:border-[#1E293B]">
                                             <button
                                                 type="button"
                                                 disabled={cancellingId === req.offerId}
@@ -941,21 +942,21 @@ export const ServiceRequestsPage: React.FC = () => {
             {activeTab === "NEW" && formStep === "REVIEW" && (
                 <div
                     data-testid="request-review-panel"
-                    className="p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm space-y-5"
+                    className="p-6 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-5"
                 >
-                    <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3 flex items-center justify-between">
+                    <div className="border-b border-[#E7E5DE] dark:border-[#1E293B] pb-3 flex items-center justify-between">
                         <div>
-                            <h3 className="text-base font-black text-[#101F30] dark:text-[#F8F6F1]">
+                            <h3 className="text-base font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
                                 Review Your Service Request
                             </h3>
-                            <p className="text-xs text-[#83918D]">
+                            <p className="text-xs text-[#64706A] dark:text-[#94A3B8]">
                                 Confirm your service details before creating your REQUESTED booking and dispatching to nearby verified providers
                             </p>
                         </div>
                         <button
                             type="button"
                             onClick={() => setFormStep("EDIT")}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold hover:border-[#C6A56B]"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-bold hover:border-[#E06236]"
                         >
                             <Edit3 className="w-3.5 h-3.5" /> Edit Details
                         </button>
@@ -970,53 +971,53 @@ export const ServiceRequestsPage: React.FC = () => {
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs">
                         <div>
-                            <span className="text-[10px] font-bold uppercase text-[#83918D] block">
+                            <span className="text-[10px] font-bold uppercase text-[#7A857F] block">
                                 Category → Subcategory → Service
                             </span>
-                            <span className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                            <span className="font-bold text-[#14231C] dark:text-[#F8FAFC]">
                                 {category}
                                 {subcategory ? ` → ${subcategory}` : ""} → {serviceName}
                             </span>
                         </div>
                         <div>
-                            <span className="text-[10px] font-bold uppercase text-[#83918D] block">
+                            <span className="text-[10px] font-bold uppercase text-[#7A857F] block">
                                 Urgency &amp; Schedule
                             </span>
-                            <span className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                            <span className="font-bold text-[#14231C] dark:text-[#F8FAFC]">
                                 {urgency} • {preferredDate} at {preferredTime}
                             </span>
                         </div>
                         <div>
-                            <span className="text-[10px] font-bold uppercase text-[#83918D] block">
+                            <span className="text-[10px] font-bold uppercase text-[#7A857F] block">
                                 Service Location
                             </span>
-                            <span className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                            <span className="font-bold text-[#14231C] dark:text-[#F8FAFC]">
                                 {address}, {city} - {pinCode}
                             </span>
                         </div>
                         <div>
-                            <span className="text-[10px] font-bold uppercase text-[#83918D] block">
+                            <span className="text-[10px] font-bold uppercase text-[#7A857F] block">
                                 Optional Budget
                             </span>
-                            <span className="font-bold text-[#C6A56B]">
+                            <span className="font-bold text-[#E06236]">
                                 {budgetInput.trim()
                                     ? `₹${budgetInput.trim()}`
                                     : "Flexible / Quote on Inspection"}
                             </span>
                         </div>
                         <div className="sm:col-span-2">
-                            <span className="text-[10px] font-bold uppercase text-[#83918D] block">
+                            <span className="text-[10px] font-bold uppercase text-[#7A857F] block">
                                 Requirement Description
                             </span>
-                            <p className="text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                            <p className="text-[#14231C] dark:text-[#F8FAFC] mt-0.5">
                                 {description}
                             </p>
                         </div>
                         {attachments.length > 0 && (
                             <div className="sm:col-span-2">
-                                <span className="text-[10px] font-bold uppercase text-[#83918D] block">
+                                <span className="text-[10px] font-bold uppercase text-[#7A857F] block">
                                     Media Attachments ({attachments.length})
                                 </span>
                                 <span className="font-semibold">
@@ -1030,7 +1031,7 @@ export const ServiceRequestsPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setFormStep("EDIT")}
-                            className="px-4 py-2.5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold"
+                            className="px-4 py-2.5 rounded-xl border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-bold"
                         >
                             Back to Edit
                         </button>
@@ -1038,7 +1039,7 @@ export const ServiceRequestsPage: React.FC = () => {
                             type="button"
                             disabled={submitting}
                             onClick={() => void handleConfirmSubmit()}
-                            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] text-[#0A1420] text-xs font-black transition-all shadow-md disabled:opacity-50"
+                            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition-all shadow-xs disabled:opacity-50"
                         >
                             <Send className="w-4 h-4" />
                             <span>
@@ -1055,13 +1056,13 @@ export const ServiceRequestsPage: React.FC = () => {
                 <form
                     onSubmit={handleProceedToReview}
                     noValidate
-                    className="p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm space-y-5"
+                    className="p-6 rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-5"
                 >
-                    <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                        <h3 className="text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                    <div className="border-b border-[#E7E5DE] dark:border-[#1E293B] pb-3">
+                        <h3 className="text-base font-bold text-[#14231C] dark:text-[#F8FAFC]">
                             Post Service Request Ticket
                         </h3>
-                        <p className="text-xs text-[#83918D]">
+                        <p className="text-xs text-[#64706A] dark:text-[#94A3B8]">
                             Choose category, subcategory, and service, describe your requirement, and schedule dispatch
                         </p>
                     </div>
@@ -1080,7 +1081,7 @@ export const ServiceRequestsPage: React.FC = () => {
                         <div>
                             <label
                                 htmlFor="request-category"
-                                className="block text-xs font-bold text-[#83918D] mb-1 uppercase"
+                                className="block text-xs font-bold text-[#7A857F] mb-1 uppercase"
                             >
                                 Service Category
                             </label>
@@ -1089,7 +1090,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                 required
                                 value={category}
                                 onChange={(e) => handleCategoryChange(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
                             >
                                 {categories.length === 0 ? (
                                     <option value={category}>{category || "Loading categories…"}</option>
@@ -1106,7 +1107,7 @@ export const ServiceRequestsPage: React.FC = () => {
                         <div>
                             <label
                                 htmlFor="request-subcategory"
-                                className="block text-xs font-bold text-[#83918D] mb-1 uppercase"
+                                className="block text-xs font-bold text-[#7A857F] mb-1 uppercase"
                             >
                                 Subcategory
                             </label>
@@ -1114,7 +1115,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                 id="request-subcategory"
                                 value={subcategory}
                                 onChange={(e) => handleSubcategoryChange(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
                             >
                                 {availableSubcategories.length === 0 ? (
                                     <option value={subcategory}>
@@ -1133,7 +1134,7 @@ export const ServiceRequestsPage: React.FC = () => {
                         <div>
                             <label
                                 htmlFor="request-service-select"
-                                className="block text-xs font-bold text-[#83918D] mb-1 uppercase"
+                                className="block text-xs font-bold text-[#7A857F] mb-1 uppercase"
                             >
                                 Individual Service
                             </label>
@@ -1150,7 +1151,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                             setServiceName(e.target.value);
                                         }
                                     }}
-                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
                                 >
                                     {availableServices.map((svc) => (
                                         <option key={svc.id} value={svc.name}>
@@ -1167,7 +1168,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                     value={serviceName}
                                     onChange={(e) => setServiceName(e.target.value)}
                                     placeholder="Specify task name"
-                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1]"
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC]"
                                 />
                             )}
                         </div>
@@ -1176,7 +1177,7 @@ export const ServiceRequestsPage: React.FC = () => {
                     <div>
                         <label
                             htmlFor="request-service-title"
-                            className="block text-xs font-bold text-[#83918D] mb-1 uppercase"
+                            className="block text-xs font-bold text-[#7A857F] mb-1 uppercase"
                         >
                             Service Title
                         </label>
@@ -1187,14 +1188,14 @@ export const ServiceRequestsPage: React.FC = () => {
                             value={serviceName}
                             onChange={(e) => setServiceName(e.target.value)}
                             placeholder="e.g. Home Inverter & Tubular Battery Installation"
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
                         />
                     </div>
 
                     {/* Category-specific Questions where configured */}
                     {selectedCategoryObj?.questions && selectedCategoryObj.questions.length > 0 && (
-                        <div className="p-4 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] space-y-3">
-                            <span className="block text-[11px] font-bold uppercase tracking-wider text-[#9E7F46] dark:text-[#C6A56B]">
+                        <div className="p-4 rounded-2xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] space-y-3">
+                            <span className="block text-[11px] font-bold uppercase tracking-wider text-[#D6582D] dark:text-[#E2B94B]">
                                 {selectedCategoryObj.name} Specific Questions (Optional)
                             </span>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1202,7 +1203,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                     <div key={q.id} className="space-y-1">
                                         <label
                                             htmlFor={`req-q-${q.id}`}
-                                            className="block text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]"
+                                            className="block text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]"
                                         >
                                             {q.prompt}
                                         </label>
@@ -1216,7 +1217,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                                         [q.id]: e.target.value,
                                                     }))
                                                 }
-                                                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs"
+                                                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs"
                                             >
                                                 <option value="">Select…</option>
                                                 {(q.options || []).map((opt) => (
@@ -1237,10 +1238,10 @@ export const ServiceRequestsPage: React.FC = () => {
                                                                 [q.id]: choice,
                                                             }))
                                                         }
-                                                        className={`px-3 py-1 rounded-lg text-xs font-bold border ${
+                                                        className={`px-3 py-1 rounded-xl text-xs font-bold border ${
                                                             questionAnswers[q.id] === choice
-                                                                ? "bg-[#C6A56B] text-[#0A1420] border-[#C6A56B]"
-                                                                : "bg-white dark:bg-[#101F30] border-[#E9E5DD] dark:border-[#1E344F]"
+                                                                ? "bg-[#E06236] text-white border-[#E06236]"
+                                                                : "bg-white dark:bg-[#131B29] border-[#E7E5DE] dark:border-[#1E293B]"
                                                         }`}
                                                     >
                                                         {choice}
@@ -1259,7 +1260,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                                     }))
                                                 }
                                                 placeholder={q.placeholder || ""}
-                                                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs"
+                                                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs"
                                             />
                                         )}
                                     </div>
@@ -1272,7 +1273,7 @@ export const ServiceRequestsPage: React.FC = () => {
                     <div>
                         <label
                             htmlFor="request-description"
-                            className="block text-xs font-bold text-[#83918D] mb-1 uppercase"
+                            className="block text-xs font-bold text-[#7A857F] mb-1 uppercase"
                         >
                             Requirement Description
                         </label>
@@ -1284,7 +1285,7 @@ export const ServiceRequestsPage: React.FC = () => {
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             placeholder="Describe what went wrong, breaker tripping, pipe leaking, height of ceiling, or materials available…"
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
                         />
                     </div>
 
@@ -1292,14 +1293,14 @@ export const ServiceRequestsPage: React.FC = () => {
                     <div className="space-y-2">
                         <label
                             htmlFor="request-media-upload"
-                            className="block text-xs font-bold text-[#83918D] uppercase"
+                            className="block text-xs font-bold text-[#7A857F] uppercase"
                         >
                             Photos or Short Video (Optional, up to 3 files)
                         </label>
                         <div className="flex flex-wrap items-center gap-3">
                             <label
                                 htmlFor="request-media-upload"
-                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-dashed border-[#C6A56B] text-xs font-bold text-[#9E7F46] dark:text-[#C6A56B] cursor-pointer hover:bg-[#C6A56B]/10 transition"
+                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FDF1EC] dark:bg-[#D4AF37]/15 border border-dashed border-[#E06236] text-xs font-bold text-[#D6582D] dark:text-[#E2B94B] cursor-pointer hover:bg-[#FAE3D9] transition"
                             >
                                 <Upload className="w-4 h-4" />
                                 <span>Attach Photo / Video</span>
@@ -1315,12 +1316,12 @@ export const ServiceRequestsPage: React.FC = () => {
                             {attachments.map((file, idx) => (
                                 <span
                                     key={`${file.name}-${idx}`}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F4F3EF] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold"
                                 >
                                     {file.type.startsWith("video/") ? (
-                                        <FileVideo className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                        <FileVideo className="w-3.5 h-3.5 text-[#E06236]" />
                                     ) : (
-                                        <ImageIcon className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                        <ImageIcon className="w-3.5 h-3.5 text-[#E06236]" />
                                     )}
                                     <span className="max-w-[160px] truncate">{file.name}</span>
                                     <button
@@ -1341,7 +1342,7 @@ export const ServiceRequestsPage: React.FC = () => {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <label
                                 htmlFor="request-address"
-                                className="text-xs font-bold text-[#83918D] uppercase"
+                                className="text-xs font-bold text-[#7A857F] uppercase"
                             >
                                 Service Location &amp; Address
                             </label>
@@ -1357,7 +1358,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                             setLatitude(a.latitude);
                                             setLongitude(a.longitude);
                                         }}
-                                        className="text-[#C6A56B] hover:underline font-semibold"
+                                        className="text-[#E06236] hover:underline font-semibold"
                                     >
                                         Use {a.label}
                                     </button>
@@ -1365,16 +1366,16 @@ export const ServiceRequestsPage: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setShowLocationPicker((prev) => !prev)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] font-bold hover:border-[#C6A56B]"
+                                    className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] font-bold hover:border-[#E06236]"
                                 >
-                                    <Compass className="w-3 h-3 text-[#C6A56B]" />
+                                    <Compass className="w-3 h-3 text-[#E06236]" />
                                     {showLocationPicker ? "Hide Location Picker" : "Detect / Pick Location"}
                                 </button>
                             </div>
                         </div>
 
                         {showLocationPicker && (
-                            <div className="p-4 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F]">
+                            <div className="p-4 rounded-2xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B]">
                                 <LocationManagerPanel
                                     compact
                                     locations={regions}
@@ -1395,13 +1396,13 @@ export const ServiceRequestsPage: React.FC = () => {
                                 value={address}
                                 onChange={(e) => setAddress(e.target.value)}
                                 placeholder="House No, Building, Street & Landmark"
-                                className="sm:col-span-2 w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                                className="sm:col-span-2 w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
                             />
 
                             <div>
                                 <label
                                     htmlFor="request-city"
-                                    className="block text-xs font-bold text-[#83918D] mb-1 uppercase"
+                                    className="block text-xs font-bold text-[#7A857F] mb-1 uppercase"
                                 >
                                     Town / City
                                 </label>
@@ -1413,14 +1414,14 @@ export const ServiceRequestsPage: React.FC = () => {
                                     value={city}
                                     onChange={(e) => setCity(e.target.value)}
                                     placeholder="Enter city or town"
-                                    className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                                    className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
                                 />
                             </div>
 
                             <div>
                                 <label
                                     htmlFor="request-pincode"
-                                    className="block text-xs font-bold text-[#83918D] mb-1 uppercase"
+                                    className="block text-xs font-bold text-[#7A857F] mb-1 uppercase"
                                 >
                                     PIN Code
                                 </label>
@@ -1433,7 +1434,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                     value={pinCode}
                                     onChange={(e) => setPinCode(e.target.value)}
                                     placeholder="6-digit PIN code"
-                                    className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                                    className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
                                 />
                             </div>
                         </div>
@@ -1441,7 +1442,7 @@ export const ServiceRequestsPage: React.FC = () => {
 
                     {/* Urgency Selection: Immediate, Today, Scheduled */}
                     <div className="space-y-2">
-                        <span className="block text-xs font-bold text-[#83918D] uppercase">
+                        <span className="block text-xs font-bold text-[#7A857F] uppercase">
                             Urgency Tier
                         </span>
                         <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Urgency tier">
@@ -1472,11 +1473,11 @@ export const ServiceRequestsPage: React.FC = () => {
                                     onClick={() => handleUrgencyChange(tier.id)}
                                     className={`p-3 rounded-xl border text-left transition ${
                                         urgency === tier.id
-                                            ? "bg-[#C6A56B]/20 border-[#C6A56B] text-[#101F30] dark:text-[#F8F6F1]"
-                                            : "bg-[#F8F6F1] dark:bg-[#0A1420] border-[#E9E5DD] dark:border-[#1E344F] text-[#576561] dark:text-[#83918D]"
+                                            ? "bg-[#FDF1EC] dark:bg-[#D4AF37]/15 border-[#E06236] text-[#14231C] dark:text-[#F8FAFC]"
+                                            : "bg-[#FAF9F5] dark:bg-[#0B111A] border-[#E7E5DE] dark:border-[#1E293B] text-[#5F6D66] dark:text-[#94A3B8]"
                                     }`}
                                 >
-                                    <span className="block text-xs font-black">{tier.label}</span>
+                                    <span className="block text-xs font-extrabold">{tier.label}</span>
                                     <span className="block text-[10px] opacity-80">{tier.sub}</span>
                                 </button>
                             ))}
@@ -1488,7 +1489,7 @@ export const ServiceRequestsPage: React.FC = () => {
                         <div>
                             <label
                                 htmlFor="request-preferred-date"
-                                className="block text-xs font-bold text-[#83918D] mb-1 uppercase"
+                                className="block text-xs font-bold text-[#7A857F] mb-1 uppercase"
                             >
                                 Preferred Date
                             </label>
@@ -1500,14 +1501,14 @@ export const ServiceRequestsPage: React.FC = () => {
                                 disabled={urgency === "IMMEDIATE" || urgency === "TODAY"}
                                 value={preferredDate}
                                 onChange={(e) => setPreferredDate(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] disabled:opacity-70 focus:outline-none focus:border-[#C6A56B]"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] disabled:opacity-70 focus:outline-none focus:border-[#E06236]"
                             />
                         </div>
 
                         <div>
                             <label
                                 htmlFor="request-preferred-time"
-                                className="block text-xs font-bold text-[#83918D] mb-1 uppercase"
+                                className="block text-xs font-bold text-[#7A857F] mb-1 uppercase"
                             >
                                 Preferred Time
                             </label>
@@ -1517,7 +1518,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                     type="text"
                                     readOnly
                                     value={preferredTime}
-                                    className="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#83918D]"
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F3EF] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#7A857F]"
                                 />
                             ) : (
                                 <input
@@ -1526,7 +1527,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                     required
                                     value={/^\d{2}:\d{2}$/.test(preferredTime) ? preferredTime : "10:00"}
                                     onChange={(e) => setPreferredTime(e.target.value)}
-                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
                                 />
                             )}
                         </div>
@@ -1534,7 +1535,7 @@ export const ServiceRequestsPage: React.FC = () => {
                         <div>
                             <label
                                 htmlFor="request-budget"
-                                className="block text-xs font-bold text-[#83918D] mb-1 uppercase"
+                                className="block text-xs font-bold text-[#7A857F] mb-1 uppercase"
                             >
                                 Budget ₹ (Optional)
                             </label>
@@ -1547,7 +1548,7 @@ export const ServiceRequestsPage: React.FC = () => {
                                 value={budgetInput}
                                 onChange={(e) => setBudgetInput(e.target.value)}
                                 placeholder="Optional (leave blank for quote)"
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#C6A56B] focus:outline-none focus:border-[#C6A56B]"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#E06236] focus:outline-none focus:border-[#E06236]"
                             />
                         </div>
                     </div>
@@ -1555,7 +1556,7 @@ export const ServiceRequestsPage: React.FC = () => {
                     <div className="flex justify-end pt-2">
                         <button
                             type="submit"
-                            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] text-[#0A1420] text-xs font-black transition-all shadow-md"
+                            className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition-all shadow-xs"
                         >
                             <span>Review &amp; Submit Request</span>
                         </button>

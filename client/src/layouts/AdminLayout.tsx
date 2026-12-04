@@ -151,7 +151,7 @@ export const AdminLayout: React.FC = () => {
     };
 
     return (
-        <div className="flex min-h-screen bg-[#F8F6F1] dark:bg-[#0A1420] text-[#101F30] dark:text-[#F8F6F1] font-body antialiased selection:bg-[#C6A56B] selection:text-[#101F30] dark:selection:bg-[#C6A56B] dark:selection:text-[#101F30] transition-colors duration-200">
+        <div className="flex min-h-screen bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] font-['Inter','Manrope',system-ui,sans-serif] antialiased selection:bg-[#B89A56] selection:text-white dark:selection:bg-[#D4AF37] dark:selection:text-[#0B111A] transition-colors duration-200">
             {/* Collapsible / Responsive Sidebar */}
             <AdminSidebar
                 isCollapsed={isCollapsed}

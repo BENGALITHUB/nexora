@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { PortalHeaderBanner } from "../../components/common/PortalHeaderBanner";
 import { useOutletContext } from "react-router-dom";
 import {
     Wrench,
@@ -69,33 +70,37 @@ export const ServicesSkillsPage: React.FC = () => {
     return (
         <form onSubmit={handleSave} className="space-y-6 max-w-4xl">
             {/* Header */}
-            <div>
-                <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">
-                    Services & Trade Skills
-                </h2>
-                <p className="text-xs text-[#83918D]">
-                    Specify your certified capabilities to train the NEXORA matching algorithm in Dinhata
-                </p>
-            </div>
+            <PortalHeaderBanner>
+                <div>
+                    <h2 className="text-xl font-bold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
+                        Services & Trade Skills
+                    </h2>
+                    <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">
+                        Specify your certified capabilities to train the NEXORA matching algorithm in Dinhata
+                    </p>
+                </div>
+            </PortalHeaderBanner>
 
             {/* Primary & Secondary Trades */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm space-y-4">
-                <div className="flex items-center gap-2">
-                    <Wrench className="w-5 h-5 text-[#C6A56B]" />
-                    <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
+                <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#E06236] flex items-center justify-center shrink-0">
+                        <Wrench className="w-4 h-4" />
+                    </div>
+                    <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
                         Primary Trade & Cross-Category Capabilities
                     </h3>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-xs font-bold text-[#83918D] mb-1 uppercase">
+                        <label className="block text-xs font-bold text-[#68736D] dark:text-[#94A3B8] mb-1 uppercase">
                             Primary Trade Specialization
                         </label>
                         <select
                             value={mainCategory}
                             onChange={(e) => setMainCategory(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF9F5] dark:bg-[#0B111A] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-semibold text-[#14231C] dark:text-[#F8FAFC] focus:outline-none focus:border-[#E06236]"
                         >
                             <option value="Electrician">Electrician (House Wiring & Power)</option>
                             <option value="Plumber">Plumber (Sanitary & Pipes)</option>
@@ -108,7 +113,7 @@ export const ServicesSkillsPage: React.FC = () => {
                     </div>
 
                     <div>
-                        <label className="block text-xs font-bold text-[#83918D] mb-1 uppercase">
+                        <label className="block text-xs font-bold text-[#68736D] dark:text-[#94A3B8] mb-1 uppercase">
                             Cross-Trade Support
                         </label>
                         <div className="flex flex-wrap gap-2 pt-1">
@@ -125,10 +130,10 @@ export const ServicesSkillsPage: React.FC = () => {
                                                 setAdditionalCategories([...additionalCategories, cat]);
                                             }
                                         }}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+                                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                                             hasCat
-                                                ? "bg-[#C6A56B] text-[#0A1420] border-[#C6A56B]"
-                                                : "bg-[#F8F6F1] dark:bg-[#0A1420] text-[#83918D] border-[#E9E5DD] dark:border-[#1E344F]"
+                                                ? "bg-[#E06236] text-white border-[#E06236]"
+                                                : "bg-[#FAF9F5] dark:bg-[#0B111A] text-[#68736D] dark:text-[#94A3B8] border-[#E7E5DE] dark:border-[#1E293B]"
                                         }`}
                                     >
                                         + {cat}
@@ -141,13 +146,13 @@ export const ServicesSkillsPage: React.FC = () => {
             </div>
 
             {/* Skills Checklist */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-sm space-y-4">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                        <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
                             Verified Skill Capabilities ({selectedSkills.length} Active)
                         </h3>
-                        <p className="text-xs text-[#83918D]">
+                        <p className="text-xs text-[#68736D] dark:text-[#94A3B8]">
                             Select all tasks you are equipped with professional tools to execute
                         </p>
                     </div>
@@ -163,18 +168,18 @@ export const ServicesSkillsPage: React.FC = () => {
                                 onClick={() => toggleSkill(skill)}
                                 className={`flex items-start gap-2.5 p-3 rounded-xl text-left border transition-all ${
                                     active
-                                        ? "bg-[#C6A56B]/10 border-[#C6A56B] text-[#101F30] dark:text-[#F8F6F1]"
-                                        : "bg-[#F8F6F1] dark:bg-[#0A1420] border-[#E9E5DD] dark:border-[#1E344F] text-[#576561] dark:text-[#83918D] hover:border-[#C6A56B]/50"
+                                        ? "bg-[#FDF1EC] dark:bg-[#D4AF37]/15 border-[#E06236] text-[#14231C] dark:text-[#F8FAFC]"
+                                        : "bg-[#FAF9F5] dark:bg-[#0B111A] border-[#E7E5DE] dark:border-[#1E293B] text-[#5F6D66] dark:text-[#94A3B8] hover:border-[#E06236]/50"
                                 }`}
                             >
                                 <div
                                     className={`w-4 h-4 rounded mt-0.5 flex items-center justify-center shrink-0 ${
-                                        active ? "bg-[#C6A56B] text-[#0A1420]" : "border border-slate-400"
+                                        active ? "bg-[#E06236] text-white" : "border border-[#96ABA0]"
                                     }`}
                                 >
                                     {active && <Check className="w-3 h-3 stroke-[3]" />}
                                 </div>
-                                <span className="text-xs font-bold leading-snug">{skill}</span>
+                                <span className="text-xs font-semibold leading-snug">{skill}</span>
                             </button>
                         );
                     })}
@@ -186,7 +191,7 @@ export const ServicesSkillsPage: React.FC = () => {
                 <button
                     type="submit"
                     disabled={saving}
-                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] text-[#0A1420] text-xs font-black transition-all shadow-md"
+                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#E06236] hover:bg-[#CA5329] text-white text-xs font-bold transition-all shadow-sm"
                 >
                     <Save className="w-4 h-4" />
                     <span>{saving ? "Saving…" : "Save Skills & Categories"}</span>

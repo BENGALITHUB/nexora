@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { mockComplaints } from "../../data/mockAdminData";
 import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
@@ -78,15 +79,17 @@ export const ComplaintsPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div>
-                <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
-                    Customer Complaints &amp; Dispute Mediation
-                </h1>
-                <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                    Mediate consumer disputes, delay penalties, overcharge
-                    claims, and automated refund escalations
-                </p>
-            </div>
+            <AdminHeaderBanner>
+                <div>
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
+                        Customer Complaints &amp; Dispute Mediation
+                    </h1>
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
+                        Mediate consumer disputes, delay penalties, overcharge
+                        claims, and automated refund escalations
+                    </p>
+                </div>
+            </AdminHeaderBanner>
 
             {/* KPI Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -148,16 +151,16 @@ export const ComplaintsPage: React.FC = () => {
 
             {/* Resolve Modal */}
             {isResolveModalOpen && selectedTicket && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101F30]/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-200">
-                    <div className="rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-xl max-w-lg w-full overflow-hidden transition-colors">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs animate-in fade-in duration-200">
+                    <div className="rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-xl max-w-lg w-full overflow-hidden transition-colors">
                         <div className="p-6">
-                            <div className="flex items-start justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
+                            <div className="flex items-start justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
                                 <div>
-                                    <h3 className="font-headline text-base font-bold text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
-                                        <LifeBuoy className="w-5 h-5 text-[#C6A56B]" />
+                                    <h3 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
+                                        <LifeBuoy className="w-5 h-5 text-[#B69348]" />
                                         Mediate Dispute: {selectedTicket.id}
                                     </h3>
-                                    <span className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                    <span className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                         Customer:{" "}
                                         <strong>
                                             {selectedTicket.customer}
@@ -169,10 +172,10 @@ export const ComplaintsPage: React.FC = () => {
                                     </span>
                                 </div>
                                 <span
-                                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                                         selectedTicket.priority === "HIGH"
-                                            ? "bg-[#FEE2E2] dark:bg-[#DC2626]/20 text-[#DC2626] dark:text-[#F87171]"
-                                            : "bg-[#C6A56B]/15 text-[#9E7F46] dark:text-[#E0C797]"
+                                            ? "bg-[#FEECEC] dark:bg-[#DC2626]/20 text-[#DC2626] dark:text-[#F87171]"
+                                            : "bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B]"
                                     }`}
                                 >
                                     {selectedTicket.priority} PRIORITY
@@ -180,18 +183,18 @@ export const ComplaintsPage: React.FC = () => {
                             </div>
 
                             <div className="mt-4 space-y-3 text-xs">
-                                <div className="p-3 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F]">
-                                    <span className="font-semibold text-[#83918D] dark:text-[#697B76] block text-[10px] uppercase">
+                                <div className="p-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B]">
+                                    <span className="font-semibold text-[#8C877E] dark:text-[#94A3B8] block text-[10px] uppercase">
                                         Issue Category
                                     </span>
-                                    <span className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                    <span className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                         {selectedTicket.type} (Booking{" "}
                                         {selectedTicket.bookingId})
                                     </span>
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    <label className="block text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                         Internal Mediation Notes / Action Taken:
                                     </label>
                                     <textarea
@@ -201,16 +204,16 @@ export const ComplaintsPage: React.FC = () => {
                                             setResolutionNote(e.target.value)
                                         }
                                         placeholder="Enter resolution details, customer call outcome, or refund verification..."
-                                        className="w-full px-3 py-2 text-xs md:text-sm rounded-lg bg-white dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden resize-none"
+                                        className="w-full px-3 py-2 text-xs md:text-sm rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden resize-none"
                                     />
                                 </div>
                             </div>
                         </div>
 
-                        <div className="p-4 border-t border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex items-center justify-between gap-2">
+                        <div className="p-4 border-t border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] flex items-center justify-between gap-2">
                             <button
                                 onClick={handleProcessRefund}
-                                className="px-3 py-2 rounded-lg text-xs font-semibold bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors"
+                                className="px-3 py-2 rounded-xl text-xs font-semibold bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors"
                             >
                                 Issue Instant Refund
                             </button>
@@ -218,13 +221,13 @@ export const ComplaintsPage: React.FC = () => {
                             <div className="flex items-center gap-2">
                                 <button
                                     onClick={() => setIsResolveModalOpen(false)}
-                                    className="px-3 py-2 rounded-lg text-xs font-semibold border border-[#E9E5DD] dark:border-[#1E344F] text-[#576561] dark:text-[#B3C1BD] hover:bg-[#E9E5DD] dark:hover:bg-[#182C43] transition-colors"
+                                    className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[#EAE6DC] dark:border-[#1E293B] text-[#6B675E] dark:text-[#94A3B8] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={handleResolveTicket}
-                                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] transition-colors"
+                                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] transition-colors"
                                 >
                                     Mark as Resolved
                                 </button>

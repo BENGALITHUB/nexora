@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import {
     bookingTrendsData,
     categoryDistributionData,
@@ -26,45 +27,45 @@ export const ReportsPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <AdminHeaderBanner>
                 <div>
-                    <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Reports &amp; Business Intelligence
                     </h1>
-                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Macro demand analytics, commission revenue trends, and
                         operational performance metrics
                     </p>
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-xs text-[#101F30] dark:text-[#F8F6F1]">
-                        <Calendar className="w-3.5 h-3.5 text-[#83918D] dark:text-[#697B76]" />
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-xs text-[#1C1B18] dark:text-[#F8FAFC]">
+                        <Calendar className="w-3.5 h-3.5 text-[#8C877E] dark:text-[#94A3B8]" />
                         <select
                             value={dateRange}
                             onChange={(e) => setDateRange(e.target.value)}
-                            className="bg-transparent focus:outline-hidden font-semibold text-xs cursor-pointer text-[#101F30] dark:text-[#F8F6F1]"
+                            className="bg-transparent focus:outline-hidden font-semibold text-xs cursor-pointer text-[#1C1B18] dark:text-[#F8FAFC]"
                         >
                             <option
-                                className="bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1]"
+                                className="bg-white dark:bg-[#131B29] text-[#1C1B18] dark:text-[#F8FAFC]"
                                 value="Last 7 Days"
                             >
                                 Last 7 Days
                             </option>
                             <option
-                                className="bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1]"
+                                className="bg-white dark:bg-[#131B29] text-[#1C1B18] dark:text-[#F8FAFC]"
                                 value="Last 30 Days"
                             >
                                 Last 30 Days
                             </option>
                             <option
-                                className="bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1]"
+                                className="bg-white dark:bg-[#131B29] text-[#1C1B18] dark:text-[#F8FAFC]"
                                 value="This Quarter"
                             >
                                 This Quarter
                             </option>
                             <option
-                                className="bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1]"
+                                className="bg-white dark:bg-[#131B29] text-[#1C1B18] dark:text-[#F8FAFC]"
                                 value="Current Fiscal Year"
                             >
                                 Current Fiscal Year
@@ -72,7 +73,7 @@ export const ReportsPage: React.FC = () => {
                         </select>
                     </div>
                 </div>
-            </div>
+            </AdminHeaderBanner>
 
             {/* KPI Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -113,17 +114,17 @@ export const ReportsPage: React.FC = () => {
             {/* Visual Charts Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Weekly Volume & Revenue Chart */}
-                <div className="lg:col-span-2 p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4">
-                    <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
+                <div className="lg:col-span-2 p-5 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
                         <div>
-                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                            <h2 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Daily Revenue &amp; Dispatch Volume
                             </h2>
-                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                                 Daily transaction volume in Indian Rupees (₹)
                             </p>
                         </div>
-                        <span className="text-xs font-mono font-bold text-[#9E7F46] dark:text-[#E0C797]">
+                        <span className="text-xs font-mono font-bold tabular-nums text-[#9E7F46] dark:text-[#E2B94B]">
                             Peak: Sat (₹58,000)
                         </span>
                     </div>
@@ -138,16 +139,16 @@ export const ReportsPage: React.FC = () => {
                                     key={d.day}
                                     className="flex-1 flex flex-col items-center gap-2 group h-full justify-end"
                                 >
-                                    <span className="text-[10px] font-mono font-bold text-[#9E7F46] dark:text-[#E0C797] opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <span className="text-[10px] font-mono font-bold tabular-nums text-[#9E7F46] dark:text-[#E2B94B] opacity-0 group-hover:opacity-100 transition-opacity">
                                         ₹{(d.revenue / 1000).toFixed(0)}k
                                     </span>
                                     <div
-                                        className="w-full max-w-[42px] bg-[#101F30] dark:bg-[#C6A56B] group-hover:bg-[#C6A56B] dark:group-hover:bg-[#E0C797] rounded-t-md transition-all duration-300 relative"
+                                        className="w-full max-w-[42px] bg-[#1C1B18] dark:bg-[#D4AF37] group-hover:bg-[#C6A56B] dark:group-hover:bg-[#E0C797] rounded-t-md transition-all duration-300 relative"
                                         style={{ height: `${heightPercent}%` }}
                                     >
                                         <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
                                     </div>
-                                    <span className="text-xs font-semibold text-[#576561] dark:text-[#B3C1BD]">
+                                    <span className="text-xs font-semibold text-[#6B675E] dark:text-[#94A3B8]">
                                         {d.day}
                                     </span>
                                 </div>
@@ -157,12 +158,12 @@ export const ReportsPage: React.FC = () => {
                 </div>
 
                 {/* Category Share */}
-                <div className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4">
-                    <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                        <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                <div className="p-5 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-4">
+                    <div className="border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                        <h2 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC]">
                             Trade Demand Share
                         </h2>
-                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                             Breakdown of total bookings by category
                         </p>
                     </div>
@@ -171,14 +172,14 @@ export const ReportsPage: React.FC = () => {
                         {categoryDistributionData.map((cat) => (
                             <div key={cat.name} className="space-y-1">
                                 <div className="flex justify-between items-center text-xs">
-                                    <span className="font-medium text-[#101F30] dark:text-[#F8F6F1]">
+                                    <span className="font-medium text-[#1C1B18] dark:text-[#F8FAFC]">
                                         {cat.name}
                                     </span>
-                                    <span className="font-mono font-bold text-[#9E7F46] dark:text-[#E0C797]">
+                                    <span className="font-mono font-bold tabular-nums text-[#9E7F46] dark:text-[#E2B94B]">
                                         {cat.percent}% ({cat.count})
                                     </span>
                                 </div>
-                                <div className="w-full bg-[#FAF8F5] dark:bg-[#0A1420] h-2 rounded-full overflow-hidden">
+                                <div className="w-full bg-[#F2EFE9] dark:bg-[#0B111A] h-2 rounded-full overflow-hidden">
                                     <div
                                         className="h-full rounded-full transition-all duration-500"
                                         style={{
@@ -194,25 +195,25 @@ export const ReportsPage: React.FC = () => {
             </div>
 
             {/* Exportable Reports Suite */}
-            <div className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4">
-                <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                    <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
-                        <Download className="w-5 h-5 text-[#C6A56B]" />
+            <div className="p-5 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-4">
+                <div className="border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                    <h2 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
+                        <Download className="w-5 h-5 text-[#B69348]" />
                         Official Financial &amp; Operational Reports Export
                     </h2>
-                    <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Download certified audit trails and management
                         statements for statutory compliance
                     </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
-                    <div className="p-4 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex flex-col justify-between space-y-3">
+                    <div className="p-4 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] flex flex-col justify-between space-y-3">
                         <div>
-                            <h4 className="font-headline font-bold text-xs md:text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                            <h4 className="font-bold tracking-tight text-xs md:text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                 GST &amp; Financial Ledger
                             </h4>
-                            <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1">
+                            <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1">
                                 Complete transaction breakdown with 10% platform
                                 commission and GST invoice numbers
                             </p>
@@ -221,19 +222,19 @@ export const ReportsPage: React.FC = () => {
                             onClick={() =>
                                 handleDownloadReport("GST & Financial Ledger")
                             }
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs font-semibold transition-colors"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs font-semibold transition-colors"
                         >
                             <Download className="w-3.5 h-3.5" />
                             Download CSV
                         </button>
                     </div>
 
-                    <div className="p-4 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex flex-col justify-between space-y-3">
+                    <div className="p-4 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] flex flex-col justify-between space-y-3">
                         <div>
-                            <h4 className="font-headline font-bold text-xs md:text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                            <h4 className="font-bold tracking-tight text-xs md:text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Technician Performance
                             </h4>
-                            <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1">
+                            <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1">
                                 Field completion rates, customer star ratings,
                                 and response SLA statistics
                             </p>
@@ -244,19 +245,19 @@ export const ReportsPage: React.FC = () => {
                                     "Technician Performance Matrix"
                                 )
                             }
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs font-semibold transition-colors"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs font-semibold transition-colors"
                         >
                             <Download className="w-3.5 h-3.5" />
                             Download CSV
                         </button>
                     </div>
 
-                    <div className="p-4 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex flex-col justify-between space-y-3">
+                    <div className="p-4 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] flex flex-col justify-between space-y-3">
                         <div>
-                            <h4 className="font-headline font-bold text-xs md:text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                            <h4 className="font-bold tracking-tight text-xs md:text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Customer Retention
                             </h4>
-                            <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1">
+                            <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1">
                                 Repeat booking ratios, average order value, and
                                 geographical heat distribution
                             </p>
@@ -267,19 +268,19 @@ export const ReportsPage: React.FC = () => {
                                     "Customer Retention Report"
                                 )
                             }
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs font-semibold transition-colors"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs font-semibold transition-colors"
                         >
                             <Download className="w-3.5 h-3.5" />
                             Download CSV
                         </button>
                     </div>
 
-                    <div className="p-4 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex flex-col justify-between space-y-3">
+                    <div className="p-4 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] flex flex-col justify-between space-y-3">
                         <div>
-                            <h4 className="font-headline font-bold text-xs md:text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                            <h4 className="font-bold tracking-tight text-xs md:text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Dispute &amp; Refund Audit
                             </h4>
-                            <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1">
+                            <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1">
                                 Comprehensive log of customer claims,
                                 cancellations, and reversed UPI payouts
                             </p>
@@ -288,7 +289,7 @@ export const ReportsPage: React.FC = () => {
                             onClick={() =>
                                 handleDownloadReport("Dispute & Refund Audit")
                             }
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs font-semibold transition-colors"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs font-semibold transition-colors"
                         >
                             <Download className="w-3.5 h-3.5" />
                             Download CSV

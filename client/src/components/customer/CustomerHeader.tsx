@@ -66,13 +66,13 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
     const firstName = profile.fullName.trim().split(" ")[0] || "Account";
 
     return (
-        <header className="sticky top-0 z-30 flex items-center justify-between h-16 px-4 md:px-6 bg-[#F8F6F1] dark:bg-[#101F30] border-b border-[#E9E5DD] dark:border-[#1E344F] transition-colors">
+        <header className="sticky top-0 z-30 flex items-center justify-between h-16 px-4 md:px-6 bg-[#FAF9F5] dark:bg-[#0F1622] border-b border-[#E7E5DE] dark:border-[#1E293B] transition-colors">
             {/* Left: Mobile Toggle & Breadcrumb / Location Selector */}
             <div className="flex items-center gap-3">
                 <button
                     type="button"
                     onClick={onOpenMobileMenu}
-                    className="p-2 -ml-2 rounded-lg text-[#576561] dark:text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1] hover:bg-[#E9E5DD]/50 dark:hover:bg-[#182C43] md:hidden focus:outline-none"
+                    className="p-2 -ml-2 rounded-lg text-[#5F6D66] dark:text-[#94A3B8] hover:text-[#14231C] dark:hover:text-[#F8FAFC] hover:bg-[#E7E5DE]/60 dark:hover:bg-[#1C273A] md:hidden focus:outline-none"
                     aria-label="Open navigation menu"
                 >
                     <Menu className="w-5 h-5" />
@@ -83,14 +83,14 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                     <button
                         type="button"
                         onClick={() => setLocationMenuOpen(!locationMenuOpen)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B] transition-all shadow-sm"
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#162032] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] hover:border-[#E06236] transition-all shadow-xs"
                         aria-expanded={locationMenuOpen}
                     >
-                        <MapPin className="w-3.5 h-3.5 text-[#C6A56B] shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-[#E06236] shrink-0" />
                         <span className="max-w-[130px] sm:max-w-[180px] truncate">
                             {selectedLocation || "Select Location"}
                         </span>
-                        <ChevronDown className="w-3.5 h-3.5 text-[#83918D]" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[#7A857F]" />
                     </button>
 
                     {/* Location Dropdown */}
@@ -101,13 +101,13 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                                 onClick={() => setLocationMenuOpen(false)}
                                 aria-hidden="true"
                             />
-                            <div className="absolute left-0 z-50 w-64 mt-2 py-2 origin-top-left rounded-xl shadow-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-['Manrope',sans-serif]">
-                                <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#83918D] border-b border-[#E9E5DD] dark:border-[#1E344F]">
+                            <div className="absolute left-0 z-50 w-64 mt-2 py-2 origin-top-left rounded-xl shadow-xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-['Inter','Manrope',system-ui,sans-serif]">
+                                <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#7A857F] border-b border-[#E7E5DE] dark:border-[#1E293B]">
                                     Select Service Area
                                 </div>
                                 <div className="py-1 max-h-64 overflow-y-auto">
                                     {locations.length === 0 ? (
-                                        <p className="px-3 py-2 text-[11px] text-[#83918D]">
+                                        <p className="px-3 py-2 text-[11px] text-[#7A857F]">
                                             {profile.location?.city
                                                 ? `${profile.location.city}${profile.location?.pinCode ? ` (${profile.location.pinCode})` : ""}`
                                                 : "No configured service regions"}
@@ -125,18 +125,18 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                                                         onSelectLocation(reg.label);
                                                         setLocationMenuOpen(false);
                                                     }}
-                                                    className={`w-full flex items-center justify-between px-3 py-2 text-left hover:bg-[#F8F6F1] dark:hover:bg-[#182C43] transition-colors ${
-                                                        isSelected ? "text-[#C6A56B] font-bold" : "text-[#101F30] dark:text-[#F8F6F1]"
+                                                    className={`w-full flex items-center justify-between px-3 py-2 text-left hover:bg-[#FAF9F5] dark:hover:bg-[#1C273A] transition-colors ${
+                                                        isSelected ? "text-[#E06236] font-bold" : "text-[#14231C] dark:text-[#F8FAFC]"
                                                     }`}
                                                 >
                                                     <span>{reg.label}</span>
-                                                    {isSelected && <Check className="w-3.5 h-3.5 text-[#C6A56B]" />}
+                                                    {isSelected && <Check className="w-3.5 h-3.5 text-[#E06236]" />}
                                                 </button>
                                             );
                                         })
                                     )}
                                 </div>
-                                <div className="pt-1.5 mt-1 border-t border-[#E9E5DD] dark:border-[#1E344F] px-2">
+                                <div className="pt-1.5 mt-1 border-t border-[#E7E5DE] dark:border-[#1E293B] px-2">
                                     <button
                                         type="button"
                                         data-testid="open-location-manager-btn"
@@ -144,7 +144,7 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                                             setLocationMenuOpen(false);
                                             setLocationModalOpen(true);
                                         }}
-                                        className="w-full py-2 px-2.5 rounded-lg bg-[#C6A56B]/15 hover:bg-[#C6A56B]/25 text-[#9E7F46] dark:text-[#C6A56B] font-bold text-[11px] text-center transition"
+                                        className="w-full py-2 px-2.5 rounded-lg bg-[#FDF1EC] hover:bg-[#FAE3D9] dark:bg-[#D4AF37]/15 dark:hover:bg-[#E06236]/25 text-[#D6582D] dark:text-[#E2B94B] font-bold text-[11px] text-center transition"
                                     >
                                         GPS / Map Pin / PIN / Manual Entry
                                     </button>
@@ -165,10 +165,10 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                 />
 
                 <div className="hidden lg:flex flex-col ml-2">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-[#83918D]">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-[#7A857F]">
                         Customer Desk
                     </span>
-                    <span className="text-xs font-black text-[#101F30] dark:text-[#F8F6F1]">
+                    <span className="text-xs font-extrabold text-[#14231C] dark:text-[#F8FAFC]">
                         {pageTitle}
                     </span>
                 </div>
@@ -180,13 +180,13 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                 className="hidden md:flex items-center flex-1 max-w-xs lg:max-w-md mx-4"
             >
                 <div className="relative w-full">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#83918D]" />
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#7A857F]" />
                     <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => onSearchChange(e.target.value)}
                         placeholder="Search Electrician, Plumber, AC Repair…"
-                        className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-white dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] placeholder-[#83918D] focus:outline-none focus:border-[#C6A56B] transition-colors"
+                        className="w-full pl-9 pr-4 py-2 text-xs rounded-full bg-white dark:bg-[#162032] border border-[#E5E3DC] dark:border-[#1E293B] text-[#14231C] dark:text-[#F8FAFC] placeholder-[#7A857F] focus:outline-none focus:border-[#E06236] transition-colors"
                     />
                 </div>
             </form>
@@ -196,25 +196,25 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                 <button
                     type="button"
                     onClick={toggleTheme}
-                    className="p-2 rounded-lg text-[#576561] dark:text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1] hover:bg-[#E9E5DD]/60 dark:hover:bg-[#182C43] transition-colors focus:outline-none"
+                    className="p-2 rounded-lg text-[#5F6D66] dark:text-[#94A3B8] hover:text-[#14231C] dark:hover:text-[#F8FAFC] hover:bg-[#EFECE4] dark:hover:bg-[#1C273A] transition-colors focus:outline-none"
                     aria-label={`Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`}
                     title={`Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`}
                 >
                     {theme === "dark" ? (
-                        <Sun className="w-4 h-4 text-[#C6A56B]" />
+                        <Sun className="w-4 h-4 text-[#E06236]" />
                     ) : (
-                        <Moon className="w-4 h-4 text-[#101F30]" />
+                        <Moon className="w-4 h-4 text-[#14231C]" />
                     )}
                 </button>
 
                 <Link
                     to="/customer/notifications"
-                    className="relative p-2 rounded-lg text-[#576561] dark:text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1] hover:bg-[#E9E5DD]/60 dark:hover:bg-[#182C43] transition-colors focus:outline-none"
+                    className="relative p-2 rounded-lg text-[#5F6D66] dark:text-[#94A3B8] hover:text-[#14231C] dark:hover:text-[#F8FAFC] hover:bg-[#EFECE4] dark:hover:bg-[#1C273A] transition-colors focus:outline-none"
                     title="Notifications"
                 >
                     <Bell className="w-4 h-4" />
                     {unreadCount > 0 && (
-                        <span className="absolute top-1 right-1 flex items-center justify-center w-4 h-4 text-[9px] font-black text-[#0A1420] bg-[#C6A56B] rounded-full ring-2 ring-[#F8F6F1] dark:ring-[#101F30]">
+                        <span className="absolute top-1 right-1 flex items-center justify-center w-4 h-4 text-[9px] font-bold tabular-nums text-white bg-[#E06236] rounded-full ring-2 ring-[#FAF9F5] dark:ring-[#0D2218]">
                             {unreadCount}
                         </span>
                     )}
@@ -225,21 +225,21 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                     <button
                         type="button"
                         onClick={() => setUserMenuOpen(!userMenuOpen)}
-                        className="flex items-center gap-2 p-1 rounded-xl hover:bg-[#E9E5DD]/60 dark:hover:bg-[#182C43] transition-colors focus:outline-none"
+                        className="flex items-center gap-2 p-1 pr-2 rounded-full bg-white dark:bg-[#162032] border border-[#E5E3DC] dark:border-[#1E293B] hover:border-[#E06236]/50 transition-colors focus:outline-none"
                         aria-expanded={userMenuOpen}
                     >
                         {profile.profilePhoto ? (
                             <img
                                 src={profile.profilePhoto}
                                 alt={profile.fullName}
-                                className="object-cover w-8 h-8 rounded-lg border border-[#C6A56B]/60 bg-[#182C43]"
+                                className="object-cover w-7 h-7 rounded-full border border-[#24523C] bg-[#113122]"
                             />
                         ) : (
-                            <div className="flex items-center justify-center w-8 h-8 rounded-lg border border-[#C6A56B]/60 bg-[#182C43] text-[#C6A56B] text-[11px] font-black">
+                            <div className="flex items-center justify-center w-7 h-7 rounded-full bg-[#113122] text-white text-[10px] font-extrabold">
                                 {getInitials(profile.fullName)}
                             </div>
                         )}
-                        <span className="hidden font-bold text-xs text-[#101F30] dark:text-[#F8F6F1] sm:inline max-w-[110px] truncate">
+                        <span className="hidden font-bold text-xs text-[#14231C] dark:text-[#F8FAFC] sm:inline max-w-[110px] truncate">
                             {firstName}
                         </span>
                     </button>
@@ -251,12 +251,12 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                                 onClick={() => setUserMenuOpen(false)}
                                 aria-hidden="true"
                             />
-                            <div className="absolute right-0 z-50 w-56 mt-2 py-2 origin-top-right rounded-xl shadow-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] font-['Manrope',sans-serif] animate-in fade-in zoom-in-95 duration-100">
-                                <div className="px-4 py-2 border-b border-[#E9E5DD] dark:border-[#1E344F]">
-                                    <p className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] truncate">
+                            <div className="absolute right-0 z-50 w-56 mt-2 py-2 origin-top-right rounded-xl shadow-xl bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] font-['Inter','Manrope',system-ui,sans-serif] animate-in fade-in zoom-in-95 duration-100">
+                                <div className="px-4 py-2 border-b border-[#E7E5DE] dark:border-[#1E293B]">
+                                    <p className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] truncate">
                                         {profile.fullName}
                                     </p>
-                                    <p className="text-[11px] text-[#C6A56B] truncate font-medium">
+                                    <p className="text-[11px] text-[#E06236] truncate font-medium">
                                         {profile.mobile || profile.email}
                                     </p>
                                 </div>
@@ -265,32 +265,32 @@ export const CustomerHeader: React.FC<CustomerHeaderProps> = ({
                                     <Link
                                         to="/customer/profile"
                                         onClick={() => setUserMenuOpen(false)}
-                                        className="flex items-center gap-2 px-4 py-2 text-xs text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F8F6F1] dark:hover:bg-[#182C43] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                                        className="flex items-center gap-2 px-4 py-2 text-xs text-[#5F6D66] dark:text-[#CBD5E1] hover:bg-[#FAF9F5] dark:hover:bg-[#1C273A] hover:text-[#14231C] dark:hover:text-[#F8FAFC]"
                                     >
-                                        <User className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                        <User className="w-3.5 h-3.5 text-[#E06236]" />
                                         My Profile
                                     </Link>
 
                                     <Link
                                         to="/customer/addresses"
                                         onClick={() => setUserMenuOpen(false)}
-                                        className="flex items-center gap-2 px-4 py-2 text-xs text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F8F6F1] dark:hover:bg-[#182C43] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                                        className="flex items-center gap-2 px-4 py-2 text-xs text-[#5F6D66] dark:text-[#CBD5E1] hover:bg-[#FAF9F5] dark:hover:bg-[#1C273A] hover:text-[#14231C] dark:hover:text-[#F8FAFC]"
                                     >
-                                        <MapPin className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                        <MapPin className="w-3.5 h-3.5 text-[#E06236]" />
                                         Saved Addresses
                                     </Link>
 
                                     <Link
                                         to="/customer/bookings"
                                         onClick={() => setUserMenuOpen(false)}
-                                        className="flex items-center gap-2 px-4 py-2 text-xs text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F8F6F1] dark:hover:bg-[#182C43] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                                        className="flex items-center gap-2 px-4 py-2 text-xs text-[#5F6D66] dark:text-[#CBD5E1] hover:bg-[#FAF9F5] dark:hover:bg-[#1C273A] hover:text-[#14231C] dark:hover:text-[#F8FAFC]"
                                     >
-                                        <CalendarCheck className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                        <CalendarCheck className="w-3.5 h-3.5 text-[#E06236]" />
                                         My Bookings
                                     </Link>
                                 </div>
 
-                                <div className="pt-1 border-t border-[#E9E5DD] dark:border-[#1E344F]">
+                                <div className="pt-1 border-t border-[#E7E5DE] dark:border-[#1E293B]">
                                     <button
                                         type="button"
                                         onClick={signOut}

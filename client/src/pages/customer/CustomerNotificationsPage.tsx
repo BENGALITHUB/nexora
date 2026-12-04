@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { PortalHeaderBanner } from "../../components/common/PortalHeaderBanner";
 import { Link, useOutletContext } from "react-router-dom";
 import {
     CheckCheck,
@@ -163,34 +164,34 @@ export const CustomerNotificationsPage: React.FC = () => {
     const getIcon = (type: CustomerNotificationItem["type"]) => {
         switch (type) {
             case "BOOKING":
-                return <CalendarCheck className="w-4 h-4 text-emerald-500" />;
+                return <CalendarCheck className="w-4 h-4 text-[#183E2C] dark:text-[#E2B94B]" />;
             case "MATCH":
-                return <Zap className="w-4 h-4 text-amber-500" />;
+                return <Zap className="w-4 h-4 text-[#E06236]" />;
             case "PAYMENT":
-                return <CreditCard className="w-4 h-4 text-[#C6A56B]" />;
+                return <CreditCard className="w-4 h-4 text-[#E06236]" />;
             default:
-                return <Info className="w-4 h-4 text-blue-500" />;
+                return <Info className="w-4 h-4 text-[#183E2C] dark:text-[#E2B94B]" />;
         }
     };
 
     return (
         <div className="w-full space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <PortalHeaderBanner>
                 <div>
-                    <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">
+                    <h2 className="text-2xl font-extrabold tracking-tight text-[#14231C] dark:text-[#F8FAFC]">
                         Notifications & Service Updates
                     </h2>
-                    <p className="text-xs text-[#83918D]">
+                    <p className="text-xs text-[#64706A] dark:text-[#94A3B8] mt-0.5">
                         Real-time alerts for requests, bookings, payments, manpower, and support updates
                     </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                     <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${
                             socketLive
-                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                                : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                                ? "bg-[#EDF3EF] dark:bg-[#1B2434] text-[#183E2C] dark:text-[#E2B94B]"
+                                : "bg-[#FDF1EC] dark:bg-[#D4AF37]/15 text-[#D6582D] dark:text-[#E2B94B]"
                         }`}
                         data-testid="notif-socket-status"
                     >
@@ -211,16 +212,16 @@ export const CustomerNotificationsPage: React.FC = () => {
                         type="button"
                         disabled={unreadCount === 0}
                         onClick={() => void handleMarkAllRead()}
-                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B] disabled:opacity-50 transition-colors"
+                        className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white dark:bg-[#131B29] border border-[#E5E3DC] dark:border-[#1E293B] text-xs font-bold text-[#14231C] dark:text-[#F8FAFC] hover:border-[#E06236] disabled:opacity-50 transition-colors"
                     >
-                        <CheckCheck className="w-4 h-4 text-[#C6A56B]" />
+                        <CheckCheck className="w-4 h-4 text-[#E06236]" />
                         <span>Mark All Read ({unreadCount})</span>
                     </button>
                 </div>
-            </div>
+            </PortalHeaderBanner>
 
             {error && (
-                <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs">
+                <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs">
                     <span className="flex items-center gap-2 font-semibold">
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         {error}
@@ -236,7 +237,7 @@ export const CustomerNotificationsPage: React.FC = () => {
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] overflow-x-auto">
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
                     {CATEGORIES.map((cat) => (
                         <button
                             key={cat}
@@ -245,10 +246,10 @@ export const CustomerNotificationsPage: React.FC = () => {
                                 setFilter(cat);
                                 setPage(1);
                             }}
-                            className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                            className={`px-4 py-2 rounded-full text-xs whitespace-nowrap transition-all ${
                                 filter === cat
-                                    ? "bg-[#C6A56B] text-[#0A1420] shadow-sm"
-                                    : "text-[#576561] dark:text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                                    ? "bg-[#E06236] text-white font-bold shadow-xs border border-[#E06236]"
+                                    : "bg-white dark:bg-[#131B29] text-[#2B3932] dark:text-[#CBD5E1] font-semibold border border-[#E5E3DC] dark:border-[#1E293B] hover:border-[#E06236]/60"
                             }`}
                         >
                             {cat}
@@ -256,7 +257,7 @@ export const CustomerNotificationsPage: React.FC = () => {
                     ))}
                 </div>
 
-                <label className="inline-flex items-center gap-2 text-xs font-bold text-[#576561] dark:text-[#83918D] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-[#5F6D66] dark:text-[#94A3B8] cursor-pointer">
                     <input
                         type="checkbox"
                         checked={unreadOnly}
@@ -264,23 +265,23 @@ export const CustomerNotificationsPage: React.FC = () => {
                             setUnreadOnly(e.target.checked);
                             setPage(1);
                         }}
-                        className="rounded border-[#E9E5DD] text-[#C6A56B]"
+                        className="rounded border-[#E5E3DC] text-[#E06236] accent-[#E06236]"
                     />
                     <span>Unread only</span>
                 </label>
             </div>
 
             {loading ? (
-                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#83918D]">
+                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] text-xs font-bold text-[#7A857F]">
                     Loading notifications…
                 </div>
             ) : notifications.length === 0 ? (
-                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-2">
-                    <Bell className="w-10 h-10 mx-auto text-[#C6A56B] opacity-70" />
-                    <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#E7E5DE] dark:border-[#1E293B] space-y-2">
+                    <Bell className="w-10 h-10 mx-auto text-[#E06236] opacity-75" />
+                    <h3 className="text-sm font-bold text-[#14231C] dark:text-[#F8FAFC]">
                         No notifications
                     </h3>
-                    <p className="text-xs text-[#83918D]">
+                    <p className="text-xs text-[#7A857F]">
                         Updates about your service requests, bookings, and account activity will appear here.
                     </p>
                 </div>
@@ -289,33 +290,33 @@ export const CustomerNotificationsPage: React.FC = () => {
                     {notifications.map((item) => (
                         <div
                             key={item.id}
-                            className={`flex items-start gap-4 p-4 rounded-xl border transition-all ${
+                            className={`flex items-start gap-4 p-4 rounded-[20px] border transition-all ${
                                 item.read
-                                    ? "bg-white/60 dark:bg-[#101F30]/40 border-[#E9E5DD] dark:border-[#1E344F] text-[#83918D]"
-                                    : "bg-white dark:bg-[#101F30] border-[#C6A56B]/60 shadow-sm text-[#101F30] dark:text-[#F8F6F1]"
+                                    ? "bg-white/65 dark:bg-[#131B29]/50 border-[#E7E5DE] dark:border-[#1E293B] text-[#7A857F]"
+                                    : "bg-white dark:bg-[#131B29] border-[#E06236]/50 shadow-[0_2px_8px_rgba(17,49,34,0.03)] text-[#14231C] dark:text-[#F8FAFC]"
                             }`}
                         >
-                            <div className="p-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] shrink-0">
+                            <div className="p-2.5 rounded-xl bg-[#FDF1EC] dark:bg-[#0B111A] border border-[#F8E2D7] dark:border-[#1E293B] shrink-0">
                                 {getIcon(item.type)}
                             </div>
 
                             <div className="flex-1 space-y-1">
                                 <div className="flex items-center justify-between gap-2">
-                                    <h4 className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                    <h4 className="text-xs font-bold text-[#14231C] dark:text-[#F8FAFC]">
                                         {item.title}
                                     </h4>
-                                    <span className="text-[10px] text-[#83918D] shrink-0">
+                                    <span className="text-[10px] text-[#7A857F] shrink-0">
                                         {formatDisplayDateTime(item.createdAt)}
                                     </span>
                                 </div>
-                                <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                                <p className="text-xs text-[#5F6D66] dark:text-[#94A3B8]">
                                     {item.message}
                                 </p>
                                 <div className="flex flex-wrap items-center gap-3 pt-1">
                                     <Link
                                         to={item.link}
                                         onClick={() => void handleMarkSingleRead(item.id)}
-                                        className="text-[11px] font-bold text-[#C6A56B] hover:underline flex items-center gap-0.5"
+                                        className="text-[11px] font-bold text-[#E06236] hover:underline flex items-center gap-0.5"
                                     >
                                         <span>View Details</span>
                                         <ChevronRight className="w-3.5 h-3.5" />
@@ -324,15 +325,15 @@ export const CustomerNotificationsPage: React.FC = () => {
                                         <button
                                             type="button"
                                             onClick={() => void handleMarkSingleRead(item.id)}
-                                            className="text-[10px] text-[#83918D] hover:underline"
+                                            className="text-[10px] text-[#7A857F] hover:underline"
                                         >
                                             Mark read
                                         </button>
                                     )}
                                     {item.emailStatus &&
                                         item.emailStatus !== "NOT_APPLICABLE" && (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#83918D]">
-                                                <Mail className="w-3 h-3 text-[#C6A56B]" />
+                                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#7A857F]">
+                                                <Mail className="w-3 h-3 text-[#E06236]" />
                                                 <span>
                                                     Email:{" "}
                                                     {item.emailStatus === "SENT"
@@ -350,7 +351,7 @@ export const CustomerNotificationsPage: React.FC = () => {
 
                     {totalPages > 1 && (
                         <div className="flex items-center justify-between pt-3 text-xs">
-                            <span className="text-[#83918D]">
+                            <span className="text-[#7A857F]">
                                 Page {page} of {totalPages} ({total} total)
                             </span>
                             <div className="flex items-center gap-2">
@@ -358,7 +359,7 @@ export const CustomerNotificationsPage: React.FC = () => {
                                     type="button"
                                     disabled={page <= 1}
                                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] disabled:opacity-40 font-bold"
+                                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-[#E5E3DC] dark:border-[#1E293B] disabled:opacity-40 font-bold"
                                 >
                                     <ChevronLeft className="w-3.5 h-3.5" />
                                     Previous
@@ -369,7 +370,7 @@ export const CustomerNotificationsPage: React.FC = () => {
                                     onClick={() =>
                                         setPage((p) => Math.min(totalPages, p + 1))
                                     }
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] disabled:opacity-40 font-bold"
+                                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-[#E5E3DC] dark:border-[#1E293B] disabled:opacity-40 font-bold"
                                 >
                                     Next
                                     <ChevronRight className="w-3.5 h-3.5" />
