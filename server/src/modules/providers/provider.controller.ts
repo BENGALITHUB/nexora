@@ -121,6 +121,28 @@ export class ProviderController {
         }
     }
 
+    async getBookingLocation(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const bookingId = String(req.params?.bookingId || "");
+            const data = await providerService.getBookingLocation(userId, bookingId);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getBookingDirections(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const bookingId = String(req.params?.bookingId || "");
+            const data = await providerService.getBookingDirections(userId, bookingId, req.body);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     async updateBookingStatus(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);

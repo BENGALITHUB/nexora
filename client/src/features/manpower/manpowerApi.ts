@@ -32,10 +32,18 @@ export interface ManpowerRequirementRecord {
     requiredSkills?: string[];
     description: string;
     address: string;
+    formattedAddress?: string;
+    placeId?: string;
     city: string;
     district?: string;
     state?: string;
     pinCode: string;
+    latitude?: number;
+    longitude?: number;
+    location?: {
+        type: "Point";
+        coordinates: [number, number];
+    };
     requiredDate: string;
     endDate?: string;
     durationDays: number;
@@ -151,7 +159,45 @@ export interface EligibleWorkerItem {
     categoryMatch: boolean;
     skillsMatched: number;
     distanceKm: number | null;
+    travelRadiusKm?: number | null;
+    roundBand?: 1 | 2 | 3 | null;
+    isAvailable?: boolean;
+    latitude?: number | null;
+    longitude?: number | null;
     offerStatus: string | null;
+}
+
+export interface AdminManpowerGeographicAnalytics {
+    summary: {
+        totalRequirements: number;
+        activeWorkSites: number;
+        totalWorkersRequested: number;
+        totalDeployedWorkers: number;
+        unfilledManpowerDemand: number;
+        availableEligibleWorkers: number;
+        missingCoordinatesCount: number;
+    };
+    requirementsByRegion: Array<{
+        region: string;
+        requirementsCount: number;
+        activeWorkSites: number;
+        workersRequested: number;
+        workersAssigned: number;
+        unfilledDemand: number;
+        availableEligibleWorkers: number;
+        coverageGap: number;
+    }>;
+    workersByArea: Array<{
+        area: string;
+        totalVerifiedWorkers: number;
+        availableEligibleWorkers: number;
+    }>;
+    coverageGaps: Array<{
+        region: string;
+        unfilledDemand: number;
+        availableEligibleWorkers: number;
+        coverageGap: number;
+    }>;
 }
 
 export interface EligibleSupervisorItem {
@@ -300,11 +346,32 @@ export function fetchAdminManpowerStats(): Promise<AdminManpowerStats> {
     return adminRequest<AdminManpowerStats>("/manpower/admin/stats");
 }
 
+export function fetchAdminManpowerGeographicAnalytics(filters?: {
+    dateFrom?: string;
+    dateTo?: string;
+    category?: string;
+    region?: string;
+    status?: string;
+}): Promise<AdminManpowerGeographicAnalytics> {
+    const qs = new URLSearchParams();
+    if (filters?.dateFrom) qs.set("dateFrom", filters.dateFrom);
+    if (filters?.dateTo) qs.set("dateTo", filters.dateTo);
+    if (filters?.category && filters.category !== "ALL") qs.set("category", filters.category);
+    if (filters?.region && filters.region !== "ALL") qs.set("region", filters.region);
+    if (filters?.status && filters.status !== "ALL") qs.set("status", filters.status);
+    const query = qs.toString();
+    return adminRequest<AdminManpowerGeographicAnalytics>(
+        `/manpower/admin/geographic-analytics${query ? `?${query}` : ""}`
+    );
+}
+
 export function fetchAdminManpowerDirectory(params: {
     page?: number;
     limit?: number;
     search?: string;
     status?: string;
+    category?: string;
+    region?: string;
     sortBy?: string;
     sortOrder?: "asc" | "desc";
 }): Promise<{
@@ -321,6 +388,8 @@ export function fetchAdminManpowerDirectory(params: {
     if (params.limit) qs.set("limit", String(params.limit));
     if (params.search) qs.set("search", params.search);
     if (params.status) qs.set("status", params.status);
+    if (params.category && params.category !== "ALL") qs.set("category", params.category);
+    if (params.region && params.region !== "ALL") qs.set("region", params.region);
     if (params.sortBy) qs.set("sortBy", params.sortBy);
     if (params.sortOrder) qs.set("sortOrder", params.sortOrder);
     return adminRequest(`/manpower/admin/directory?${qs.toString()}`);
@@ -351,12 +420,28 @@ export function reviewAdminManpowerRequirement(
     );
 }
 
-export function fetchEligibleWorkersForRequirement(requirementId: string): Promise<{
+export function fetchEligibleWorkersForRequirement(
+    requirementId: string,
+    options?: { round?: 1 | 2 | 3; maxRadiusKm?: number }
+): Promise<{
+    missingCoordinates?: boolean;
+    workSite?: {
+        requirementId: string;
+        workTitle: string;
+        category: string;
+        address: string;
+        latitude: number | null;
+        longitude: number | null;
+    };
     eligibleWorkers: EligibleWorkerItem[];
     eligibleSupervisors: EligibleSupervisorItem[];
 }> {
+    const qs = new URLSearchParams();
+    if (options?.round) qs.set("round", String(options.round));
+    if (options?.maxRadiusKm) qs.set("maxRadiusKm", String(options.maxRadiusKm));
+    const query = qs.toString();
     return adminRequest(
-        `/manpower/${encodeURIComponent(requirementId)}/eligible-workers`
+        `/manpower/${encodeURIComponent(requirementId)}/eligible-workers${query ? `?${query}` : ""}`
     );
 }
 

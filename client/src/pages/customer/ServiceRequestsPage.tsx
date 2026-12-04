@@ -20,6 +20,10 @@ import {
 } from "lucide-react";
 import { LocationManagerPanel } from "../../components/customer/LocationManagerPanel";
 import {
+    GoogleMapsLocationPicker,
+    type ConfirmedGoogleLocation,
+} from "../../components/customer/GoogleMapsLocationPicker";
+import {
     getCustomerRequests,
     createServiceRequest,
     cancelServiceRequest,
@@ -149,6 +153,10 @@ export const ServiceRequestsPage: React.FC = () => {
     const [pinCode, setPinCode] = useState(profile?.location?.pinCode || "");
     const [latitude, setLatitude] = useState<number | undefined>(undefined);
     const [longitude, setLongitude] = useState<number | undefined>(undefined);
+    const [formattedAddress, setFormattedAddress] = useState("");
+    const [placeId, setPlaceId] = useState<string | undefined>(undefined);
+    const [locationConfirmed, setLocationConfirmed] = useState(false);
+    const [showGoogleMapPicker, setShowGoogleMapPicker] = useState(false);
     const [urgency, setUrgency] = useState<"IMMEDIATE" | "TODAY" | "SCHEDULED">(
         "TODAY"
     );
@@ -369,6 +377,19 @@ export const ServiceRequestsPage: React.FC = () => {
         notify(`Service address updated to ${resolved.label}.`);
     };
 
+    const handleConfirmGoogleLocation = (loc: ConfirmedGoogleLocation) => {
+        setAddress(loc.addressLine);
+        setFormattedAddress(loc.formattedAddress);
+        if (loc.city) setCity(loc.city);
+        if (loc.pinCode) setPinCode(loc.pinCode);
+        setLatitude(loc.latitude);
+        setLongitude(loc.longitude);
+        setPlaceId(loc.placeId);
+        setLocationConfirmed(true);
+        setShowGoogleMapPicker(false);
+        notify("Service location pinned and confirmed on Google Maps.");
+    };
+
     const validateFormBeforeReview = (): boolean => {
         setSubmitError(null);
         if (!category.trim()) {
@@ -439,6 +460,8 @@ export const ServiceRequestsPage: React.FC = () => {
                 serviceName: serviceName.trim(),
                 description: description.trim(),
                 address: address.trim(),
+                formattedAddress: formattedAddress.trim() || undefined,
+                placeId,
                 city: city.trim(),
                 pinCode: pinCode.trim(),
                 latitude,
@@ -1028,8 +1051,14 @@ export const ServiceRequestsPage: React.FC = () => {
                                 Service Location
                             </span>
                             <span className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
-                                {address}, {city} - {pinCode}
+                                {formattedAddress || `${address}, ${city} - ${pinCode}`}
                             </span>
+                            {typeof latitude === "number" && typeof longitude === "number" && (
+                                <span className="block text-[11px] font-mono text-[#9E7F46] dark:text-[#C6A56B] mt-0.5">
+                                    GPS: {latitude}, {longitude}
+                                    {placeId ? ` • Place ID: ${placeId}` : ""}
+                                </span>
+                            )}
                         </div>
                         <div>
                             <span className="text-[10px] font-bold uppercase text-[#83918D] block">
@@ -1399,6 +1428,14 @@ export const ServiceRequestsPage: React.FC = () => {
                                 ))}
                                 <button
                                     type="button"
+                                    onClick={() => setShowGoogleMapPicker((prev) => !prev)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] font-bold hover:opacity-90 transition-opacity"
+                                >
+                                    <MapPin className="w-3 h-3" />
+                                    {showGoogleMapPicker ? "Hide Google Map" : "Pick on Google Maps"}
+                                </button>
+                                <button
+                                    type="button"
                                     onClick={() => setShowLocationPicker((prev) => !prev)}
                                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] font-bold hover:border-[#C6A56B]"
                                 >
@@ -1407,6 +1444,28 @@ export const ServiceRequestsPage: React.FC = () => {
                                 </button>
                             </div>
                         </div>
+
+                        {showGoogleMapPicker && (
+                            <GoogleMapsLocationPicker
+                                initialLatitude={latitude}
+                                initialLongitude={longitude}
+                                initialAddress={formattedAddress || address}
+                                initialCity={city}
+                                initialPinCode={pinCode}
+                                initialPlaceId={placeId}
+                                onConfirmLocation={handleConfirmGoogleLocation}
+                                onClose={() => setShowGoogleMapPicker(false)}
+                            />
+                        )}
+
+                        {locationConfirmed && typeof latitude === "number" && typeof longitude === "number" && (
+                            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2">
+                                <span className="flex items-center gap-1.5 font-semibold truncate">
+                                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                    Confirmed Map Pin: {formattedAddress || address} ({latitude}, {longitude})
+                                </span>
+                            </div>
+                        )}
 
                         {showLocationPicker && (
                             <div className="p-4 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F]">

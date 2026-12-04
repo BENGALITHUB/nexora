@@ -12,7 +12,9 @@ import {
     KeyRound,
     Star,
     Lock,
+    Navigation,
 } from "lucide-react";
+import ProviderJobNavigationMap from "../../components/provider/ProviderJobNavigationMap";
 import {
     checkProviderReviewEligibility,
     getProviderBookings,
@@ -44,7 +46,7 @@ const TABS = [
 ];
 
 export const MyBookingsPage: React.FC = () => {
-    const { showToast, refreshData } = useOutletContext<OutletContextType>();
+    const { profile, showToast, refreshData } = useOutletContext<OutletContextType>();
     const [searchParams, setSearchParams] = useSearchParams();
     const activeTab = searchParams.get("tab") || "ALL";
 
@@ -53,6 +55,8 @@ export const MyBookingsPage: React.FC = () => {
     const [otpModalBooking, setOtpModalBooking] = useState<ProviderBookingItem | null>(null);
     const [enteredOtp, setEnteredOtp] = useState("");
     const [selectedBookingDetails, setSelectedBookingDetails] = useState<ProviderBookingItem | null>(null);
+    const [navigationBooking, setNavigationBooking] = useState<ProviderBookingItem | null>(null);
+    const [manpowerNavAssignment, setManpowerNavAssignment] = useState<ManpowerAssignmentRecord | null>(null);
     const [reviewModalBooking, setReviewModalBooking] = useState<ProviderBookingItem | null>(null);
     const [reviewEligibility, setReviewEligibility] = useState<ProviderReviewEligibility | null>(null);
     const [reviewRating, setReviewRating] = useState(5);
@@ -244,8 +248,18 @@ export const MyBookingsPage: React.FC = () => {
                                         </div>
                                         <div className="flex items-center gap-1.5 text-[#576561] dark:text-[#83918D]">
                                             <MapPin className="w-3.5 h-3.5 text-[#C6A56B] shrink-0" />
-                                            <span className="truncate">{booking.address}</span>
+                                            <span className="truncate">{booking.formattedAddress || booking.address}</span>
                                         </div>
+                                        {booking.status !== "CANCELLED" && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setNavigationBooking(booking)}
+                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#C6A56B]/40 text-[11px] font-bold text-[#9E7F46] dark:text-[#C6A56B] hover:bg-[#C6A56B]/15 transition-colors"
+                                            >
+                                                <Navigation className="w-3 h-3" />
+                                                <span>View Map & Directions</span>
+                                            </button>
+                                        )}
                                     </div>
 
                                     {/* Schedule & Notes */}
@@ -455,6 +469,83 @@ export const MyBookingsPage: React.FC = () => {
             )}
 
             {/* Review Customer Modal */}
+            {navigationBooking && (
+                <ProviderJobNavigationMap
+                    booking={navigationBooking}
+                    onClose={() => setNavigationBooking(null)}
+                    onConfirmArrival={(b) => handleProgress(b, "PROVIDER_ARRIVED")}
+                />
+            )}
+
+            {manpowerNavAssignment && (
+                <ProviderJobNavigationMap
+                    booking={{
+                        id: manpowerNavAssignment.assignmentId,
+                        bookingId: manpowerNavAssignment.requirementId,
+                        customerName: "Assigned Work Site",
+                        customerPhone: "",
+                        serviceName:
+                            manpowerNavAssignment.requirement?.workTitle ||
+                            manpowerNavAssignment.category,
+                        category: manpowerNavAssignment.category,
+                        address:
+                            manpowerNavAssignment.requirement?.formattedAddress ||
+                            manpowerNavAssignment.requirement?.address ||
+                            "Assigned Work Site",
+                        scheduledDate: manpowerNavAssignment.startDate,
+                        scheduledTime: manpowerNavAssignment.workingHours || "09:00 AM",
+                        amount: manpowerNavAssignment.dailyWage,
+                        commission: 0,
+                        providerNet: manpowerNavAssignment.dailyWage,
+                        paymentMethod: "ONLINE",
+                        paymentStatus: "PENDING",
+                        status: "PROVIDER_ACCEPTED",
+                        serviceOtp: "",
+                        timeline: [],
+                    }}
+                    staticLocationData={{
+                        bookingId: manpowerNavAssignment.requirementId,
+                        status: manpowerNavAssignment.status,
+                        address:
+                            manpowerNavAssignment.requirement?.address ||
+                            "Assigned Work Site",
+                        formattedAddress:
+                            manpowerNavAssignment.requirement?.formattedAddress ||
+                            manpowerNavAssignment.requirement?.address ||
+                            "Assigned Work Site",
+                        placeId: manpowerNavAssignment.requirement?.placeId || null,
+                        latitude:
+                            typeof manpowerNavAssignment.requirement?.latitude === "number"
+                                ? manpowerNavAssignment.requirement.latitude
+                                : Array.isArray(
+                                        manpowerNavAssignment.requirement?.location?.coordinates
+                                    )
+                                  ? manpowerNavAssignment.requirement.location.coordinates[1]
+                                  : null,
+                        longitude:
+                            typeof manpowerNavAssignment.requirement?.longitude === "number"
+                                ? manpowerNavAssignment.requirement.longitude
+                                : Array.isArray(
+                                        manpowerNavAssignment.requirement?.location?.coordinates
+                                    )
+                                  ? manpowerNavAssignment.requirement.location.coordinates[0]
+                                  : null,
+                        hasCoordinates:
+                            typeof manpowerNavAssignment.requirement?.latitude === "number" ||
+                            (Array.isArray(
+                                manpowerNavAssignment.requirement?.location?.coordinates
+                            ) &&
+                                manpowerNavAssignment.requirement.location.coordinates.length === 2),
+                        providerWorkingLocation: {
+                            address: profile?.providerProfile?.workingAddress || null,
+                            latitude: profile?.providerProfile?.latitude ?? null,
+                            longitude: profile?.providerProfile?.longitude ?? null,
+                        },
+                    }}
+                    onClose={() => setManpowerNavAssignment(null)}
+                />
+            )}
+
             {reviewModalBooking && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/75 backdrop-blur-sm">
                     <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
@@ -674,6 +765,14 @@ export const MyBookingsPage: React.FC = () => {
                                     </div>
                                 </div>
                                 <div className="flex flex-wrap gap-2 pt-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setManpowerNavAssignment(a)}
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#C6A56B]/40 text-[#9E7F46] dark:text-[#C6A56B] text-xs font-bold"
+                                    >
+                                        <Navigation className="w-3 h-3" />
+                                        <span>View Map & Directions</span>
+                                    </button>
                                     {a.status === "DISPATCHED" || a.status === "CONFIRMED" ? (
                                         <button
                                             type="button"

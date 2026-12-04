@@ -54,6 +54,9 @@ export interface DispatchFeedItem {
     category: string;
     customerName: string;
     address: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    missingCoordinates?: boolean;
     requestedDate: string;
     preferredTime: string;
     dispatchStatus: string;
@@ -92,7 +95,20 @@ export interface EligibleProviderCandidate {
     withinWorkingHours: boolean;
     categoryMatch: boolean;
     skillScore: number;
+    skillsMatch?: boolean;
     distanceKm: number | null;
+    travelRadiusKm?: number | null;
+    roundBand?: 1 | 2 | 3 | null;
+    activeWorkloadCount?: number;
+    eligibilityReason?: string;
+    latitude?: number | null;
+    longitude?: number | null;
+}
+
+export interface RoundCounts {
+    round1: number;
+    round2: number;
+    round3: number;
 }
 
 export interface ProximityScanPreview {
@@ -104,11 +120,14 @@ export interface ProximityScanPreview {
         category: string;
         customerName: string;
         address: string;
+        latitude?: number | null;
+        longitude?: number | null;
         requestedDate: string;
         preferredTime: string;
         dispatchStatus: string;
         missingCoordinates: boolean;
         eligibleCount: number;
+        roundCounts?: RoundCounts;
         topCandidates: EligibleProviderCandidate[];
     }>;
 }
@@ -168,12 +187,26 @@ export async function cancelDispatch(offerId: string, reason?: string) {
 export async function searchEligibleProviders(
     offerId: string,
     search?: string,
-    availableOnly = true
-): Promise<{ missingCoordinates: boolean; candidates: EligibleProviderCandidate[] }> {
+    availableOnly = true,
+    round?: 1 | 2 | 3
+): Promise<{
+    missingCoordinates: boolean;
+    roundCounts?: RoundCounts;
+    candidates: EligibleProviderCandidate[];
+    diagnostics?: {
+        offerId: string;
+        category: string;
+        dispatchStatus: string;
+        currentRound: number;
+        noMatchReason: string | null;
+        selectedRound: 1 | 2 | 3 | null;
+    };
+}> {
     const params = new URLSearchParams();
     if (search) params.set("search", search);
     params.set("availableOnly", String(availableOnly));
-    return adminRequest<{ missingCoordinates: boolean; candidates: EligibleProviderCandidate[] }>(
+    if (round) params.set("round", String(round));
+    return adminRequest(
         `/matching/dispatch/${encodeURIComponent(offerId)}/providers?${params.toString()}`
     );
 }

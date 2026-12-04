@@ -839,6 +839,8 @@ export interface CreateServiceRequestInput {
     serviceName: string;
     description: string;
     address: string;
+    formattedAddress?: string;
+    placeId?: string;
     city: string;
     pinCode: string;
     latitude?: number;
@@ -865,6 +867,8 @@ export async function createServiceRequest(
         formData.append("serviceName", data.serviceName);
         formData.append("description", data.description);
         formData.append("address", data.address);
+        if (data.formattedAddress) formData.append("formattedAddress", data.formattedAddress);
+        if (data.placeId) formData.append("placeId", data.placeId);
         formData.append("city", data.city);
         formData.append("pinCode", data.pinCode);
         if (typeof data.latitude === "number") formData.append("latitude", String(data.latitude));

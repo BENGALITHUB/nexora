@@ -20,10 +20,22 @@ const serviceOfferSchema = new Schema(
         subcategory: { type: String },
         description: { type: String, required: true },
         address: { type: String, required: true },
+        formattedAddress: { type: String, trim: true, maxlength: 400 },
+        placeId: { type: String, trim: true, maxlength: 256 },
         city: { type: String, default: "" },
         pinCode: { type: String, default: "" },
         latitude: { type: Number },
         longitude: { type: Number },
+        locationCoords: {
+            type: {
+                type: String,
+                enum: ["Point"],
+            },
+            coordinates: {
+                type: [Number],
+                default: undefined,
+            },
+        },
         distanceKm: { type: Number },
         urgency: {
             type: String,
@@ -162,6 +174,7 @@ const serviceOfferSchema = new Schema(
 export const ServiceOfferModel = model("ServiceOffer", serviceOfferSchema);
 
 serviceOfferSchema.index({ providerId: 1, status: 1, expiresAt: 1 });
+serviceOfferSchema.index({ locationCoords: "2dsphere" }, { sparse: true });
 
 // --- Booking Model ---
 const bookingSchema = new Schema(

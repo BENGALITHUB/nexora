@@ -161,6 +161,9 @@ const userSchema = new Schema(
             acceptingOngoingEnquiries: { type: Boolean, default: false },
             temporaryOffDate: String,
             travelRadiusKm: Number,
+            workingAddress: String,
+            workingPlaceId: String,
+            workingLocationUpdatedAt: Date,
             supportsGroupManpower: { type: Boolean, default: true },
             coordinates: {
                 type: {

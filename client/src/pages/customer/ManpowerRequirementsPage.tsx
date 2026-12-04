@@ -27,6 +27,9 @@ import {
     type ManpowerRequirementRecord,
 } from "../../features/manpower/manpowerApi";
 import type { CustomerProfileData } from "../../features/customer/customerApi";
+import GoogleMapsLocationPicker, {
+    type ConfirmedGoogleLocation,
+} from "../../components/customer/GoogleMapsLocationPicker";
 
 interface OutletContextType {
     profile: CustomerProfileData;
@@ -88,6 +91,9 @@ export const ManpowerRequirementsPage: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [selectedDetail, setSelectedDetail] = useState<ManpowerRequirementRecord | null>(null);
     const [confirmingId, setConfirmingId] = useState<string | null>(null);
+    const [showWorkSitePicker, setShowWorkSitePicker] = useState(false);
+    const [confirmedFormattedAddress, setConfirmedFormattedAddress] = useState("");
+    const [confirmedPlaceId, setConfirmedPlaceId] = useState<string | undefined>(undefined);
 
     const {
         register,
@@ -177,6 +183,8 @@ export const ManpowerRequirementsPage: React.FC = () => {
                 numWorkers: values.numWorkers,
                 requiredSkills,
                 address: values.address,
+                formattedAddress: confirmedFormattedAddress || values.address,
+                ...(confirmedPlaceId ? { placeId: confirmedPlaceId } : {}),
                 city: values.city,
                 pinCode: values.pinCode,
                 ...(Number.isFinite(lat) && Number.isFinite(lng)
@@ -193,6 +201,9 @@ export const ManpowerRequirementsPage: React.FC = () => {
             showToast(
                 `Requirement ${created.requirementId} saved and sent for Admin review!`
             );
+            setConfirmedFormattedAddress("");
+            setConfirmedPlaceId(undefined);
+            setShowWorkSitePicker(false);
             reset();
             await loadRequirements();
             await refreshData();
@@ -647,6 +658,58 @@ export const ManpowerRequirementsPage: React.FC = () => {
                                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs text-[#101F30] dark:text-[#F8F6F1] outline-none"
                             />
                         </div>
+                    </div>
+
+                    {/* Google Maps Work-Site Picker */}
+                    <div className="p-4 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#C6A56B]/30 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h4 className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-1.5">
+                                    <MapPin className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                    <span>Work-Site Google Map Pin</span>
+                                </h4>
+                                <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                                    {confirmedFormattedAddress
+                                        ? `Confirmed: ${confirmedFormattedAddress}`
+                                        : "Search via Google Places, use GPS, or drop a pin at the work site."}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowWorkSitePicker((prev) => !prev)}
+                                className="px-3 py-1.5 rounded-lg bg-[#101F30] dark:bg-[#C6A56B] text-white dark:text-[#101F30] text-xs font-bold"
+                            >
+                                {showWorkSitePicker ? "Hide Map Picker" : "Pick Work Site on Map"}
+                            </button>
+                        </div>
+
+                        {showWorkSitePicker && (
+                            <GoogleMapsLocationPicker
+                                initialLatitude={watch("latitude") ? Number(watch("latitude")) : undefined}
+                                initialLongitude={watch("longitude") ? Number(watch("longitude")) : undefined}
+                                initialAddress={confirmedFormattedAddress || watch("address")}
+                                initialCity={watch("city")}
+                                initialPinCode={watch("pinCode")}
+                                initialPlaceId={confirmedPlaceId}
+                                title="Pinpoint Manpower Work-Site Location"
+                                subtitle="Search with Google Places, use GPS, or drag the pin to the exact work site."
+                                confirmLabel="Confirm Work-Site Location"
+                                onConfirmLocation={(loc: ConfirmedGoogleLocation) => {
+                                    setValue("address", loc.addressLine || loc.formattedAddress, {
+                                        shouldValidate: true,
+                                    });
+                                    if (loc.city) setValue("city", loc.city, { shouldValidate: true });
+                                    if (loc.pinCode) setValue("pinCode", loc.pinCode, { shouldValidate: true });
+                                    setValue("latitude", String(loc.latitude));
+                                    setValue("longitude", String(loc.longitude));
+                                    setConfirmedFormattedAddress(loc.formattedAddress);
+                                    setConfirmedPlaceId(loc.placeId);
+                                    setShowWorkSitePicker(false);
+                                    showToast("Work-site location confirmed on Google Maps.");
+                                }}
+                                onClose={() => setShowWorkSitePicker(false)}
+                            />
+                        )}
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">

@@ -12,6 +12,7 @@ import {
     adminUpdateKycSchema,
     respondRequestSchema,
     updateBookingStatusSchema,
+    bookingDirectionsSchema,
     createSupportTicketSchema,
 } from "../modules/providers/provider.validation.js";
 
@@ -108,6 +109,19 @@ providerRouter.put(
     authorize("provider"),
     validateBody(updateBookingStatusSchema),
     providerController.updateBookingStatus.bind(providerController)
+);
+
+providerRouter.get(
+    "/bookings/:bookingId/location",
+    authorize("provider"),
+    providerController.getBookingLocation.bind(providerController)
+);
+
+providerRouter.post(
+    "/bookings/:bookingId/directions",
+    authorize("provider"),
+    validateBody(bookingDirectionsSchema),
+    providerController.getBookingDirections.bind(providerController)
 );
 
 // Financials & Settlements

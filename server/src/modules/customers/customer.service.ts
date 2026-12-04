@@ -1349,9 +1349,21 @@ export class CustomerService {
                   data.city || `PIN ${data.pinCode}`
               }.`;
 
-        const formattedAddress = [data.address, data.city, data.pinCode]
-            .filter(Boolean)
-            .join(", ");
+        const formattedAddress =
+            (typeof data.formattedAddress === "string" && data.formattedAddress.trim()) ||
+            [data.address, data.city, data.pinCode].filter(Boolean).join(", ");
+        const hasValidCoords =
+            typeof data.latitude === "number" &&
+            typeof data.longitude === "number" &&
+            Number.isFinite(data.latitude) &&
+            Number.isFinite(data.longitude) &&
+            !(data.latitude === 0 && data.longitude === 0);
+        const locationCoords = hasValidCoords
+            ? {
+                  type: "Point" as const,
+                  coordinates: [data.longitude as number, data.latitude as number],
+              }
+            : undefined;
 
         const parsedBudget =
             typeof data.budget === "number" && Number.isFinite(data.budget)
@@ -1425,10 +1437,13 @@ export class CustomerService {
             subcategory: resolvedCatalogue.subcategoryName || data.subcategory,
             description: data.description,
             address: formattedAddress,
+            formattedAddress,
+            placeId: typeof data.placeId === "string" && data.placeId.trim() ? data.placeId.trim() : undefined,
             city: data.city,
             pinCode: data.pinCode,
-            latitude: typeof data.latitude === "number" ? data.latitude : undefined,
-            longitude: typeof data.longitude === "number" ? data.longitude : undefined,
+            latitude: hasValidCoords ? data.latitude : undefined,
+            longitude: hasValidCoords ? data.longitude : undefined,
+            locationCoords,
             distanceKm: typeof matchedDist === "number" ? matchedDist : undefined,
             urgency,
             requestedDate: data.preferredDate,

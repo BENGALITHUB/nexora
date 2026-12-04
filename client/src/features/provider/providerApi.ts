@@ -71,6 +71,11 @@ export interface ProviderProfileData {
         acceptingOngoingEnquiries?: boolean;
         temporaryOffDate: string | null;
         travelRadiusKm: number;
+        workingAddress?: string | null;
+        workingPlaceId?: string | null;
+        workingLocationUpdatedAt?: string | null;
+        latitude?: number | null;
+        longitude?: number | null;
         kycStatus: "not_submitted" | "pending" | "under_review" | "verified" | "rejected" | "resubmission_required";
         kycRemarks: string | null;
         kycSubmittedAt?: string;
@@ -119,6 +124,10 @@ export interface ProviderBookingItem {
     serviceName: string;
     category: string;
     address: string;
+    formattedAddress?: string;
+    placeId?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
     scheduledDate: string;
     scheduledTime: string;
     amount: number;
@@ -561,6 +570,61 @@ export async function getProviderBookings(filter = "ALL"): Promise<ProviderBooki
         `/providers/bookings?filter=${encodeURIComponent(filter)}`
     );
     return Array.isArray(items) ? items : [];
+}
+
+export interface ProviderBookingLocationData {
+    bookingId: string;
+    status: string;
+    address: string;
+    formattedAddress: string;
+    placeId: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    hasCoordinates: boolean;
+    providerWorkingLocation: {
+        address: string | null;
+        latitude: number | null;
+        longitude: number | null;
+    };
+}
+
+export interface ProviderBookingDirectionsResponse {
+    routeAvailable: boolean;
+    origin: { latitude: number; longitude: number };
+    destination: {
+        latitude: number | null;
+        longitude: number | null;
+        formattedAddress: string;
+    };
+    distanceKm: number | null;
+    durationSeconds: number | null;
+    durationText: string | null;
+    encodedPolyline: string | null;
+    googleMapsUrl: string;
+    message?: string;
+}
+
+export function getBookingLocation(bookingId: string): Promise<ProviderBookingLocationData> {
+    return providerRequest<ProviderBookingLocationData>(
+        `/providers/bookings/${encodeURIComponent(bookingId)}/location`
+    );
+}
+
+export function getBookingDirections(
+    bookingId: string,
+    payload: {
+        originMode: "current" | "working_location";
+        originLatitude?: number;
+        originLongitude?: number;
+    }
+): Promise<ProviderBookingDirectionsResponse> {
+    return providerRequest<ProviderBookingDirectionsResponse>(
+        `/providers/bookings/${encodeURIComponent(bookingId)}/directions`,
+        {
+            method: "POST",
+            body: JSON.stringify(payload),
+        }
+    );
 }
 
 export async function updateBookingStatus(

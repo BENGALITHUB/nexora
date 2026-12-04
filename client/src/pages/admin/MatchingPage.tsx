@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
 import { StatCard } from "../../components/admin/StatCard";
+import AdminMatchingMap from "../../components/admin/AdminMatchingMap";
 import {
     Radar,
     Radio,
@@ -29,6 +30,7 @@ import {
     type DispatchFeedItem,
     type ProximityScanPreview,
     type EligibleProviderCandidate,
+    type RoundCounts,
 } from "../../features/admin/matchingApi";
 
 const DEFAULT_SETTINGS: MatchingSettings = {
@@ -70,11 +72,44 @@ export const MatchingPage: React.FC = () => {
     const [nowMs, setNowMs] = useState(Date.now());
     const [busyOfferId, setBusyOfferId] = useState<string | null>(null);
 
+    // Interactive Matching Map state
+    const [mapOfferId, setMapOfferId] = useState<string>("");
+    const [mapCandidates, setMapCandidates] = useState<EligibleProviderCandidate[]>([]);
+    const [mapRoundCounts, setMapRoundCounts] = useState<RoundCounts | null>(null);
+    const [mapMissingCoords, setMapMissingCoords] = useState(false);
+    const [loadingMapCandidates, setLoadingMapCandidates] = useState(false);
+
     // Manual intervention / inspection modal
     const [selectedFeed, setSelectedFeed] = useState<DispatchFeedItem | null>(null);
     const [providerSearch, setProviderSearch] = useState("");
+    const [selectedRoundFilter, setSelectedRoundFilter] = useState<1 | 2 | 3 | undefined>(undefined);
+    const [candidateRoundCounts, setCandidateRoundCounts] = useState<RoundCounts | null>(null);
+    const [candidatesMissingCoords, setCandidatesMissingCoords] = useState(false);
     const [eligibleCandidates, setEligibleCandidates] = useState<EligibleProviderCandidate[]>([]);
     const [loadingCandidates, setLoadingCandidates] = useState(false);
+
+    const loadMapCandidates = useCallback(async (offerId: string, silent = false) => {
+        if (!offerId) {
+            setMapCandidates([]);
+            setMapRoundCounts(null);
+            setMapMissingCoords(false);
+            return;
+        }
+        if (!silent) setLoadingMapCandidates(true);
+        try {
+            const res = await searchEligibleProviders(offerId, "", false);
+            setMapCandidates(res.candidates);
+            setMapRoundCounts(res.roundCounts || null);
+            setMapMissingCoords(Boolean(res.missingCoordinates));
+        } catch {
+            if (!silent) {
+                setMapCandidates([]);
+                setMapRoundCounts(null);
+            }
+        } finally {
+            if (!silent) setLoadingMapCandidates(false);
+        }
+    }, []);
 
     const loadOverview = useCallback(async (silent = false) => {
         if (!silent) setLoading(true);
@@ -83,6 +118,10 @@ export const MatchingPage: React.FC = () => {
             setSettings(data.settings);
             setEngineHealth(data.engineHealth);
             setFeeds(data.feeds);
+            setMapOfferId((prev) => {
+                if (prev && data.feeds.some((f) => f.offerId === prev)) return prev;
+                return data.feeds[0]?.offerId || "";
+            });
             setLoadError(null);
         } catch (err: any) {
             if (!silent) {
@@ -94,20 +133,34 @@ export const MatchingPage: React.FC = () => {
     }, []);
 
     useEffect(() => {
+        if (mapOfferId) {
+            void loadMapCandidates(mapOfferId);
+        }
+    }, [mapOfferId, loadMapCandidates]);
+
+    useEffect(() => {
         loadOverview();
-        const pollId = setInterval(() => loadOverview(true), 5000);
+        const pollId = setInterval(() => {
+            void loadOverview(true);
+            if (mapOfferId) {
+                void loadMapCandidates(mapOfferId, true);
+            }
+        }, 5000);
         const tickId = setInterval(() => setNowMs(Date.now()), 1000);
         return () => {
             clearInterval(pollId);
             clearInterval(tickId);
         };
-    }, [loadOverview]);
+    }, [loadOverview, loadMapCandidates, mapOfferId]);
 
     const handleScanProximity = async () => {
         setIsScanning(true);
         try {
             const preview = await scanProximity();
             setScanResult(preview);
+            if (mapOfferId) {
+                await loadMapCandidates(mapOfferId);
+            }
             showToast(
                 `Proximity scan complete: ${preview.matchableCount} matchable request(s) evaluated.`,
                 "success"
@@ -220,23 +273,36 @@ export const MatchingPage: React.FC = () => {
     const openInterventionModal = async (feed: DispatchFeedItem) => {
         setSelectedFeed(feed);
         setProviderSearch("");
+        setSelectedRoundFilter(undefined);
         setLoadingCandidates(true);
         try {
             const res = await searchEligibleProviders(feed.offerId, "", true);
             setEligibleCandidates(res.candidates);
+            setCandidateRoundCounts(res.roundCounts || null);
+            setCandidatesMissingCoords(Boolean(res.missingCoordinates));
         } catch {
             setEligibleCandidates([]);
+            setCandidateRoundCounts(null);
+            setCandidatesMissingCoords(false);
         } finally {
             setLoadingCandidates(false);
         }
     };
 
-    const handleSearchCandidates = async () => {
+    const handleSearchCandidates = async (roundOverride?: 1 | 2 | 3 | undefined) => {
         if (!selectedFeed) return;
+        const activeRound = roundOverride !== undefined ? roundOverride : selectedRoundFilter;
         setLoadingCandidates(true);
         try {
-            const res = await searchEligibleProviders(selectedFeed.offerId, providerSearch, false);
+            const res = await searchEligibleProviders(
+                selectedFeed.offerId,
+                providerSearch,
+                false,
+                activeRound
+            );
             setEligibleCandidates(res.candidates);
+            if (res.roundCounts) setCandidateRoundCounts(res.roundCounts);
+            setCandidatesMissingCoords(Boolean(res.missingCoordinates));
         } catch {
             setEligibleCandidates([]);
         } finally {
@@ -244,24 +310,35 @@ export const MatchingPage: React.FC = () => {
         }
     };
 
-    const handleManualAction = async (providerId: string, mode: "OFFER" | "ASSIGN") => {
-        if (!selectedFeed) return;
-        setBusyOfferId(selectedFeed.offerId);
+    const handleManualActionForOffer = async (
+        offerId: string,
+        providerId: string,
+        mode: "OFFER" | "ASSIGN"
+    ) => {
+        setBusyOfferId(offerId);
         try {
-            await manualOfferOrAssign(selectedFeed.offerId, providerId, mode);
+            await manualOfferOrAssign(offerId, providerId, mode);
             showToast(
                 mode === "OFFER"
                     ? "Manual offer sent to selected provider."
                     : "Provider manually assigned.",
                 "success"
             );
-            setSelectedFeed(null);
+            if (selectedFeed?.offerId === offerId) setSelectedFeed(null);
             await loadOverview(true);
+            if (mapOfferId === offerId) {
+                await loadMapCandidates(offerId, true);
+            }
         } catch (err: any) {
             showToast(err?.message || "Manual intervention failed.", "error");
         } finally {
             setBusyOfferId(null);
         }
+    };
+
+    const handleManualAction = async (providerId: string, mode: "OFFER" | "ASSIGN") => {
+        if (!selectedFeed) return;
+        await handleManualActionForOffer(selectedFeed.offerId, providerId, mode);
     };
 
     const timeoutMinutes = Math.round((settings.responseTimeoutSeconds / 60) * 10) / 10;
@@ -400,9 +477,16 @@ export const MatchingPage: React.FC = () => {
                                         </p>
                                     ) : (
                                         <div className="space-y-1">
-                                            <span className="text-[10px] uppercase font-bold text-[#83918D]">
-                                                {req.eligibleCount} Eligible Nearby Provider(s):
-                                            </span>
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[10px] uppercase font-bold text-[#83918D]">
+                                                    {req.eligibleCount} Eligible Nearby Provider(s):
+                                                </span>
+                                                {req.roundCounts && (
+                                                    <span className="text-[10px] font-mono text-[#576561] dark:text-[#B3C1BD]">
+                                                        R1:{req.roundCounts.round1} · R2:{req.roundCounts.round2} · R3:{req.roundCounts.round3}
+                                                    </span>
+                                                )}
+                                            </div>
                                             {req.topCandidates.map((cand) => (
                                                 <div
                                                     key={cand.id}
@@ -619,6 +703,28 @@ export const MatchingPage: React.FC = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Interactive Geospatial Provider Matching Map */}
+            <AdminMatchingMap
+                requests={feeds}
+                selectedOfferId={mapOfferId}
+                onSelectOfferId={setMapOfferId}
+                candidates={mapCandidates}
+                roundCounts={mapRoundCounts}
+                missingCoordinates={mapMissingCoords}
+                loadingCandidates={loadingMapCandidates}
+                settings={settings}
+                onScanSelected={() => {
+                    if (mapOfferId) {
+                        void loadMapCandidates(mapOfferId);
+                    }
+                }}
+                scanning={isScanning}
+                onManualAction={(offerId, providerId, mode) =>
+                    void handleManualActionForOffer(offerId, providerId, mode)
+                }
+                busyOfferId={busyOfferId}
+            />
 
             {/* Live Matching Feed Stream */}
             <div className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4 transition-colors">
@@ -841,9 +947,50 @@ export const MatchingPage: React.FC = () => {
                         {selectedFeed.dispatchStatus !== "PROVIDER_ACCEPTED" &&
                             selectedFeed.dispatchStatus !== "ASSIGNED" && (
                                 <div className="space-y-2.5 pt-2 border-t border-[#E9E5DD] dark:border-[#1E344F]">
-                                    <h4 className="text-xs font-bold uppercase text-[#83918D]">
-                                        Search Eligible Providers (Manual Offer / Assign)
-                                    </h4>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <h4 className="text-xs font-bold uppercase text-[#83918D]">
+                                            Search Eligible Providers (Manual Offer / Assign)
+                                        </h4>
+                                        <div className="flex flex-wrap items-center gap-1">
+                                            {([
+                                                { label: "All", round: undefined },
+                                                {
+                                                    label: `R1 0–${settings.round1Km}km${candidateRoundCounts ? ` (${candidateRoundCounts.round1})` : ""}`,
+                                                    round: 1 as const,
+                                                },
+                                                {
+                                                    label: `R2 ${settings.round1Km}–${settings.round2Km}km${candidateRoundCounts ? ` (${candidateRoundCounts.round2})` : ""}`,
+                                                    round: 2 as const,
+                                                },
+                                                {
+                                                    label: `R3 ${settings.round2Km}–${settings.round3Km}km${candidateRoundCounts ? ` (${candidateRoundCounts.round3})` : ""}`,
+                                                    round: 3 as const,
+                                                },
+                                            ] as const).map((item) => (
+                                                <button
+                                                    key={item.label}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setSelectedRoundFilter(item.round);
+                                                        void handleSearchCandidates(item.round);
+                                                    }}
+                                                    className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
+                                                        selectedRoundFilter === item.round
+                                                            ? "bg-[#C6A56B] text-[#101F30] border-[#C6A56B]"
+                                                            : "bg-[#FAF8F5] dark:bg-[#0A1420] text-[#576561] dark:text-[#B3C1BD] border-[#E9E5DD] dark:border-[#1E344F]"
+                                                    }`}
+                                                >
+                                                    {item.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    {candidatesMissingCoords && (
+                                        <div className="p-2.5 rounded-lg bg-[#FEF3C7] dark:bg-[#D97706]/20 text-[11px] text-[#92400E] dark:text-[#FBBF24] flex items-center gap-1.5">
+                                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                            <span>Request is missing valid GPS coordinates; distance sorting is unavailable.</span>
+                                        </div>
+                                    )}
                                     <div className="flex gap-2">
                                         <input
                                             type="text"
@@ -853,7 +1000,7 @@ export const MatchingPage: React.FC = () => {
                                             className="flex-1 px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] text-xs text-[#101F30] dark:text-[#F8F6F1]"
                                         />
                                         <button
-                                            onClick={handleSearchCandidates}
+                                            onClick={() => void handleSearchCandidates()}
                                             className="px-3 py-2 rounded-lg bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] text-xs font-semibold inline-flex items-center gap-1"
                                         >
                                             <Search className="w-3.5 h-3.5" />
@@ -863,6 +1010,10 @@ export const MatchingPage: React.FC = () => {
 
                                     {loadingCandidates ? (
                                         <p className="text-xs text-[#83918D]">Searching verified providers...</p>
+                                    ) : eligibleCandidates.length === 0 ? (
+                                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] py-2">
+                                            No eligible KYC-verified providers matched this search filter.
+                                        </p>
                                     ) : (
                                         <div className="space-y-2 max-h-48 overflow-y-auto">
                                             {eligibleCandidates.map((cand) => (
@@ -874,10 +1025,17 @@ export const MatchingPage: React.FC = () => {
                                                         <span className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
                                                             {cand.name}
                                                         </span>
+                                                        {cand.roundBand && (
+                                                            <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#C6A56B]/20 text-[#9E7F46] dark:text-[#E0C797]">
+                                                                R{cand.roundBand}
+                                                            </span>
+                                                        )}
                                                         <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] block">
                                                             {cand.category} · {cand.area} ·{" "}
-                                                            {cand.distanceKm !== null ? `${cand.distanceKm} km` : "Distance N/A"} ·{" "}
+                                                            {cand.distanceKm !== null ? `${cand.distanceKm} km` : "Distance N/A"}
+                                                            {typeof cand.travelRadiusKm === "number" ? ` (Radius ${cand.travelRadiusKm} km)` : ""} ·{" "}
                                                             {cand.isAvailable ? "Online" : "Offline"}
+                                                            {typeof cand.activeWorkloadCount === "number" ? ` · Workload: ${cand.activeWorkloadCount}` : ""}
                                                             {cand.hasConflict ? " · Schedule Conflict" : ""}
                                                         </span>
                                                     </div>
