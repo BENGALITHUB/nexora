@@ -1,4 +1,5 @@
 import { env } from "../../config/environment";
+import type { SupportTicketMessageItem } from "../../components/support/TicketSupportChatBox";
 
 export interface WeekdayBreakItem {
     id?: string;
@@ -213,7 +214,16 @@ export interface SupportTicketItem {
     category: "PAYMENT_DISPUTE" | "CUSTOMER_ISSUE" | "KYC_INQUIRY" | "APP_ISSUE" | "SAFETY_REPORT";
     subject: string;
     description: string;
-    status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+    attachments?: Array<{
+        publicId: string;
+        secureUrl: string;
+        resourceType: string;
+        format?: string;
+        originalName?: string;
+        mimeType?: string;
+        bytes?: number;
+    }>;
+    status: "OPEN" | "IN_PROGRESS" | "UNDER_REVIEW" | "RESOLVED" | "CLOSED" | "REJECTED";
     createdAt: string;
     updatedAt: string;
     resolutionNote?: string;
@@ -702,9 +712,48 @@ export async function markNotificationRead(id?: string): Promise<void> {
     }
 }
 
+function providerCsrfToken(): string | undefined {
+    if (typeof document === "undefined") return undefined;
+    return document.cookie
+        .split("; ")
+        .find((value) => value.startsWith("nexora_csrf="))
+        ?.split("=")
+        .slice(1)
+        .join("=");
+}
+
+async function providerSupportFetch<T>(
+    path: string,
+    init: RequestInit = {}
+): Promise<T> {
+    const csrf = providerCsrfToken();
+    const isFormData = init.body instanceof FormData;
+    const res = await fetch(`${env.VITE_API_BASE_URL}${path}`, {
+        ...init,
+        credentials: "include",
+        headers: {
+            ...(isFormData ? {} : { "Content-Type": "application/json" }),
+            ...(csrf ? { "X-CSRF-Token": decodeURIComponent(csrf) } : {}),
+            ...init.headers,
+        },
+    });
+    const payload = (await res.json().catch(() => null)) as
+        | { success: true; data: T }
+        | { success: false; error?: { message?: string } }
+        | null;
+    if (!res.ok || !payload || !payload.success) {
+        const message =
+            payload && !payload.success
+                ? payload.error?.message
+                : undefined;
+        throw new Error(message || "Support request failed.");
+    }
+    return payload.data;
+}
+
 // 11. Support Tickets
 export async function getSupportTickets(): Promise<SupportTicketItem[]> {
-    const items = await providerRequest<Array<SupportTicketItem & { _id?: string }>>(
+    const items = await providerSupportFetch<Array<SupportTicketItem & { _id?: string }>>(
         "/providers/support"
     );
     if (!Array.isArray(items)) return [];
@@ -718,9 +767,66 @@ export function createSupportTicket(data: {
     category: SupportTicketItem["category"];
     subject: string;
     description: string;
+    attachments?: File[];
 }): Promise<SupportTicketItem> {
-    return providerRequest<SupportTicketItem>("/providers/support", {
+    if (data.attachments && data.attachments.length > 0) {
+        const formData = new FormData();
+        formData.append("category", data.category);
+        formData.append("subject", data.subject);
+        formData.append("description", data.description);
+        for (const file of data.attachments) {
+            formData.append("attachments", file);
+        }
+        return providerSupportFetch<SupportTicketItem>("/providers/support", {
+            method: "POST",
+            body: formData,
+        });
+    }
+
+    return providerSupportFetch<SupportTicketItem>("/providers/support", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+            category: data.category,
+            subject: data.subject,
+            description: data.description,
+        }),
     });
+}
+
+export async function getProviderTicketMessages(
+    ticketId: string
+): Promise<SupportTicketMessageItem[]> {
+    const data = await providerSupportFetch<{ messages: SupportTicketMessageItem[] }>(
+        `/providers/support/${encodeURIComponent(ticketId)}/messages`
+    );
+    return data.messages ?? [];
+}
+
+export function sendProviderTicketMessage(
+    ticketId: string,
+    text: string,
+    attachments: File[] = []
+): Promise<SupportTicketMessageItem> {
+    if (attachments.length > 0) {
+        const formData = new FormData();
+        formData.append("text", text);
+        for (const file of attachments) {
+            formData.append("attachments", file);
+        }
+        return providerSupportFetch<SupportTicketMessageItem>(
+            `/providers/support/${encodeURIComponent(ticketId)}/messages`,
+            {
+                method: "POST",
+                body: formData,
+            }
+        );
+    }
+
+    return providerSupportFetch<SupportTicketMessageItem>(
+        `/providers/support/${encodeURIComponent(ticketId)}/messages`,
+        {
+            method: "POST",
+            body: JSON.stringify({ text }),
+        }
+    );
 }

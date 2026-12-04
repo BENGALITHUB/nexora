@@ -167,7 +167,10 @@ export class ProviderController {
     async createSupportTicket(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);
-            const data = await providerService.createSupportTicket(userId, req.body);
+            const files = Array.isArray(req.files)
+                ? (req.files as Express.Multer.File[])
+                : [];
+            const data = await providerService.createSupportTicket(userId, req.body, files);
             res.status(201).json({ success: true, data });
         } catch (error) {
             next(error);
@@ -179,6 +182,39 @@ export class ProviderController {
             const userId = getUserId(req);
             const data = await providerService.getSupportTickets(userId);
             res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getSupportTicketMessages(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const data = await providerService.getSupportTicketMessages(
+                userId,
+                String(req.params?.ticketId || "")
+            );
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async sendSupportTicketMessage(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const senderName = (req as any).auth?.user?.fullName as string | undefined;
+            const files = Array.isArray(req.files)
+                ? (req.files as Express.Multer.File[])
+                : [];
+            const data = await providerService.sendSupportTicketMessage(
+                userId,
+                String(req.params?.ticketId || ""),
+                senderName,
+                String(req.body?.text || ""),
+                files
+            );
+            res.status(201).json({ success: true, data });
         } catch (error) {
             next(error);
         }

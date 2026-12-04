@@ -9,6 +9,48 @@ export interface DistrictLocationConfig {
     serviceRadiusKm: number;
 }
 
+export interface RoleLegalPolicies {
+    termsAndConditions: string[];
+    privacyPolicy: string[];
+    updatedAt?: Date;
+}
+
+export interface LegalPoliciesConfig {
+    customer: RoleLegalPolicies;
+    provider: RoleLegalPolicies;
+}
+
+export const DEFAULT_LEGAL_POLICIES: LegalPoliciesConfig = {
+    customer: {
+        termsAndConditions: [
+            "Customers must provide accurate personal, contact, and service location details during registration.",
+            "Service bookings are subject to local provider availability and confirmed pricing within your selected area.",
+            "Cancellations made after the free cancellation window may incur a platform cancellation fee as displayed before booking.",
+            "Customers agree to maintain respectful conduct and provide safe working access for assigned service professionals.",
+        ],
+        privacyPolicy: [
+            "NEXORA collects your name, verified email, mobile number, and service address solely to deliver and coordinate requested services.",
+            "Your address and contact details are shared only with matched service professionals or assigned supervisors for active bookings.",
+            "Payment records, booking history, and support communications are protected using role-based access controls and encrypted transport.",
+            "You may request profile updates or account support through the NEXORA customer portal at any time.",
+        ],
+    },
+    provider: {
+        termsAndConditions: [
+            "Service providers must submit valid identity documents and accurate trade, skill, and service-area credentials for admin verification.",
+            "Provider accounts remain in pending review until KYC and profile checks are approved by a NEXORA administrator.",
+            "Providers must honor accepted bookings punctually, uphold service quality standards, and follow platform pricing and settlement rules.",
+            "Misrepresentation of credentials, repeated no-shows, or policy violations may result in suspension or removal from the platform.",
+        ],
+        privacyPolicy: [
+            "NEXORA collects provider identity, KYC, bank, and service-location information to verify eligibility and process settlements.",
+            "KYC documents are stored securely in restricted access storage and are reviewed strictly by authorized administrators.",
+            "Your public profile name, trade skills, ratings, and general service area are visible to customers seeking services.",
+            "Contact and payout details are safeguarded against unauthorized disclosure and retained in compliance with operational audit rules.",
+        ],
+    },
+};
+
 export interface PlatformPreferences {
     matching: {
         primaryRadiusKm: number;
@@ -62,6 +104,7 @@ export interface PlatformPreferences {
         defaultExpiryDays: number;
         maxExtensions: number;
     };
+    legalPolicies?: LegalPoliciesConfig;
     updatedBy?: Schema.Types.ObjectId;
 }
 
@@ -190,6 +233,30 @@ const platformPreferencesSchema = new Schema<PlatformPreferencesDocument>(
             enabled: { type: Boolean, default: true },
             defaultExpiryDays: { type: Number, default: 7, min: 1, max: 90 },
             maxExtensions: { type: Number, default: 3, min: 0, max: 10 },
+        },
+        legalPolicies: {
+            customer: {
+                termsAndConditions: {
+                    type: [String],
+                    default: () => [...DEFAULT_LEGAL_POLICIES.customer.termsAndConditions],
+                },
+                privacyPolicy: {
+                    type: [String],
+                    default: () => [...DEFAULT_LEGAL_POLICIES.customer.privacyPolicy],
+                },
+                updatedAt: { type: Date },
+            },
+            provider: {
+                termsAndConditions: {
+                    type: [String],
+                    default: () => [...DEFAULT_LEGAL_POLICIES.provider.termsAndConditions],
+                },
+                privacyPolicy: {
+                    type: [String],
+                    default: () => [...DEFAULT_LEGAL_POLICIES.provider.privacyPolicy],
+                },
+                updatedAt: { type: Date },
+            },
         },
         updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
     },

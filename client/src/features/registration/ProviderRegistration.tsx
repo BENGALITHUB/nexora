@@ -11,8 +11,18 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
-import { AuthApiError, registerProvider } from "../auth/authApi";
+import {
+    AuthApiError,
+    registerProvider,
+    type RoleLegalPolicySet,
+} from "../auth/authApi";
 import { fetchPublicCatalogue } from "../categories/publicCatalogueApi";
+import {
+    DEFAULT_REGISTRATION_POLICIES,
+    PolicyFullModal,
+    RegistrationPolicySection,
+    type PolicyKind,
+} from "./RegistrationPolicies";
 import { RegistrationEmailVerifier } from "./RegistrationEmailVerifier";
 import { useForm, useWatch, type FieldPath } from "react-hook-form";
 import { ConsentField, StepActions, StepHeading } from "./CustomerRegistration";
@@ -32,6 +42,13 @@ import {
     serviceCategoryValues,
     type ProviderRegistrationValues,
 } from "./registrationSchemas";
+import {
+    bindManualPostalEdit,
+    buildPostalReviewItem,
+    PinCodeField,
+    PostalMetadataFields,
+} from "./PostalLocationFields";
+import { usePinCodeLookup } from "./usePinCodeLookup";
 
 const steps = ["Personal", "Professional", "Documents", "Review"] as const;
 
@@ -47,6 +64,10 @@ const stepFields: readonly (readonly FieldPath<ProviderRegistrationValues>[])[] 
             "district",
             "city",
             "pinCode",
+            "postOffice",
+            "block",
+            "division",
+            "region",
         ],
         [
             "mainCategory",
@@ -68,14 +89,22 @@ const stepFields: readonly (readonly FieldPath<ProviderRegistrationValues>[])[] 
             "bankAccountNumber",
             "bankIfsc",
         ],
-        ["termsAccepted", "kycConsent"],
+        ["termsAccepted", "privacyAcknowledged", "kycConsent"],
     ];
 
 type ProviderRegistrationProps = {
     onStatus: (message: string) => void;
+    policies?: RoleLegalPolicySet;
+    onViewPolicy?: (type: PolicyKind) => void;
 };
 
-export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
+export function ProviderRegistration({
+    onStatus,
+    policies = DEFAULT_REGISTRATION_POLICIES.provider,
+    onViewPolicy,
+}: ProviderRegistrationProps) {
+    const [standalonePolicyModal, setStandalonePolicyModal] =
+        useState<PolicyKind | null>(null);
     const [currentStep, setCurrentStep] = useState(0);
     const [skillDraft, setSkillDraft] = useState("");
     const [isPreviewComplete, setIsPreviewComplete] = useState(false);
@@ -106,6 +135,10 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
             district: "",
             city: "",
             pinCode: "",
+            postOffice: "",
+            block: "",
+            division: "",
+            region: "",
             mainCategory: undefined,
             additionalCategories: [],
             skills: [],
@@ -123,6 +156,7 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
             bankAccountNumber: "",
             bankIfsc: "",
             termsAccepted: false,
+            privacyAcknowledged: false,
             kycConsent: false,
         },
     });
@@ -130,6 +164,11 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
     const values = useWatch({ control });
     const skills = values.skills ?? [];
     const additionalCategories = values.additionalCategories ?? [];
+    const pinLookup = usePinCodeLookup({
+        pinCode: values.pinCode ?? "",
+        setValue,
+        onStatus,
+    });
 
     const [availableCategories, setAvailableCategories] = useState<string[]>([
         ...serviceCategoryValues,
@@ -409,7 +448,11 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                                 error={errors.state?.message}
                             >
                                 <input
-                                    {...register("state")}
+                                    {...bindManualPostalEdit(
+                                        register("state"),
+                                        "state",
+                                        pinLookup.markFieldManuallyEdited
+                                    )}
                                     className={inputClass}
                                     id="provider-state"
                                     type="text"
@@ -425,7 +468,11 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                                 error={errors.district?.message}
                             >
                                 <input
-                                    {...register("district")}
+                                    {...bindManualPostalEdit(
+                                        register("district"),
+                                        "district",
+                                        pinLookup.markFieldManuallyEdited
+                                    )}
                                     className={inputClass}
                                     id="provider-district"
                                     type="text"
@@ -442,7 +489,11 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                                 error={errors.city?.message}
                             >
                                 <input
-                                    {...register("city")}
+                                    {...bindManualPostalEdit(
+                                        register("city"),
+                                        "city",
+                                        pinLookup.markFieldManuallyEdited
+                                    )}
                                     className={inputClass}
                                     id="provider-city"
                                     type="text"
@@ -452,25 +503,36 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                                     aria-describedby="provider-city-description"
                                 />
                             </FieldShell>
-                            <FieldShell
+                            <PinCodeField
                                 id="provider-pin"
-                                label="PIN Code"
-                                required
-                                error={errors.pinCode?.message}
-                            >
-                                <input
-                                    {...register("pinCode")}
-                                    className={inputClass}
-                                    id="provider-pin"
-                                    type="text"
-                                    inputMode="numeric"
-                                    autoComplete="postal-code"
-                                    maxLength={6}
-                                    placeholder="736135"
-                                    aria-invalid={Boolean(errors.pinCode)}
-                                    aria-describedby="provider-pin-description"
-                                />
-                            </FieldShell>
+                                register={register}
+                                setValue={setValue}
+                                errors={errors}
+                                lookupStatus={pinLookup.lookupStatus}
+                                lookupMessage={pinLookup.lookupMessage}
+                                onRetry={pinLookup.retryLookup}
+                            />
+                            <PostalMetadataFields
+                                prefix="provider"
+                                register={register}
+                                errors={errors}
+                                postOffices={pinLookup.postOffices}
+                                selectedPostOfficeName={
+                                    pinLookup.selectedPostOfficeName
+                                }
+                                isManualPostOffice={
+                                    pinLookup.isManualPostOffice
+                                }
+                                onPostOfficeSelect={
+                                    pinLookup.handlePostOfficeSelect
+                                }
+                                onSwitchToDropdown={
+                                    pinLookup.switchToPostOfficeDropdown
+                                }
+                                onFieldManualEdit={
+                                    pinLookup.markFieldManuallyEdited
+                                }
+                            />
                         </div>
                     </section>
                 ) : null}
@@ -1058,6 +1120,7 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                                             .filter(Boolean)
                                             .join(", "),
                                     },
+                                    ...buildPostalReviewItem(values),
                                 ]}
                                 onEdit={() => setCurrentStep(0)}
                             />
@@ -1143,12 +1206,43 @@ export function ProviderRegistration({ onStatus }: ProviderRegistrationProps) {
                                 onEdit={() => setCurrentStep(2)}
                             />
                         </div>
-                        <ConsentField
-                            id="provider-terms"
-                            label="I accept the Terms and Conditions required to prepare this provider registration."
-                            error={errors.termsAccepted?.message}
-                            input={register("termsAccepted")}
+                        <RegistrationPolicySection
+                            roleLabel="Service Provider"
+                            policies={policies}
+                            termsCheckbox={{
+                                id: "provider-terms",
+                                label: "I accept the Terms and Conditions required to prepare this provider registration.",
+                                error: errors.termsAccepted?.message,
+                                input: register("termsAccepted"),
+                            }}
+                            privacyCheckbox={{
+                                id: "provider-privacy",
+                                label: "I acknowledge that the Privacy Policy must govern any future collection and processing of my provider account information.",
+                                error: errors.privacyAcknowledged?.message,
+                                input: register("privacyAcknowledged"),
+                            }}
+                            onViewPolicy={(type) => {
+                                if (onViewPolicy) {
+                                    onViewPolicy(type);
+                                } else {
+                                    setStandalonePolicyModal(type);
+                                }
+                            }}
                         />
+                        {!onViewPolicy ? (
+                            <PolicyFullModal
+                                isOpen={Boolean(standalonePolicyModal)}
+                                roleLabel="Service Provider"
+                                policyType={standalonePolicyModal ?? "terms"}
+                                points={
+                                    standalonePolicyModal === "privacy"
+                                        ? policies.privacyPolicy
+                                        : policies.termsAndConditions
+                                }
+                                updatedAt={policies.updatedAt}
+                                onClose={() => setStandalonePolicyModal(null)}
+                            />
+                        ) : null}
                         <ConsentField
                             id="provider-kyc-consent"
                             label="I understand that identity documents require secure submission and Admin review before a provider can become Verified or Active."

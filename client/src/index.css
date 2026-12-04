@@ -89,3 +89,14 @@ textarea {
         transition-duration: 0.01ms !important;
     }
 }
+
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    background-color: rgba(10, 20, 32, 0.72);
+    backdrop-filter: blur(3px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
