@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
 import AdminManpowerWorkSiteMap from "../../components/admin/AdminManpowerWorkSiteMap";
@@ -417,12 +418,12 @@ export const ManpowerPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <AdminHeaderBanner>
                 <div>
-                    <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Bulk Manpower &amp; Labour Desk
                     </h1>
-                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Review customer requisitions, source verified workers, assign supervisors, and dispatch crews
                     </p>
                 </div>
@@ -431,12 +432,12 @@ export const ManpowerPage: React.FC = () => {
                     type="button"
                     onClick={loadAll}
                     disabled={isLoading}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#FAF8F5] dark:hover:bg-[#182C43]"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors"
                 >
                     <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
                     <span>Refresh</span>
                 </button>
-            </div>
+            </AdminHeaderBanner>
 
             {/* Live KPI Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -490,42 +491,42 @@ export const ManpowerPage: React.FC = () => {
                     {items.slice(0, 4).map((req) => (
                         <div
                             key={req.requirementId}
-                            className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-3 hover:border-[#C6A56B]/40 transition-colors"
+                            className="p-5 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-3 hover:border-[#C6A56B]/50 transition-colors"
                         >
                             <div className="flex items-center justify-between">
-                                <span className="font-mono text-xs font-bold text-[#9E7F46] dark:text-[#E0C797]">
+                                <span className="font-mono text-xs font-bold tabular-nums text-[#9E7F46] dark:text-[#E2B94B]">
                                     {req.requirementId}
                                 </span>
-                                <span className="px-2.5 py-0.5 rounded text-[11px] font-bold bg-[#C6A56B]/15 text-[#9E7F46] dark:text-[#E0C797]">
+                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B]">
                                     {req.status}
                                 </span>
                             </div>
 
                             <div>
-                                <h3 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                                <h3 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC]">
                                     {req.workTitle || req.workType}
                                 </h3>
-                                <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                                    Client: <strong className="text-[#101F30] dark:text-[#F8F6F1]">{req.customerName}</strong>
+                                <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
+                                    Client: <strong className="text-[#1C1B18] dark:text-[#F8FAFC]">{req.customerName}</strong>
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E9E5DD]/60 dark:border-[#1E344F]/60 text-xs">
-                                <div className="flex items-center gap-1.5 text-[#576561] dark:text-[#B3C1BD]">
-                                    <Users className="w-3.5 h-3.5 text-[#C6A56B]" />
+                            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#EAE6DC]/60 dark:border-[#1E293B]/60 text-xs">
+                                <div className="flex items-center gap-1.5 text-[#6B675E] dark:text-[#94A3B8] tabular-nums">
+                                    <Users className="w-3.5 h-3.5 text-[#B69348]" />
                                     <span>
                                         {req.assignedWorkersCount ?? 0}/{req.numWorkers} Workers
                                     </span>
                                 </div>
-                                <div className="flex items-center gap-1.5 text-[#576561] dark:text-[#B3C1BD]">
-                                    <Calendar className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                <div className="flex items-center gap-1.5 text-[#6B675E] dark:text-[#94A3B8] tabular-nums">
+                                    <Calendar className="w-3.5 h-3.5 text-[#B69348]" />
                                     <span>{req.requiredDate} ({req.durationDays}d)</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 text-[#576561] dark:text-[#B3C1BD] truncate">
-                                    <MapPin className="w-3.5 h-3.5 text-[#C6A56B] shrink-0" />
+                                <div className="flex items-center gap-1.5 text-[#6B675E] dark:text-[#94A3B8] truncate">
+                                    <MapPin className="w-3.5 h-3.5 text-[#B69348] shrink-0" />
                                     <span className="truncate">{req.address}</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 font-bold text-[#9E7F46] dark:text-[#E0C797]">
+                                <div className="flex items-center gap-1.5 font-bold tabular-nums text-[#9E7F46] dark:text-[#E2B94B]">
                                     <BadgeIndianRupee className="w-3.5 h-3.5" />
                                     <span>₹{(req.budgetEstimated || 0).toLocaleString("en-IN")}</span>
                                 </div>
@@ -534,7 +535,7 @@ export const ManpowerPage: React.FC = () => {
                             <div className="pt-2 flex justify-end">
                                 <button
                                     onClick={() => openDossier(req.requirementId)}
-                                    className="text-xs font-semibold text-[#9E7F46] dark:text-[#E0C797] hover:underline"
+                                    className="text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B] hover:underline"
                                 >
                                     Inspect &amp; Manage →
                                 </button>
@@ -595,23 +596,23 @@ export const ManpowerPage: React.FC = () => {
                 <div className="fixed inset-0 z-50 overflow-hidden">
                     <div
                         onClick={() => setIsDrawerOpen(false)}
-                        className="absolute inset-0 bg-[#0A1420]/65 backdrop-blur-xs"
+                        className="absolute inset-0 bg-[#1C1B18]/55 backdrop-blur-xs"
                     />
                     <div className="fixed inset-y-0 right-0 max-w-full flex pl-8">
-                        <div className="w-screen max-w-xl bg-white dark:bg-[#101F30] border-l border-[#E9E5DD] dark:border-[#1E344F] shadow-xl flex flex-col">
+                        <div className="w-screen max-w-xl bg-white dark:bg-[#131B29] border-l border-[#EAE6DC] dark:border-[#1E293B] shadow-xl flex flex-col">
                             {/* Drawer Header */}
-                            <div className="p-5 border-b border-[#E9E5DD] dark:border-[#1E344F] flex items-center justify-between bg-[#FAF8F5] dark:bg-[#0A1420]">
+                            <div className="p-5 border-b border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between bg-[#FAF8F4] dark:bg-[#0B111A]">
                                 <div>
-                                    <h3 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                                    <h3 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC]">
                                         Client Dossier &amp; Manpower Dispatch
                                     </h3>
-                                    <p className="text-xs text-[#83918D]">
+                                    <p className="text-xs font-mono text-[#8C877E] dark:text-[#94A3B8]">
                                         {activeReq?.requirementId || "Loading..."}
                                     </p>
                                 </div>
                                 <button
                                     onClick={() => setIsDrawerOpen(false)}
-                                    className="p-1.5 rounded-lg text-[#83918D] hover:text-[#101F30] dark:hover:text-white"
+                                    className="p-1.5 rounded-xl text-[#8C877E] hover:text-[#1C1B18] dark:text-[#94A3B8] dark:hover:text-white hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
@@ -620,26 +621,26 @@ export const ManpowerPage: React.FC = () => {
                             {/* Drawer Body */}
                             <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
                                 {dossierLoading || !activeReq ? (
-                                    <div className="flex items-center justify-center py-20 gap-2 text-[#83918D]">
-                                        <Loader2 className="w-5 h-5 animate-spin text-[#C6A56B]" />
+                                    <div className="flex items-center justify-center py-20 gap-2 text-[#8C877E] dark:text-[#94A3B8]">
+                                        <Loader2 className="w-5 h-5 animate-spin text-[#B69348]" />
                                         <span>Loading complete dossier…</span>
                                     </div>
                                 ) : (
                                     <>
                                         {/* Summary Header */}
-                                        <div className="p-4 rounded-xl bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] space-y-2">
+                                        <div className="p-4 rounded-2xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] space-y-2">
                                             <div className="flex items-center justify-between">
-                                                <span className="font-mono font-bold text-[#9E7F46] dark:text-[#E0C797]">
+                                                <span className="font-mono font-bold tabular-nums text-[#9E7F46] dark:text-[#E2B94B]">
                                                     {activeReq.requirementId}
                                                 </span>
-                                                <span className="px-2.5 py-0.5 rounded-full font-bold bg-[#C6A56B]/20 text-[#9E7F46] dark:text-[#E0C797]">
+                                                <span className="px-2.5 py-0.5 rounded-full font-bold bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B]">
                                                     {activeReq.status}
                                                 </span>
                                             </div>
-                                            <div className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                            <div className="text-sm font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                                                 {activeReq.workTitle || activeReq.workType}
                                             </div>
-                                            <div className="text-[#576561] dark:text-[#B3C1BD]">
+                                            <div className="text-[#6B675E] dark:text-[#94A3B8]">
                                                 {activeReq.description}
                                             </div>
                                         </div>
@@ -648,8 +649,8 @@ export const ManpowerPage: React.FC = () => {
                                         {["PENDING_REVIEW", "SUBMITTED", "UNDER_REVIEW", "NEEDS_CLARIFICATION"].includes(
                                             activeReq.status
                                         ) && (
-                                            <div className="p-4 rounded-xl border border-[#C6A56B]/40 bg-[#C6A56B]/5 space-y-3">
-                                                <div className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                            <div className="p-4 rounded-2xl border border-[#EDE0C2] dark:border-[#D4AF37]/35 bg-[#FAF1DA]/70 dark:bg-[#FAF1DA]/70 space-y-3">
+                                                <div className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                     Administrative Review Decision
                                                 </div>
                                                 <div className="flex flex-wrap gap-2">
@@ -657,7 +658,7 @@ export const ManpowerPage: React.FC = () => {
                                                         type="button"
                                                         disabled={actionBusy}
                                                         onClick={handleApprove}
-                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white font-semibold transition-colors"
                                                     >
                                                         <CheckCircle2 className="w-4 h-4" />
                                                         <span>Approve for Sourcing</span>
@@ -666,7 +667,7 @@ export const ManpowerPage: React.FC = () => {
                                                         type="button"
                                                         disabled={actionBusy}
                                                         onClick={() => setIsClarifyOpen(true)}
-                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-amber-500/40 text-amber-600 dark:text-amber-400 font-bold hover:bg-amber-500/10"
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/40 text-amber-600 dark:text-amber-400 font-semibold hover:bg-amber-500/10 transition-colors"
                                                     >
                                                         <MessageSquareWarning className="w-4 h-4" />
                                                         <span>Request Clarification</span>
@@ -675,7 +676,7 @@ export const ManpowerPage: React.FC = () => {
                                                         type="button"
                                                         disabled={actionBusy}
                                                         onClick={() => setIsRejectOpen(true)}
-                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-red-500/40 text-red-600 font-bold hover:bg-red-500/10"
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-500/40 text-red-600 font-semibold hover:bg-red-500/10 transition-colors"
                                                     >
                                                         <XCircle className="w-4 h-4" />
                                                         <span>Reject</span>
@@ -685,78 +686,78 @@ export const ManpowerPage: React.FC = () => {
                                         )}
 
                                         {/* Customer & Site Info */}
-                                        <div className="grid grid-cols-2 gap-3 p-4 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F]">
+                                        <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B]">
                                             <div>
-                                                <span className="text-[#83918D] block">Client Name</span>
-                                                <span className="font-bold">{activeReq.customerName}</span>
+                                                <span className="text-[#8C877E] dark:text-[#94A3B8] block">Client Name</span>
+                                                <span className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">{activeReq.customerName}</span>
                                             </div>
                                             <div>
-                                                <span className="text-[#83918D] block">Client Phone</span>
-                                                <span className="font-mono font-bold">{activeReq.customerPhone}</span>
+                                                <span className="text-[#8C877E] dark:text-[#94A3B8] block">Client Phone</span>
+                                                <span className="font-mono font-bold tabular-nums text-[#1C1B18] dark:text-[#F8FAFC]">{activeReq.customerPhone}</span>
                                             </div>
                                             <div className="col-span-2">
-                                                <span className="text-[#83918D] block">Work Site</span>
-                                                <span className="font-semibold">
+                                                <span className="text-[#8C877E] dark:text-[#94A3B8] block">Work Site</span>
+                                                <span className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                     {activeReq.address}, {activeReq.city} - {activeReq.pinCode}
                                                 </span>
                                             </div>
                                             <div>
-                                                <span className="text-[#83918D] block">Schedule</span>
-                                                <span className="font-semibold">
+                                                <span className="text-[#8C877E] dark:text-[#94A3B8] block">Schedule</span>
+                                                <span className="font-semibold tabular-nums text-[#1C1B18] dark:text-[#F8FAFC]">
                                                     {activeReq.requiredDate} ({activeReq.durationDays}d) • {activeReq.workingHours}
                                                 </span>
                                             </div>
                                             <div>
-                                                <span className="text-[#83918D] block">Wage / Budget</span>
-                                                <span className="font-bold text-[#9E7F46] dark:text-[#E0C797]">
+                                                <span className="text-[#8C877E] dark:text-[#94A3B8] block">Wage / Budget</span>
+                                                <span className="font-bold tabular-nums text-[#9E7F46] dark:text-[#E2B94B]">
                                                     ₹{activeReq.dailyWagePerWorker}/day • ₹{activeReq.budgetEstimated?.toLocaleString("en-IN")}
                                                 </span>
                                             </div>
                                         </div>
 
                                         {/* Field Supervisor Section */}
-                                        <div className="p-4 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] space-y-2">
+                                        <div className="p-4 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] space-y-2">
                                             <div className="flex items-center justify-between">
-                                                <div className="font-bold flex items-center gap-1.5">
-                                                    <ShieldCheck className="w-4 h-4 text-[#C6A56B]" />
+                                                <div className="font-bold text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-1.5">
+                                                    <ShieldCheck className="w-4 h-4 text-[#B69348]" />
                                                     <span>Assigned Field Supervisor</span>
                                                 </div>
                                                 {!["REJECTED", "CANCELLED", "COMPLETED"].includes(activeReq.status) && (
                                                     <button
                                                         type="button"
                                                         onClick={() => openSupervisorModal(activeReq.requirementId)}
-                                                        className="text-xs font-bold text-[#9E7F46] dark:text-[#E0C797] hover:underline"
+                                                        className="text-xs font-bold text-[#9E7F46] dark:text-[#E2B94B] hover:underline"
                                                     >
                                                         {activeReq.supervisor?.name ? "Reassign" : "+ Assign Supervisor"}
                                                     </button>
                                                 )}
                                             </div>
                                             {activeReq.supervisor?.name ? (
-                                                <div className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
-                                                    <strong className="text-[#101F30] dark:text-[#F8F6F1]">
+                                                <div className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
+                                                    <strong className="text-[#1C1B18] dark:text-[#F8FAFC]">
                                                         {activeReq.supervisor.name}
                                                     </strong>{" "}
                                                     ({activeReq.supervisor.phone}) — {activeReq.supervisor.responsibilities}
                                                 </div>
                                             ) : (
-                                                <div className="text-[11px] text-[#83918D]">
+                                                <div className="text-[11px] text-[#8C877E] dark:text-[#94A3B8]">
                                                     No field supervisor assigned yet.
                                                 </div>
                                             )}
                                         </div>
 
                                         {/* Worker Assignments */}
-                                        <div className="p-4 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] space-y-2">
+                                        <div className="p-4 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] space-y-2">
                                             <div className="flex items-center justify-between">
-                                                <span className="font-bold">
+                                                <span className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                     Worker Assignments ({dossier.assignments.filter((a) => a.status !== "REPLACED").length}/{activeReq.numWorkers})
                                                 </span>
-                                                <span className="text-[11px] text-[#83918D]">
+                                                <span className="text-[11px] text-[#8C877E] dark:text-[#94A3B8] tabular-nums">
                                                     Offers sent: {dossier.offers.length}
                                                 </span>
                                             </div>
                                             {dossier.assignments.length === 0 ? (
-                                                <p className="text-[11px] text-[#83918D]">
+                                                <p className="text-[11px] text-[#8C877E] dark:text-[#94A3B8]">
                                                     No workers confirmed yet. Use "Dispatch Verified Labour Crew" to source and confirm workers.
                                                 </p>
                                             ) : (
@@ -764,15 +765,15 @@ export const ManpowerPage: React.FC = () => {
                                                     {dossier.assignments.map((a) => (
                                                         <div
                                                             key={a.assignmentId}
-                                                            className="p-2.5 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] flex items-center justify-between"
+                                                            className="p-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between"
                                                         >
                                                             <div>
-                                                                <div className="font-bold">{a.providerName}</div>
-                                                                <div className="text-[11px] text-[#83918D]">
+                                                                <div className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">{a.providerName}</div>
+                                                                <div className="text-[11px] text-[#8C877E] dark:text-[#94A3B8] tabular-nums">
                                                                     {a.assignmentId} • ₹{a.dailyWage}/day
                                                                 </div>
                                                             </div>
-                                                            <span className="px-2 py-0.5 rounded bg-[#C6A56B]/15 text-[#9E7F46] dark:text-[#E0C797] font-bold text-[10px]">
+                                                            <span className="px-2.5 py-0.5 rounded-full bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] font-bold text-[10px]">
                                                                 {a.status}
                                                             </span>
                                                         </div>
@@ -783,24 +784,24 @@ export const ManpowerPage: React.FC = () => {
 
                                         {/* Status History */}
                                         <div className="space-y-2">
-                                            <h4 className="font-bold uppercase tracking-wider text-[11px] text-[#83918D]">
+                                            <h4 className="font-bold uppercase tracking-wider text-[11px] text-[#8C877E] dark:text-[#94A3B8]">
                                                 Audit &amp; Status History
                                             </h4>
                                             {dossier.history.map((h, i) => (
                                                 <div
                                                     key={`${h.timestamp}-${i}`}
-                                                    className="p-2.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] text-[11px]"
+                                                    className="p-2.5 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] text-[11px]"
                                                 >
-                                                    <div className="flex justify-between font-bold">
+                                                    <div className="flex justify-between font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                         <span>
                                                             {h.previousState} → {h.nextState}
                                                         </span>
-                                                        <span className="text-[#83918D]">
+                                                        <span className="text-[#8C877E] dark:text-[#94A3B8]">
                                                             {h.actorName} ({h.actorRole})
                                                         </span>
                                                     </div>
                                                     {h.reason && (
-                                                        <div className="text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                                                        <div className="text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                                                             {h.reason}
                                                         </div>
                                                     )}
@@ -813,7 +814,7 @@ export const ManpowerPage: React.FC = () => {
 
                             {/* Drawer Footer Actions */}
                             {activeReq && (
-                                <div className="p-4 border-t border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex flex-wrap items-center justify-between gap-2">
+                                <div className="p-4 border-t border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] flex flex-wrap items-center justify-between gap-2">
                                     <div className="flex flex-wrap gap-2">
                                         <button
                                             type="button"
@@ -823,9 +824,9 @@ export const ManpowerPage: React.FC = () => {
                                                     "agreement"
                                                 ).catch((e) => showToast(e.message, "error"))
                                             }
-                                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-xs font-semibold hover:border-[#C6A56B]"
+                                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:border-[#C6A56B] transition-colors"
                                         >
-                                            <FileDown className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                            <FileDown className="w-3.5 h-3.5 text-[#B69348]" />
                                             <span>Agreement</span>
                                         </button>
                                         <button
@@ -836,9 +837,9 @@ export const ManpowerPage: React.FC = () => {
                                                     "wage-slip"
                                                 ).catch((e) => showToast(e.message, "error"))
                                             }
-                                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-xs font-semibold hover:border-[#C6A56B]"
+                                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:border-[#C6A56B] transition-colors"
                                         >
-                                            <FileDown className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                            <FileDown className="w-3.5 h-3.5 text-[#B69348]" />
                                             <span>Wage Slip</span>
                                         </button>
                                     </div>
@@ -852,7 +853,7 @@ export const ManpowerPage: React.FC = () => {
                                                 onClick={() =>
                                                     openCrewSourcingModal(activeReq.requirementId)
                                                 }
-                                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#101F30] dark:bg-[#C6A56B] text-white dark:text-[#101F30] text-xs font-bold"
+                                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs font-semibold transition-colors"
                                             >
                                                 <Users className="w-3.5 h-3.5" />
                                                 <span>Dispatch Verified Labour Crew</span>
@@ -864,7 +865,7 @@ export const ManpowerPage: React.FC = () => {
                                                     type="button"
                                                     disabled={actionBusy}
                                                     onClick={handleDispatch}
-                                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-semibold transition-colors"
                                                 >
                                                     <Truck className="w-3.5 h-3.5" />
                                                     <span>Confirm Dispatch</span>
@@ -880,19 +881,19 @@ export const ManpowerPage: React.FC = () => {
 
             {/* WORKER SELECTION / CREW SOURCING MODAL */}
             {isCrewModalOpen && activeReq && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-xs">
-                    <div className="w-full max-w-2xl rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-xl overflow-hidden max-h-[85vh] flex flex-col">
-                        <div className="p-4 border-b border-[#E9E5DD] dark:border-[#1E344F] flex items-center justify-between">
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
+                    <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-xl overflow-hidden max-h-[85vh] flex flex-col">
+                        <div className="p-4 border-b border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between">
                             <div>
-                                <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                <h3 className="text-sm font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                                     Source &amp; Confirm Verified Labour Crew — {activeReq.requirementId}
                                 </h3>
-                                <p className="text-xs text-[#83918D]">
+                                <p className="text-xs text-[#8C877E] dark:text-[#94A3B8]">
                                     Select eligible KYC-verified workers ({selectedWorkerIds.length} selected; needed: {activeReq.numWorkers})
                                 </p>
                             </div>
                             <button onClick={() => setIsCrewModalOpen(false)}>
-                                <X className="w-4 h-4 text-[#83918D]" />
+                                <X className="w-4 h-4 text-[#8C877E] dark:text-[#94A3B8]" />
                             </button>
                         </div>
 
@@ -928,12 +929,12 @@ export const ManpowerPage: React.FC = () => {
 
                         <div className="p-4 overflow-y-auto flex-1 space-y-2 text-xs">
                             {loadingWorkers ? (
-                                <div className="flex items-center justify-center py-12 gap-2 text-[#83918D]">
-                                    <Loader2 className="w-5 h-5 animate-spin text-[#C6A56B]" />
+                                <div className="flex items-center justify-center py-12 gap-2 text-[#8C877E] dark:text-[#94A3B8]">
+                                    <Loader2 className="w-5 h-5 animate-spin text-[#B69348]" />
                                     <span>Matching eligible verified workers…</span>
                                 </div>
                             ) : eligibleWorkers.length === 0 ? (
-                                <p className="text-center py-10 text-[#83918D]">
+                                <p className="text-center py-10 text-[#8C877E] dark:text-[#94A3B8]">
                                     No available KYC-verified workers found without overlapping schedules for {activeReq.requiredDate}.
                                 </p>
                             ) : (
@@ -942,16 +943,17 @@ export const ManpowerPage: React.FC = () => {
                                     return (
                                         <label
                                             key={w.id}
-                                            className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer ${
+                                            className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-colors ${
                                                 checked
-                                                    ? "border-[#C6A56B] bg-[#C6A56B]/10"
-                                                    : "border-[#E9E5DD] dark:border-[#1E344F]"
+                                                    ? "border-[#C6A56B] bg-[#FAF1DA] dark:bg-[#D4AF37]/20"
+                                                    : "border-[#EAE6DC] dark:border-[#1E293B] hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A]"
                                             }`}
                                         >
                                             <div className="flex items-center gap-3">
                                                 <input
                                                     type="checkbox"
                                                     checked={checked}
+                                                    className="accent-[#C6A56B]"
                                                     onChange={() =>
                                                         setSelectedWorkerIds((prev) =>
                                                             checked
@@ -961,10 +963,10 @@ export const ManpowerPage: React.FC = () => {
                                                     }
                                                 />
                                                 <div>
-                                                    <div className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                                    <div className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                         {w.fullName}
                                                     </div>
-                                                    <div className="text-[11px] text-[#83918D]">
+                                                    <div className="text-[11px] text-[#8C877E] dark:text-[#94A3B8]">
                                                         {w.mainCategory} • {w.city} • {w.yearsExperience}y exp
                                                         {w.distanceKm !== null ? ` • ${w.distanceKm} km away` : ""}
                                                         {typeof w.travelRadiusKm === "number" ? ` (Radius ${w.travelRadiusKm} km)` : ""}
@@ -974,7 +976,7 @@ export const ManpowerPage: React.FC = () => {
                                             </div>
                                             <div className="text-right">
                                                 {w.offerStatus && (
-                                                    <span className="px-2 py-0.5 rounded bg-[#C6A56B]/20 text-[#9E7F46] dark:text-[#E0C797] text-[10px] font-bold">
+                                                    <span className="px-2.5 py-0.5 rounded-full bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] text-[10px] font-bold">
                                                         Offer: {w.offerStatus}
                                                     </span>
                                                 )}
@@ -985,12 +987,12 @@ export const ManpowerPage: React.FC = () => {
                             )}
                         </div>
 
-                        <div className="p-4 border-t border-[#E9E5DD] dark:border-[#1E344F] flex justify-end gap-2 bg-[#FAF8F5] dark:bg-[#0A1420]">
+                        <div className="p-4 border-t border-[#EAE6DC] dark:border-[#1E293B] flex justify-end gap-2 bg-[#FAF8F4] dark:bg-[#0B111A]">
                             <button
                                 type="button"
                                 disabled={actionBusy || selectedWorkerIds.length === 0}
                                 onClick={handleSendOffers}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#C6A56B] text-[#9E7F46] dark:text-[#E0C797] text-xs font-bold disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#C6A56B]/40 dark:border-[#D4AF37]/40 text-[#9E7F46] dark:text-[#E2B94B] hover:bg-[#FAF1DA] dark:hover:bg-[#C6A56B]/20 text-xs font-semibold disabled:opacity-50 transition-colors"
                             >
                                 <Send className="w-3.5 h-3.5" />
                                 <span>Send Assignment Offers</span>
@@ -999,7 +1001,7 @@ export const ManpowerPage: React.FC = () => {
                                 type="button"
                                 disabled={actionBusy || selectedWorkerIds.length === 0}
                                 onClick={handleConfirmCrew}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#101F30] dark:bg-[#C6A56B] text-white dark:text-[#101F30] text-xs font-bold disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs font-semibold disabled:opacity-50 transition-colors"
                             >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 <span>Confirm Crew Selection</span>
@@ -1011,20 +1013,20 @@ export const ManpowerPage: React.FC = () => {
 
             {/* ASSIGN SUPERVISOR MODAL */}
             {isSupervisorModalOpen && activeReq && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-xs">
-                    <div className="w-full max-w-md rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-5 space-y-4 text-xs">
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
+                    <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-5 space-y-4 text-xs shadow-xl">
                         <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-bold">Assign Field Supervisor</h3>
+                            <h3 className="text-sm font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">Assign Field Supervisor</h3>
                             <button onClick={() => setIsSupervisorModalOpen(false)}>
-                                <X className="w-4 h-4 text-[#83918D]" />
+                                <X className="w-4 h-4 text-[#8C877E] dark:text-[#94A3B8]" />
                             </button>
                         </div>
                         <div>
-                            <label className="block font-semibold mb-1">Select Eligible Supervisor</label>
+                            <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">Select Eligible Supervisor</label>
                             <select
                                 value={supervisorId}
                                 onChange={(e) => setSupervisorId(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43]"
+                                className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                             >
                                 {eligibleSupervisors.map((s) => (
                                     <option key={s.id} value={s.id}>
@@ -1034,18 +1036,19 @@ export const ManpowerPage: React.FC = () => {
                             </select>
                         </div>
                         <div>
-                            <label className="block font-semibold mb-1">Responsibilities</label>
+                            <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">Responsibilities</label>
                             <textarea
                                 rows={3}
                                 value={supervisorResp}
                                 onChange={(e) => setSupervisorResp(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43]"
+                                className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                             />
                         </div>
-                        <label className="flex items-center gap-2">
+                        <label className="flex items-center gap-2 text-[#6B675E] dark:text-[#94A3B8]">
                             <input
                                 type="checkbox"
                                 checked={shareContact}
+                                className="accent-[#C6A56B]"
                                 onChange={(e) => setShareContact(e.target.checked)}
                             />
                             <span>Share supervisor contact phone with customer</span>
@@ -1053,14 +1056,14 @@ export const ManpowerPage: React.FC = () => {
                         <div className="flex justify-end gap-2">
                             <button
                                 onClick={() => setIsSupervisorModalOpen(false)}
-                                className="px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F]"
+                                className="px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] text-[#6B675E] dark:text-[#94A3B8] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] font-semibold transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 disabled={actionBusy || !supervisorId}
                                 onClick={handleAssignSupervisor}
-                                className="px-4 py-2 rounded-lg bg-[#101F30] dark:bg-[#C6A56B] text-white dark:text-[#101F30] font-bold"
+                                className="px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] font-semibold transition-colors"
                             >
                                 Save Supervisor
                             </button>
@@ -1071,27 +1074,27 @@ export const ManpowerPage: React.FC = () => {
 
             {/* REJECT MODAL */}
             {isRejectOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-xs">
-                    <div className="w-full max-w-md rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-5 space-y-4 text-xs">
-                        <h3 className="text-sm font-bold text-red-600">Reject Manpower Requirement</h3>
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
+                    <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-5 space-y-4 text-xs shadow-xl">
+                        <h3 className="text-sm font-bold tracking-tight text-red-600">Reject Manpower Requirement</h3>
                         <textarea
                             rows={3}
                             value={rejectReason}
                             onChange={(e) => setRejectReason(e.target.value)}
                             placeholder="Provide mandatory rejection reason..."
-                            className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43]"
+                            className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                         />
                         <div className="flex justify-end gap-2">
                             <button
                                 onClick={() => setIsRejectOpen(false)}
-                                className="px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F]"
+                                className="px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] text-[#6B675E] dark:text-[#94A3B8] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] font-semibold transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 disabled={actionBusy || rejectReason.trim().length < 5}
                                 onClick={handleReject}
-                                className="px-4 py-2 rounded-lg bg-red-600 text-white font-bold disabled:opacity-50"
+                                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold disabled:opacity-50 transition-colors"
                             >
                                 Confirm Rejection
                             </button>
@@ -1102,27 +1105,27 @@ export const ManpowerPage: React.FC = () => {
 
             {/* CLARIFICATION MODAL */}
             {isClarifyOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-xs">
-                    <div className="w-full max-w-md rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-5 space-y-4 text-xs">
-                        <h3 className="text-sm font-bold">Request Clarification from Customer</h3>
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
+                    <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-5 space-y-4 text-xs shadow-xl">
+                        <h3 className="text-sm font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">Request Clarification from Customer</h3>
                         <textarea
                             rows={3}
                             value={clarifyNote}
                             onChange={(e) => setClarifyNote(e.target.value)}
                             placeholder="Specify what details the customer needs to clarify..."
-                            className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43]"
+                            className="w-full px-3 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                         />
                         <div className="flex justify-end gap-2">
                             <button
                                 onClick={() => setIsClarifyOpen(false)}
-                                className="px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F]"
+                                className="px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] text-[#6B675E] dark:text-[#94A3B8] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] font-semibold transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 disabled={actionBusy || clarifyNote.trim().length < 5}
                                 onClick={handleClarify}
-                                className="px-4 py-2 rounded-lg bg-[#101F30] dark:bg-[#C6A56B] text-white dark:text-[#101F30] font-bold disabled:opacity-50"
+                                className="px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] font-semibold disabled:opacity-50 transition-colors"
                             >
                                 Send Request
                             </button>

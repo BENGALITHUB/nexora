@@ -15,8 +15,6 @@ import {
     CheckCircle2,
     UserPlus,
     Zap,
-    Loader2,
-    RefreshCw,
 } from "lucide-react";
 
 interface StoredDocumentAsset {
@@ -50,8 +48,8 @@ function DocumentPreviewCard({
     const url = asset?.secureUrl;
     if (!url) {
         return (
-            <div className="mt-2 p-2.5 rounded-lg bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-center text-[#576561] dark:text-[#B3C1BD] text-[11px] flex items-center justify-center gap-1.5">
-                <FileText className="w-4 h-4 text-[#C6A56B] shrink-0" />
+            <div className="mt-2 p-2.5 rounded-xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-center text-[#6B675E] dark:text-[#94A3B8] text-[11px] flex items-center justify-center gap-1.5">
+                <FileText className="w-4 h-4 text-[#B69348] shrink-0" />
                 <span>{emptyMessage}</span>
             </div>
         );
@@ -60,16 +58,16 @@ function DocumentPreviewCard({
     const isPdf = isPdfOrRawDocument(asset);
 
     return (
-        <div className="mt-2 rounded-lg bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] overflow-hidden">
-            <div className="px-3 py-2 bg-[#FAF8F5] dark:bg-[#142232] border-b border-[#E9E5DD] dark:border-[#1E344F] flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-[#101F30] dark:text-[#F8F6F1] truncate">
+        <div className="mt-2 rounded-xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] overflow-hidden">
+            <div className="px-3 py-2 bg-[#FAF8F4] dark:bg-[#142232] border-b border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-[#1C1B18] dark:text-[#F8FAFC] truncate">
                     {label}
                 </span>
                 <a
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9E7F46] dark:text-[#E0C797] hover:underline shrink-0"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9E7F46] dark:text-[#E2B94B] hover:underline shrink-0"
                 >
                     <span>Open Full View</span>
                     <ExternalLink className="w-3 h-3" />
@@ -77,8 +75,8 @@ function DocumentPreviewCard({
             </div>
             {isPdf || imgError ? (
                 <div className="p-4 flex flex-col items-center justify-center gap-2 text-center">
-                    <FileText className="w-8 h-8 text-[#C6A56B]" />
-                    <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                    <FileText className="w-8 h-8 text-[#B69348]" />
+                    <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                         {isPdf
                             ? "PDF / Document file uploaded by provider."
                             : "Preview unavailable inline. Open full view to inspect."}
@@ -87,7 +85,7 @@ function DocumentPreviewCard({
                         href={url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#101F30] dark:bg-[#C6A56B] text-white dark:text-[#101F30] text-[11px] font-semibold hover:opacity-90 transition-opacity"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1C1B18] dark:bg-[#D4AF37] text-white dark:text-[#0B111A] text-[11px] font-semibold hover:opacity-90 transition-opacity"
                     >
                         <span>View Document</span>
                         <ExternalLink className="w-3 h-3" />
@@ -98,14 +96,14 @@ function DocumentPreviewCard({
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block p-2 bg-[#FAF8F5]/50 dark:bg-[#0A1420]/50"
+                    className="block p-2 bg-[#FAF8F4]/50 dark:bg-[#0B111A]/50"
                     title="Click to open full-resolution document in a new tab"
                 >
                     <img
                         src={url}
                         alt={label}
                         onError={() => setImgError(true)}
-                        className="w-full max-h-60 object-contain rounded border border-[#E9E5DD]/60 dark:border-[#1E344F] bg-white dark:bg-[#0A1420]"
+                        className="w-full max-h-60 object-contain rounded border border-[#EAE6DC]/60 dark:border-[#1E293B] bg-white dark:bg-[#0B111A]"
                     />
                 </a>
             )}
@@ -134,7 +132,7 @@ function CopyButton({
             type="button"
             onClick={handleCopy}
             title="Copy to clipboard"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#182C43] text-[11px] font-semibold text-[#576561] dark:text-[#B3C1BD] hover:text-[#101F30] dark:hover:text-white transition-colors shrink-0"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#192336] text-[11px] font-semibold text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-white transition-colors shrink-0"
         >
             {copied ? (
                 <Check className="w-3 h-3 text-[#16A34A]" />
@@ -167,9 +165,6 @@ interface DetailDrawerProps {
     primaryActionLabel?: string;
     onSecondaryAction?: () => void;
     secondaryActionLabel?: string;
-    loading?: boolean;
-    error?: string | null;
-    onRetry?: () => void;
 }
 
 const SECTION_TITLE_BY_TYPE: Record<string, string> = {
@@ -247,9 +242,6 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
     primaryActionLabel = "Approve & Save",
     onSecondaryAction,
     secondaryActionLabel = "Reject / Suspend",
-    loading = false,
-    error = null,
-    onRetry,
 }) => {
     if (!isOpen || !data) return null;
 
@@ -320,32 +312,32 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
         <div className="fixed inset-0 z-50 overflow-hidden animate-in fade-in duration-200">
             <div
                 onClick={onClose}
-                className="absolute inset-0 bg-[#0A1420]/65 dark:bg-[#0A1420]/80 backdrop-blur-xs transition-opacity"
+                className="absolute inset-0 bg-[#1C1B18]/55 backdrop-blur-xs transition-opacity"
             />
 
             <div className="fixed inset-y-0 right-0 max-w-full flex pl-8">
-                <div className="w-screen max-w-[27rem] bg-[#FAF8F5] dark:bg-[#0A1420] border-l border-[#E9E5DD] dark:border-[#1E344F] shadow-2xl flex flex-col justify-between transition-colors">
+                <div className="w-screen max-w-[27rem] bg-[#FAF8F4] dark:bg-[#0B111A] border-l border-[#EAE6DC] dark:border-[#1E293B] shadow-2xl flex flex-col justify-between transition-colors">
                     {/* Top Header */}
-                    <div className="px-5 pt-4 pb-4 border-b border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30]">
+                    <div className="px-5 pt-4 pb-4 border-b border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29]">
                         <div className="flex items-center justify-between gap-2 mb-3">
                             <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="px-2.5 py-0.5 rounded-full bg-[#F2EFE9] dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#2A4565] font-mono text-[11px] font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                <span className="px-2.5 py-0.5 rounded-full bg-[#F2EFE9] dark:bg-[#192336] border border-[#EAE6DC] dark:border-[#3A3730] font-mono text-[11px] font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     {primaryId}
                                 </span>
                                 {urgencyValue && (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] dark:bg-[#C6A56B]/20 border border-[#F59E0B]/30 text-[11px] font-bold text-[#92400E] dark:text-[#E0C797]">
+                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] dark:bg-[#D4AF37]/20 border border-[#F59E0B]/30 dark:border-[#D4AF37]/35 text-[10.5px] font-bold text-[#92400E] dark:text-[#E2B94B]">
                                         <Zap className="w-3 h-3" />
                                         <span>{urgencyValue}</span>
                                     </span>
                                 )}
                                 {statusValue && (
                                     <span
-                                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                                        className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${
                                             isPositiveStatus
-                                                ? "bg-[#DCFCE7] border-[#16A34A]/25 text-[#166534] dark:bg-[#16A34A]/20 dark:text-[#4ADE80]"
+                                                ? "bg-[#E6F4EC] border-[#CBEAD7] text-[#16A34A] dark:bg-[#16A34A]/20 dark:border-[#16A34A]/30 dark:text-[#4ADE80]"
                                                 : isNegativeStatus
-                                                  ? "bg-[#FEE2E2] border-[#DC2626]/25 text-[#991B1B] dark:bg-[#DC2626]/20 dark:text-[#F87171]"
-                                                  : "bg-[#D1FAE5] border-[#059669]/25 text-[#065F46] dark:bg-[#C6A56B]/20 dark:text-[#E0C797]"
+                                                  ? "bg-[#FEECEC] border-[#FACACA] text-[#DC2626] dark:bg-[#DC2626]/20 dark:border-[#DC2626]/30 dark:text-[#F87171]"
+                                                  : "bg-[#FAF1DA] border-[#EDE0C2] text-[#9E7F46] dark:bg-[#D4AF37]/20 dark:border-[#D4AF37]/35 dark:text-[#E2B94B]"
                                         }`}
                                     >
                                         {statusValue}
@@ -354,57 +346,27 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                             </div>
                             <button
                                 onClick={onClose}
-                                className="p-1.5 rounded-lg text-[#576561] dark:text-[#B3C1BD] hover:text-[#101F30] dark:hover:text-[#F8F6F1] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43] transition-colors shrink-0"
+                                className="p-1.5 rounded-lg text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8F6F1] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors shrink-0"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
-                        <h3 className="font-headline font-bold text-lg text-[#101F30] dark:text-[#F8F6F1] leading-snug">
+                        <h3 className="font-bold tracking-tight text-lg text-[#1C1B18] dark:text-[#F8FAFC] leading-snug">
                             {title}
                         </h3>
                         {subtitle && (
-                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                                 {subtitle}
                             </p>
                         )}
                     </div>
 
                     {/* Drawer Body */}
-                    <div className="p-4 overflow-y-auto space-y-3.5 text-xs text-[#101F30] dark:text-[#F8F6F1] flex-1">
-                        {loading && (
-                            <div className="p-3 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] flex items-center gap-2.5 text-xs font-medium text-[#576561] dark:text-[#B3C1BD]">
-                                <Loader2 className="w-4 h-4 animate-spin text-[#C6A56B] shrink-0" />
-                                <span>Loading full details from server...</span>
-                            </div>
-                        )}
-
-                        {error && (
-                            <div
-                                role="alert"
-                                className="p-3 rounded-xl border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 flex items-center justify-between gap-2 text-xs text-red-700 dark:text-red-300"
-                            >
-                                <div className="flex items-center gap-2 min-w-0">
-                                    <AlertCircle className="w-4 h-4 shrink-0" />
-                                    <span className="break-words">{error}</span>
-                                </div>
-                                {onRetry && (
-                                    <button
-                                        type="button"
-                                        onClick={onRetry}
-                                        disabled={loading}
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#182C43] border border-red-200 dark:border-red-500/40 font-semibold text-red-700 dark:text-red-200 hover:bg-red-100/60 shrink-0 disabled:opacity-50"
-                                    >
-                                        <RefreshCw className="w-3 h-3" />
-                                        <span>Retry</span>
-                                    </button>
-                                )}
-                            </div>
-                        )}
-
+                    <div className="p-4 overflow-y-auto space-y-3.5 text-xs text-[#1C1B18] dark:text-[#F8FAFC] flex-1">
                         {/* Callout Note Banner */}
                         {noteText && (
-                            <div className="p-3.5 rounded-xl bg-[#FEF9E7] dark:bg-[#C6A56B]/10 border border-[#F3D999] dark:border-[#C6A56B]/30 space-y-1">
-                                <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-[#92400E] dark:text-[#E0C797]">
+                            <div className="p-3.5 rounded-2xl bg-[#FEF9E7] dark:bg-[#D4AF37]/20 border border-[#F3D999] dark:border-[#D4AF37]/35 space-y-1">
+                                <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-[#9E7F46] dark:text-[#E2B94B]">
                                     <span className="inline-flex items-center gap-1">
                                         <AlertCircle className="w-3.5 h-3.5" />
                                         <span>
@@ -414,12 +376,12 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                                         </span>
                                     </span>
                                     {dueDate && (
-                                        <span className="font-mono normal-case font-semibold">
+                                        <span className="tabular-nums normal-case font-semibold">
                                             {dueDate}
                                         </span>
                                     )}
                                 </div>
-                                <p className="text-xs font-semibold text-[#78350F] dark:text-[#F8F6F1] leading-relaxed">
+                                <p className="text-xs font-semibold text-[#78350F] dark:text-[#F8FAFC] leading-relaxed">
                                     “{String(noteText)}”
                                 </p>
                             </div>
@@ -427,25 +389,25 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
 
                         {/* KYC Document Preview Card */}
                         {type === "kyc" && (
-                            <div className="p-3.5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] space-y-2.5">
-                                <div className="flex items-center gap-2 font-bold text-[11px] uppercase tracking-wider text-[#101F30] dark:text-[#F8F6F1] border-b border-[#E9E5DD] dark:border-[#1E344F] pb-2">
+                            <div className="p-3.5 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] space-y-2.5">
+                                <div className="flex items-center gap-2 font-bold text-[11px] uppercase tracking-wider text-[#1C1B18] dark:text-[#F8FAFC] border-b border-[#EAE6DC] dark:border-[#1E293B] pb-2">
                                     <ShieldCheck className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80]" />
                                     <span>Government ID Verification Dossier</span>
                                 </div>
-                                <div className="p-2.5 rounded-lg bg-[#FAF8F5] dark:bg-[#182C43] border border-[#C6A56B]/30 space-y-1.5">
+                                <div className="p-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] space-y-1.5">
                                     <div className="flex justify-between items-center text-[11px]">
-                                        <span className="text-[#576561] dark:text-[#B3C1BD]">
+                                        <span className="text-[#6B675E] dark:text-[#94A3B8]">
                                             Document Type:
                                         </span>
-                                        <span className="font-bold text-[#9E7F46] dark:text-[#E0C797]">
+                                        <span className="font-bold text-[#9E7F46] dark:text-[#E2B94B]">
                                             {data.docType || "Aadhaar Card"}
                                         </span>
                                     </div>
                                     <div className="flex justify-between items-center text-[11px]">
-                                        <span className="text-[#576561] dark:text-[#B3C1BD]">
+                                        <span className="text-[#6B675E] dark:text-[#94A3B8]">
                                             Document Ref:
                                         </span>
-                                        <span className="font-mono font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                        <span className="font-mono font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {data.docNumber || "Verified Government ID"}
                                         </span>
                                     </div>
@@ -460,8 +422,8 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                                     />
                                     {data.professionalCertificate?.secureUrl && (
                                         <div className="pt-1">
-                                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#576561] dark:text-[#B3C1BD] mb-1">
-                                                <Award className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6B675E] dark:text-[#94A3B8] mb-1">
+                                                <Award className="w-3.5 h-3.5 text-[#B69348]" />
                                                 <span>Professional Certificate</span>
                                             </div>
                                             <DocumentPreviewCard
@@ -477,21 +439,21 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
 
                         {/* Primary Details Card */}
                         {detailEntries.length > 0 && (
-                            <div className="rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] overflow-hidden">
-                                <div className="px-4 py-2.5 border-b border-[#E9E5DD] dark:border-[#1E344F] flex items-center justify-between gap-2">
-                                    <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#576561] dark:text-[#B3C1BD]">
-                                        <Wrench className="w-3.5 h-3.5 text-[#16A34A] dark:text-[#4ADE80]" />
+                            <div className="rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] overflow-hidden">
+                                <div className="px-4 py-2.5 border-b border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
+                                        <Wrench className="w-3.5 h-3.5 text-[#B69348]" />
                                         <span>
                                             {SECTION_TITLE_BY_TYPE[type] || "RECORD DETAILS"}
                                         </span>
                                     </span>
                                     {data.category && (
-                                        <span className="px-2.5 py-0.5 rounded-full border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#182C43] text-[11px] font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                                        <span className="px-2.5 py-0.5 rounded-full border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[11px] font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {String(data.category)}
                                         </span>
                                     )}
                                 </div>
-                                <div className="divide-y divide-[#E9E5DD] dark:divide-[#1E344F]">
+                                <div className="divide-y divide-[#EAE6DC] dark:divide-[#1E293B]">
                                     {detailEntries.map(([key, value]) => {
                                         const textVal = String(value);
                                         const isUnset =
@@ -503,15 +465,15 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                                                 key={key}
                                                 className="px-4 py-2.5 flex justify-between items-center gap-3"
                                             >
-                                                <span className="text-[#576561] dark:text-[#B3C1BD] capitalize font-medium">
+                                                <span className="text-[#6B675E] dark:text-[#94A3B8] capitalize font-medium">
                                                     {key.replace(/([A-Z])/g, " $1")}
                                                 </span>
                                                 {isUnset ? (
-                                                    <span className="px-2.5 py-0.5 rounded-full bg-[#F2EFE9] dark:bg-[#182C43] text-[11px] font-semibold text-[#576561] dark:text-[#B3C1BD]">
+                                                    <span className="px-2.5 py-0.5 rounded-full bg-[#F2EFE9] dark:bg-[#192336] text-[11px] font-semibold text-[#6B675E] dark:text-[#94A3B8]">
                                                         {textVal}
                                                     </span>
                                                 ) : (
-                                                    <span className="font-bold text-right truncate max-w-[220px] text-[#101F30] dark:text-[#F8F6F1]">
+                                                    <span className="font-bold text-right truncate max-w-[220px] text-[#1C1B18] dark:text-[#F8FAFC]">
                                                         {textVal}
                                                     </span>
                                                 )}
@@ -524,10 +486,10 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
 
                         {/* Location Card */}
                         {locationText && (
-                            <div className="rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] overflow-hidden">
-                                <div className="px-4 py-2.5 border-b border-[#E9E5DD] dark:border-[#1E344F] flex items-center justify-between gap-2">
-                                    <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#576561] dark:text-[#B3C1BD]">
-                                        <MapPin className="w-3.5 h-3.5 text-[#16A34A] dark:text-[#4ADE80]" />
+                            <div className="rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] overflow-hidden">
+                                <div className="px-4 py-2.5 border-b border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
+                                        <MapPin className="w-3.5 h-3.5 text-[#B69348]" />
                                         <span>
                                             {type === "request"
                                                 ? "DISPATCH LOCATION"
@@ -537,10 +499,10 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                                     <CopyButton value={String(locationText)} label="Copy" />
                                 </div>
                                 <div className="px-4 py-3 space-y-1">
-                                    <div className="font-bold text-xs text-[#101F30] dark:text-[#F8F6F1]">
+                                    <div className="font-bold text-xs text-[#1C1B18] dark:text-[#F8FAFC]">
                                         {String(locationText)}
                                     </div>
-                                    <p className="text-[11px] text-[#83918D]">
+                                    <p className="text-[11px] text-[#8C877E] dark:text-[#94A3B8]">
                                         Verify landmark &amp; zone details before dispatch
                                     </p>
                                 </div>
@@ -549,28 +511,28 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
 
                         {/* Contact Card */}
                         {(contactPhone || contactEmail) && (
-                            <div className="rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] overflow-hidden">
-                                <div className="px-4 py-3 border-b border-[#E9E5DD] dark:border-[#1E344F] flex items-center gap-3">
-                                    <div className="w-9 h-9 rounded-full bg-[#065F46] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                            <div className="rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] overflow-hidden">
+                                <div className="px-4 py-3 border-b border-[#EAE6DC] dark:border-[#1E293B] flex items-center gap-3">
+                                    <div className="w-9 h-9 rounded-xl bg-[#1C1B18] dark:bg-[#D4AF37] text-white dark:text-[#0B111A] flex items-center justify-center font-bold text-xs shrink-0">
                                         {getInitials(contactName)}
                                     </div>
                                     <div className="min-w-0">
-                                        <div className="font-bold text-sm text-[#101F30] dark:text-[#F8F6F1] truncate">
+                                        <div className="font-bold text-sm text-[#1C1B18] dark:text-[#F8FAFC] truncate">
                                             {contactName}
                                         </div>
-                                        <div className="text-[11px] text-[#83918D]">
+                                        <div className="text-[11px] text-[#8C877E] dark:text-[#94A3B8]">
                                             {CONTACT_SUBTITLE_BY_TYPE[type] || "Contact"}
                                         </div>
                                     </div>
                                 </div>
-                                <div className="divide-y divide-[#E9E5DD] dark:divide-[#1E344F]">
+                                <div className="divide-y divide-[#EAE6DC] dark:divide-[#1E293B]">
                                     {contactPhone && (
                                         <div className="px-4 py-2.5 flex items-center justify-between gap-2">
                                             <div>
-                                                <div className="text-[11px] text-[#83918D]">
+                                                <div className="text-[11px] text-[#8C877E] dark:text-[#94A3B8]">
                                                     Phone Number
                                                 </div>
-                                                <div className="font-mono font-bold text-xs text-[#101F30] dark:text-[#F8F6F1]">
+                                                <div className="font-semibold tabular-nums text-xs text-[#1C1B18] dark:text-[#F8FAFC]">
                                                     {contactPhone}
                                                 </div>
                                             </div>
@@ -579,7 +541,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                                                 <a
                                                     href={`tel:${contactPhone}`}
                                                     title="Call"
-                                                    className="p-1.5 rounded-md bg-[#DCFCE7] dark:bg-[#16A34A]/20 text-[#166534] dark:text-[#4ADE80] hover:opacity-80"
+                                                    className="p-1.5 rounded-lg bg-[#E6F4EC] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80] hover:opacity-80"
                                                 >
                                                     <Phone className="w-3.5 h-3.5" />
                                                 </a>
@@ -589,10 +551,10 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                                     {contactEmail && (
                                         <div className="px-4 py-2.5 flex items-center justify-between gap-2">
                                             <div className="min-w-0">
-                                                <div className="text-[11px] text-[#83918D]">
+                                                <div className="text-[11px] text-[#8C877E] dark:text-[#94A3B8]">
                                                     Email Address
                                                 </div>
-                                                <div className="font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1] truncate">
+                                                <div className="font-semibold text-xs text-[#1C1B18] dark:text-[#F8FAFC] truncate">
                                                     {contactEmail}
                                                 </div>
                                             </div>
@@ -601,7 +563,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                                                 <a
                                                     href={`mailto:${contactEmail}`}
                                                     title="Send Email"
-                                                    className="p-1.5 rounded-md bg-[#DCFCE7] dark:bg-[#16A34A]/20 text-[#166534] dark:text-[#4ADE80] hover:opacity-80"
+                                                    className="p-1.5 rounded-lg bg-[#E6F4EC] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80] hover:opacity-80"
                                                 >
                                                     <Mail className="w-3.5 h-3.5" />
                                                 </a>
@@ -614,21 +576,21 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
 
                         {/* Field Record IDs Card */}
                         {idRecords.length > 0 && (
-                            <div className="rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] overflow-hidden">
-                                <div className="px-4 py-2.5 border-b border-[#E9E5DD] dark:border-[#1E344F] text-[10px] font-extrabold uppercase tracking-wider text-[#576561] dark:text-[#B3C1BD]">
+                            <div className="rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] overflow-hidden">
+                                <div className="px-4 py-2.5 border-b border-[#EAE6DC] dark:border-[#1E293B] text-[10px] font-bold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                     FIELD RECORD IDS
                                 </div>
-                                <div className="divide-y divide-[#E9E5DD] dark:divide-[#1E344F]">
+                                <div className="divide-y divide-[#EAE6DC] dark:divide-[#1E293B]">
                                     {idRecords.map((rec) => (
                                         <div
                                             key={rec.label}
                                             className="px-4 py-2.5 flex items-center justify-between gap-2"
                                         >
-                                            <span className="text-[#576561] dark:text-[#B3C1BD] font-medium">
+                                            <span className="text-[#6B675E] dark:text-[#94A3B8] font-medium">
                                                 {rec.label}
                                             </span>
                                             <div className="flex items-center gap-2 min-w-0">
-                                                <span className="font-mono font-bold text-xs text-[#101F30] dark:text-[#F8F6F1] truncate max-w-[190px]">
+                                                <span className="font-semibold tabular-nums text-xs text-[#9E7F46] dark:text-[#E2B94B] truncate max-w-[190px]">
                                                     {rec.value}
                                                 </span>
                                                 <CopyButton value={rec.value} />
@@ -642,12 +604,12 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
 
                     {/* Drawer Actions Footer */}
                     {(onTopAction || onPrimaryAction || onSecondaryAction) && (
-                        <div className="p-4 border-t border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] space-y-2.5">
+                        <div className="p-4 border-t border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] space-y-2.5">
                             {onTopAction && topActionLabel && (
                                 <button
                                     type="button"
                                     onClick={onTopAction}
-                                    className="w-full py-2.5 px-4 rounded-xl bg-[#065F46] hover:bg-[#047857] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition-colors"
+                                    className="w-full py-2.5 px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] dark:bg-[#16A34A] dark:hover:bg-[#15803D] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors"
                                 >
                                     <CheckCircle2 className="w-4 h-4" />
                                     <span>{topActionLabel}</span>
@@ -659,7 +621,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                                         <button
                                             type="button"
                                             onClick={onSecondaryAction}
-                                            className="py-2.5 px-3 rounded-xl text-xs font-bold border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#DC2626] dark:text-[#F87171] hover:bg-[#FEE2E2]/60 dark:hover:bg-[#DC2626]/20 transition-colors flex items-center justify-center gap-1.5"
+                                            className="py-2.5 px-3 rounded-xl text-xs font-semibold border border-[#FACACA] dark:border-[#DC2626]/30 bg-white dark:bg-[#0B111A] text-[#DC2626] dark:text-[#F87171] hover:bg-[#FEECEC] dark:hover:bg-[#DC2626]/20 transition-colors flex items-center justify-center gap-1.5"
                                         >
                                             <X className="w-3.5 h-3.5" />
                                             <span>{secondaryActionLabel}</span>
@@ -671,7 +633,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                                         <button
                                             type="button"
                                             onClick={onPrimaryAction}
-                                            className="py-2.5 px-3 rounded-xl bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs font-bold shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                                            className="py-2.5 px-3 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs font-semibold shadow-xs transition-colors flex items-center justify-center gap-1.5"
                                         >
                                             <UserPlus className="w-3.5 h-3.5" />
                                             <span>{primaryActionLabel}</span>

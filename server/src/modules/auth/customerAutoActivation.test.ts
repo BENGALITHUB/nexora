@@ -187,11 +187,7 @@ describe("Automatic Customer Account Activation", () => {
                         district: "Cooch Behar",
                         city: "Dinhata",
                         pinCode: "736135",
-<<<<<<< HEAD
-                        address: "Ward 1, Dinhata",
-=======
                         address: "Ward 4, Dinhata",
->>>>>>> siraj
                         termsAccepted: true,
                         privacyAcknowledged: true,
                     },
@@ -214,11 +210,7 @@ describe("Automatic Customer Account Activation", () => {
                         district: "Cooch Behar",
                         city: "Dinhata",
                         pinCode: "736135",
-<<<<<<< HEAD
-                        address: "Ward 1, Dinhata",
-=======
                         address: "Ward 4, Dinhata",
->>>>>>> siraj
                         termsAccepted: true,
                         privacyAcknowledged: true,
                     },

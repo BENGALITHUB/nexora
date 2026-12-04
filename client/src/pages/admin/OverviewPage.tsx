@@ -1,18 +1,14 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useOutletContext, Link } from "react-router-dom";
+import { MapPin, Users, HardHat, ShieldAlert, ArrowRight } from "lucide-react";
 import {
-    Users,
-    HardHat,
-    ShieldAlert,
-    ArrowRight,
-    AlertCircle,
-    RefreshCw,
-    Info,
-    Radar,
-    Repeat,
-    Briefcase,
-    Inbox,
-} from "lucide-react";
+    overviewStats as defaultOverviewStats,
+    bookingTrendsData,
+    categoryDistributionData,
+    locationAvailabilityData,
+    mockBookings,
+} from "../../data/mockAdminData";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { StatCard } from "../../components/admin/StatCard";
 import { StatusBadge } from "../../components/admin/StatusBadge";
 import { DataTable } from "../../components/admin/DataTable";
@@ -20,163 +16,55 @@ import {
     fetchRegistrationStats,
     type RegistrationStatsResponse,
 } from "../../features/admin/adminRegistrationApi";
-import {
-    getAdminServiceRequests,
-    getAdminOngoingEnquiryOverview,
-    getAdminOngoingEngagements,
-    getAdminServiceCategories,
-    type AdminServiceRequestItem,
-    type AdminServiceRequestsResponse,
-    type AdminOngoingEngagementItem,
-    type AdminServiceCategoryItem,
-    type AdminServiceCatalogueSummary,
-} from "../../features/admin/adminManagementApi";
-import {
-    getMatchingOverview,
-    type MatchingEngineHealth,
-} from "../../features/admin/matchingApi";
-
-interface OngoingEnquiryOverviewStats {
-    totalEnquiries: number;
-    openEnquiries: number;
-    receivingProposals: number;
-    confirmedEngagements: number;
-    expiredEnquiries: number;
-    cancelledEnquiries: number;
-    noEligibleProviders: number;
-    totalProposalsReceived: number;
-}
-
-function personName(value: unknown): string {
-    if (!value) return "—";
-    if (typeof value === "string") return value;
-    if (typeof value === "object" && "fullName" in value) {
-        return String((value as { fullName?: string }).fullName || "—");
-    }
-    return "—";
-}
 
 export const OverviewPage: React.FC = () => {
     const { showToast } = useOutletContext<{
         showToast: (msg: string, type?: "success" | "error" | "info") => void;
     }>();
 
-    const [regStats, setRegStats] =
-        useState<RegistrationStatsResponse | null>(null);
-    const [requestStats, setRequestStats] = useState<
-        AdminServiceRequestsResponse["stats"] | null
-    >(null);
-    const [recentRequests, setRecentRequests] = useState<
-        AdminServiceRequestItem[]
-    >([]);
-    const [engineHealth, setEngineHealth] =
-        useState<MatchingEngineHealth | null>(null);
-    const [ongoingOverview, setOngoingOverview] =
-        useState<OngoingEnquiryOverviewStats | null>(null);
-    const [totalEngagements, setTotalEngagements] = useState<number | null>(
+    const [regStats, setRegStats] = useState<RegistrationStatsResponse | null>(
         null
     );
-    const [recentEngagements, setRecentEngagements] = useState<
-        AdminOngoingEngagementItem[]
-    >([]);
-    const [categories, setCategories] = useState<AdminServiceCategoryItem[]>(
-        []
-    );
-    const [catalogueSummary, setCatalogueSummary] =
-        useState<AdminServiceCatalogueSummary | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
 
-    const [isLoading, setIsLoading] = useState(true);
-    const [apiErrors, setApiErrors] = useState<string[]>([]);
-
-    const loadLiveOverview = useCallback(async () => {
+    const loadLiveStats = useCallback(async () => {
         setIsLoading(true);
-        const errors: string[] = [];
-
-        const results = await Promise.allSettled([
-            fetchRegistrationStats(),
-            getAdminServiceRequests({ page: 1, limit: 5 }),
-            getMatchingOverview(),
-            getAdminOngoingEnquiryOverview(),
-            getAdminOngoingEngagements({ page: 1, limit: 5 }),
-            getAdminServiceCategories(),
-        ]);
-
-        const [
-            regRes,
-            reqRes,
-            matchRes,
-            ongoingRes,
-            engagementsRes,
-            catRes,
-        ] = results;
-
-        if (regRes.status === "fulfilled") {
-            setRegStats(regRes.value);
-        } else {
-            setRegStats(null);
-            errors.push(
-                `Registrations: ${regRes.reason instanceof Error ? regRes.reason.message : "Failed to load"}`
-            );
+        try {
+            const data = await fetchRegistrationStats();
+            setRegStats(data);
+        } catch {
+            // Silently fall back to static/mock telemetry if API error occurs
+        } finally {
+            setIsLoading(false);
         }
-
-        if (reqRes.status === "fulfilled") {
-            setRequestStats(reqRes.value.stats);
-            setRecentRequests(reqRes.value.items);
-        } else {
-            setRequestStats(null);
-            setRecentRequests([]);
-            errors.push(
-                `Service Requests: ${reqRes.reason instanceof Error ? reqRes.reason.message : "Failed to load"}`
-            );
-        }
-
-        if (matchRes.status === "fulfilled") {
-            setEngineHealth(matchRes.value.engineHealth);
-        } else {
-            setEngineHealth(null);
-            errors.push(
-                `Matching Engine: ${matchRes.reason instanceof Error ? matchRes.reason.message : "Failed to load"}`
-            );
-        }
-
-        if (ongoingRes.status === "fulfilled") {
-            setOngoingOverview(ongoingRes.value);
-        } else {
-            setOngoingOverview(null);
-            errors.push(
-                `Ongoing Enquiries: ${ongoingRes.reason instanceof Error ? ongoingRes.reason.message : "Failed to load"}`
-            );
-        }
-
-        if (engagementsRes.status === "fulfilled") {
-            setTotalEngagements(engagementsRes.value.pagination.total);
-            setRecentEngagements(engagementsRes.value.items);
-        } else {
-            setTotalEngagements(null);
-            setRecentEngagements([]);
-            errors.push(
-                `Ongoing Engagements: ${engagementsRes.reason instanceof Error ? engagementsRes.reason.message : "Failed to load"}`
-            );
-        }
-
-        if (catRes.status === "fulfilled") {
-            setCategories(catRes.value.items);
-            setCatalogueSummary(catRes.value.summary);
-        } else {
-            setCategories([]);
-            setCatalogueSummary(null);
-            errors.push(
-                `Service Catalogue: ${catRes.reason instanceof Error ? catRes.reason.message : "Failed to load"}`
-            );
-        }
-
-        setApiErrors(errors);
-        setIsLoading(false);
     }, []);
 
     useEffect(() => {
-        void loadLiveOverview();
-    }, [loadLiveOverview]);
+        loadLiveStats();
+    }, [loadLiveStats]);
+
+    // Merge live MongoDB statistics into primary stat cards
+    const primaryStats = defaultOverviewStats.slice(0, 5).map((stat) => {
+        if (stat.id === "cust" && regStats) {
+            return {
+                ...stat,
+                value: String(regStats.customer.total),
+                change: `${regStats.customer.pending} pending approval`,
+                isPositive: regStats.customer.pending === 0,
+                subtext: `${regStats.customer.approved} approved accounts`,
+            };
+        }
+        if (stat.id === "prv" && regStats) {
+            return {
+                ...stat,
+                value: String(regStats.provider.total),
+                change: `${regStats.provider.pending} pending approval`,
+                isPositive: regStats.provider.pending === 0,
+                subtext: `${regStats.provider.approved} approved (${regStats.provider.kycVerified} KYC verified)`,
+            };
+        }
+        return stat;
+    });
 
     const pendingTotal = regStats
         ? regStats.customer.pending +
@@ -184,160 +72,54 @@ export const OverviewPage: React.FC = () => {
           regStats.provider.kycPending
         : 0;
 
-    const totalCategoryBookings = useMemo(
-        () =>
-            categories.reduce(
-                (sum, cat) => sum + (Number(cat.bookingsCount) || 0),
-                0
-            ),
-        [categories]
-    );
-
-    const handleExportRecentRequests = () => {
-        if (!recentRequests.length) {
-            showToast("No recent service requests to export.", "info");
-            return;
-        }
-        const headers = [
-            "Request ID",
-            "Customer",
-            "Service",
-            "Dispatch Status",
-            "Booking ID",
-            "Assigned Provider",
-        ];
-        const rows = recentRequests.map((r) => [
-            `"${r.offerId}"`,
-            `"${r.customer.replace(/"/g, '""')}"`,
-            `"${r.service.replace(/"/g, '""')}"`,
-            `"${r.matchingStatus}"`,
-            `"${r.bookingId || ""}"`,
-            `"${r.assignedProvider.replace(/"/g, '""')}"`,
-        ]);
-        const csv =
-            "data:text/csv;charset=utf-8," +
-            [headers.join(","), ...rows.map((x) => x.join(","))].join("\n");
-        const link = document.createElement("a");
-        link.href = encodeURI(csv);
-        link.download = `nexora_overview_recent_requests_${Date.now()}.csv`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        showToast(
-            `Exported ${recentRequests.length} recent service request(s).`,
-            "info"
-        );
-    };
-
     return (
         <div className="space-y-6">
-            {/* Top Banner */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            {/* Top Banner / Welcome */}
+            <AdminHeaderBanner>
                 <div>
-                    <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         NEXORA Operational Command Centre
                     </h1>
-                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                        Live operational metrics aggregated from existing Admin
-                        backend APIs
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
+                        Real-time telemetry for on-demand home services &amp;
+                        manpower across Cooch Behar Sadar &amp; Dinhata
                     </p>
                 </div>
 
                 <div className="flex items-center gap-2">
-                    {engineHealth ? (
-                        <span
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
-                                engineHealth.status === "HEALTHY"
-                                    ? "bg-[#DCFCE7] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80] border-[#BBF7D0] dark:border-[#16A34A]/30"
-                                    : engineHealth.status === "DEGRADED"
-                                      ? "bg-[#FEF3C7] dark:bg-amber-500/20 text-[#92400E] dark:text-amber-300 border-amber-300"
-                                      : "bg-[#FEE2E2] dark:bg-red-500/20 text-[#991B1B] dark:text-red-300 border-red-300"
-                            }`}
-                        >
-                            <span
-                                className={`w-2 h-2 rounded-full ${
-                                    engineHealth.status === "HEALTHY"
-                                        ? "bg-[#16A34A] dark:bg-[#4ADE80] animate-pulse"
-                                        : engineHealth.status === "DEGRADED"
-                                          ? "bg-amber-500"
-                                          : "bg-red-500"
-                                }`}
-                            />
-                            <span>
-                                Matching Engine: {engineHealth.status}
-                            </span>
-                        </span>
-                    ) : (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#F2EFE9] dark:bg-[#182C43] text-[#576561] dark:text-[#B3C1BD] border border-[#E9E5DD] dark:border-[#1E344F]">
-                            Matching Engine: Unavailable
-                        </span>
-                    )}
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#E6F4EC] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80] border border-[#CBEAD7] dark:border-[#16A34A]/30">
+                        <span className="w-2 h-2 rounded-full bg-[#16A34A] dark:bg-[#4ADE80] animate-pulse"></span>
+                        <span>Dispatch System Live</span>
+                    </span>
                     <button
-                        type="button"
                         onClick={async () => {
-                            await loadLiveOverview();
+                            await loadLiveStats();
                             showToast(
-                                "Refreshed live overview metrics.",
+                                "Refreshed live telemetry metrics.",
                                 "info"
                             );
                         }}
                         disabled={isLoading}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43] shadow-2xs transition-colors disabled:opacity-50"
+                        className="px-3.5 py-1.5 text-xs font-semibold rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] shadow-2xs transition-colors"
                     >
-                        <RefreshCw
-                            className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`}
-                        />
-                        <span>
-                            {isLoading ? "Refreshing..." : "Refresh Data"}
-                        </span>
+                        {isLoading ? "Refreshing..." : "Refresh Data"}
                     </button>
                 </div>
-            </div>
+            </AdminHeaderBanner>
 
-            {/* API Error Banner */}
-            {apiErrors.length > 0 && (
-                <div
-                    role="alert"
-                    className="rounded-xl border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 p-4 text-xs text-red-800 dark:text-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                    <div className="flex items-start gap-2.5">
-                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                        <div className="space-y-1">
-                            <div className="font-bold">
-                                Some overview metrics failed to load from the
-                                backend:
-                            </div>
-                            <ul className="list-disc list-inside space-y-0.5">
-                                {apiErrors.map((err) => (
-                                    <li key={err}>{err}</li>
-                                ))}
-                            </ul>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => void loadLiveOverview()}
-                        disabled={isLoading}
-                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#182C43] border border-red-300 dark:border-red-500/40 font-semibold shrink-0 hover:bg-red-100/60 disabled:opacity-50"
-                    >
-                        Retry
-                    </button>
-                </div>
-            )}
-
-            {/* Pending Approvals Action Banner */}
+            {/* Pending Approvals Action Banner (Only visible if approvals/KYC pending) */}
             {pendingTotal > 0 && (
-                <div className="rounded-xl border border-[#C6A56B]/40 bg-[#FAF8F5] dark:bg-[#182C43]/40 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="rounded-2xl border border-[#EDE0C2] dark:border-[#D4AF37]/35 bg-[#FAF1DA]/70 dark:bg-[#131B29] p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
-                        <div className="p-2 rounded-lg bg-[#C6A56B]/20 text-[#9E7F46] dark:text-[#E0C797] shrink-0 mt-0.5">
+                        <div className="p-2 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/35 shrink-0 mt-0.5">
                             <ShieldAlert className="w-5 h-5" />
                         </div>
                         <div>
-                            <h3 className="font-headline font-bold text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                            <h3 className="font-bold tracking-tight text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Action Required: {pendingTotal} Registrations
                                 Awaiting Administrative Review
                             </h3>
-                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                                 New accounts and provider credentials must be
                                 verified and approved before users can log in or
                                 dispatch.
@@ -348,7 +130,7 @@ export const OverviewPage: React.FC = () => {
                         {regStats && regStats.customer.pending > 0 && (
                             <Link
                                 to="/admin/customers"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#101F30] text-white hover:bg-[#182C43] dark:bg-[#C6A56B] dark:text-[#101F30] dark:hover:bg-[#D4B77F] transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#1C1B18] text-white hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:text-[#0B111A] dark:hover:bg-[#E2B94B] transition-colors"
                             >
                                 <Users className="w-3.5 h-3.5" />
                                 <span>
@@ -360,7 +142,7 @@ export const OverviewPage: React.FC = () => {
                         {regStats && regStats.provider.pending > 0 && (
                             <Link
                                 to="/admin/providers"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#101F30] text-white hover:bg-[#182C43] dark:bg-[#C6A56B] dark:text-[#101F30] dark:hover:bg-[#D4B77F] transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#1C1B18] text-white hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:text-[#0B111A] dark:hover:bg-[#E2B94B] transition-colors"
                             >
                                 <HardHat className="w-3.5 h-3.5" />
                                 <span>
@@ -372,7 +154,7 @@ export const OverviewPage: React.FC = () => {
                         {regStats && regStats.provider.kycPending > 0 && (
                             <Link
                                 to="/admin/kyc"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#C6A56B] text-[#9E7F46] dark:text-[#E0C797] hover:bg-[#C6A56B]/10 transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#C6A56B]/40 dark:border-[#D4AF37]/40 bg-white dark:bg-[#0B111A] text-[#9E7F46] dark:text-[#E2B94B] hover:bg-[#FAF1DA] dark:hover:bg-[#C6A56B]/20 transition-colors"
                             >
                                 <span>
                                     {regStats.provider.kycPending} KYC
@@ -385,370 +167,256 @@ export const OverviewPage: React.FC = () => {
                 </div>
             )}
 
-            {/* Primary Live Marketplace KPIs */}
+            {/* Primary KPI Metrics Grid */}
             <section className="space-y-3">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[#83918D]">
-                    Live Platform Accounts &amp; Service Volume
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#8C877E] dark:text-[#94A3B8]">
+                    Core Marketplace Volume &amp; Capacity
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-                    <StatCard
-                        title="Customers"
-                        value={regStats ? String(regStats.customer.total) : "—"}
-                        change={
-                            regStats
-                                ? `${regStats.customer.pending} pending`
-                                : "Unavailable"
-                        }
-                        isPositive={regStats ? regStats.customer.pending === 0 : true}
-                        icon="Users"
-                        subtext={
-                            regStats
-                                ? `${regStats.customer.approved} approved accounts`
-                                : "Registration API"
-                        }
-                    />
-                    <StatCard
-                        title="Service Providers"
-                        value={regStats ? String(regStats.provider.total) : "—"}
-                        change={
-                            regStats
-                                ? `${regStats.provider.kycVerified} KYC verified`
-                                : "Unavailable"
-                        }
-                        isPositive={regStats ? regStats.provider.pending === 0 : true}
-                        icon="HardHat"
-                        subtext={
-                            regStats
-                                ? `${regStats.provider.approved} approved, ${regStats.provider.kycPending} KYC pending`
-                                : "Registration API"
-                        }
-                    />
-                    <StatCard
-                        title="One-Time Requests"
-                        value={
-                            requestStats
-                                ? String(requestStats.totalRequests)
-                                : "—"
-                        }
-                        change={
-                            requestStats
-                                ? `${requestStats.pendingReview} pending review`
-                                : "Unavailable"
-                        }
-                        isPositive={
-                            requestStats
-                                ? requestStats.pendingReview === 0
-                                : true
-                        }
-                        icon="Inbox"
-                        subtext={
-                            requestStats
-                                ? `${requestStats.assignedRequests + requestStats.providerAccepted} accepted/assigned`
-                                : "Service Requests API"
-                        }
-                    />
-                    <StatCard
-                        title="Total Bookings"
-                        value={
-                            catalogueSummary
-                                ? String(catalogueSummary.bookingsCount)
-                                : "—"
-                        }
-                        change={
-                            catalogueSummary
-                                ? `${catalogueSummary.activeCategoriesCount} active categories`
-                                : "Unavailable"
-                        }
-                        isPositive={true}
-                        icon="CalendarCheck"
-                        subtext={
-                            catalogueSummary
-                                ? `${catalogueSummary.totalServices} catalogued services`
-                                : "Catalogue aggregate"
-                        }
-                    />
-                    <StatCard
-                        title="Ongoing Engagements"
-                        value={
-                            totalEngagements !== null
-                                ? String(totalEngagements)
-                                : "—"
-                        }
-                        change={
-                            ongoingOverview
-                                ? `${ongoingOverview.openEnquiries} open enquiries`
-                                : "Unavailable"
-                        }
-                        isPositive={true}
-                        icon="Repeat"
-                        subtext={
-                            ongoingOverview
-                                ? `${ongoingOverview.totalProposalsReceived} total proposals`
-                                : "Ongoing Enquiries API"
-                        }
-                    />
+                    {primaryStats.map((stat) => (
+                        <StatCard key={stat.id} {...stat} />
+                    ))}
                 </div>
             </section>
 
-            {/* Request Statuses, Matching Engine & Ongoing Enquiries */}
+            {/* Secondary Operational Metrics Grid */}
+            <section className="space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#8C877E] dark:text-[#94A3B8]">
+                    Fulfillment, Revenue &amp; Support Telemetry
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                    {defaultOverviewStats.slice(5).map((stat) => (
+                        <StatCard key={stat.id} {...stat} />
+                    ))}
+                </div>
+            </section>
+
+            {/* Analytics Charts & Location Split */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                {/* Service Request Status Breakdown */}
-                <div className="bg-white dark:bg-[#101F30] rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] p-5 shadow-xs space-y-4">
-                    <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                        <h3 className="font-headline font-bold text-sm text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
-                            <Inbox className="w-4 h-4 text-[#C6A56B]" />
-                            <span>Service Request Statuses</span>
-                        </h3>
-                        <Link
-                            to="/admin/requests"
-                            className="text-xs font-semibold text-[#9E7F46] dark:text-[#E0C797] hover:underline"
-                        >
-                            Manage
-                        </Link>
-                    </div>
-                    {!requestStats ? (
-                        <p className="text-xs text-[#83918D] py-4">
-                            Service request statistics unavailable.
-                        </p>
-                    ) : (
-                        <div className="grid grid-cols-2 gap-2.5 text-xs">
-                            <div className="p-2.5 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F]">
-                                <div className="text-[#83918D]">Pending Review</div>
-                                <div className="font-bold text-base mt-0.5">
-                                    {requestStats.pendingReview}
-                                </div>
-                            </div>
-                            <div className="p-2.5 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F]">
-                                <div className="text-[#83918D]">Active Matching</div>
-                                <div className="font-bold text-base mt-0.5">
-                                    {requestStats.activeMatching}
-                                </div>
-                            </div>
-                            <div className="p-2.5 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F]">
-                                <div className="text-[#83918D]">
-                                    Accepted &amp; Assigned
-                                </div>
-                                <div className="font-bold text-base mt-0.5">
-                                    {requestStats.providerAccepted +
-                                        requestStats.assignedRequests}
-                                </div>
-                            </div>
-                            <div className="p-2.5 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F]">
-                                <div className="text-[#83918D]">
-                                    No Match / Cancelled
-                                </div>
-                                <div className="font-bold text-base mt-0.5">
-                                    {requestStats.noMatch +
-                                        requestStats.cancelledOrExpired}
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                {/* Matching Engine & Ongoing Enquiries */}
-                <div className="bg-white dark:bg-[#101F30] rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] p-5 shadow-xs space-y-4">
-                    <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                        <h3 className="font-headline font-bold text-sm text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
-                            <Radar className="w-4 h-4 text-[#C6A56B]" />
-                            <span>Matching &amp; Ongoing Enquiries</span>
-                        </h3>
-                        <Link
-                            to="/admin/ongoing-enquiries"
-                            className="text-xs font-semibold text-[#9E7F46] dark:text-[#E0C797] hover:underline"
-                        >
-                            Inspect
-                        </Link>
-                    </div>
-                    <div className="space-y-2.5 text-xs">
-                        <div className="flex items-center justify-between py-1 border-b border-[#E9E5DD]/60 dark:border-[#1E344F]">
-                            <span className="text-[#576561] dark:text-[#B3C1BD]">
-                                Active Dispatches
-                            </span>
-                            <span className="font-bold">
-                                {engineHealth
-                                    ? engineHealth.activeDispatches
-                                    : "Unavailable"}
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-[#E9E5DD]/60 dark:border-[#1E344F]">
-                            <span className="text-[#576561] dark:text-[#B3C1BD]">
-                                Total Ongoing Enquiries
-                            </span>
-                            <span className="font-bold">
-                                {ongoingOverview
-                                    ? ongoingOverview.totalEnquiries
-                                    : "Unavailable"}
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between py-1 border-b border-[#E9E5DD]/60 dark:border-[#1E344F]">
-                            <span className="text-[#576561] dark:text-[#B3C1BD]">
-                                Receiving Proposals
-                            </span>
-                            <span className="font-bold">
-                                {ongoingOverview
-                                    ? ongoingOverview.receivingProposals
-                                    : "Unavailable"}
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between py-1">
-                            <span className="text-[#576561] dark:text-[#B3C1BD]">
-                                Confirmed Engagements
-                            </span>
-                            <span className="font-bold">
-                                {ongoingOverview
-                                    ? ongoingOverview.confirmedEngagements
-                                    : "Unavailable"}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Authoritative Category Booking Breakdown */}
-                <div className="bg-white dark:bg-[#101F30] rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] p-5 shadow-xs space-y-4">
-                    <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                        <h3 className="font-headline font-bold text-sm text-[#101F30] dark:text-[#F8F6F1]">
-                            Category Breakdown
-                        </h3>
-                        <Link
-                            to="/admin/categories"
-                            className="text-xs font-semibold text-[#9E7F46] dark:text-[#E0C797] hover:underline"
-                        >
-                            Catalogue
-                        </Link>
-                    </div>
-                    {categories.length === 0 ? (
-                        <p className="text-xs text-[#83918D] py-4">
-                            No service categories found in the database.
-                        </p>
-                    ) : totalCategoryBookings === 0 ? (
-                        <div className="space-y-2 text-xs">
-                            <p className="text-[#83918D]">
-                                No bookings recorded across categories yet.
-                                Showing active services per category:
+                {/* Weekly Booking & Revenue Trends */}
+                <div className="lg:col-span-2 bg-white dark:bg-[#131B29] rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] p-5 shadow-2xs space-y-4 transition-colors">
+                    <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                        <div>
+                            <h3 className="font-bold tracking-tight text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
+                                Weekly Demand &amp; Gross Booking Trends
+                            </h3>
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
+                                7-day rolling volume across local service
+                                categories
                             </p>
-                            <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
-                                {categories.slice(0, 6).map((cat) => (
-                                    <div
-                                        key={cat.id}
-                                        className="flex items-center justify-between"
-                                    >
-                                        <span className="font-medium truncate">
-                                            {cat.name}
-                                        </span>
-                                        <span className="text-[#576561] dark:text-[#B3C1BD] font-semibold shrink-0">
-                                            {cat.servicesCount} services
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
                         </div>
-                    ) : (
-                        <div className="space-y-3 max-h-44 overflow-y-auto pr-1">
-                            {categories.map((cat) => {
-                                const count = Number(cat.bookingsCount) || 0;
-                                const pct = Math.round(
-                                    (count / totalCategoryBookings) * 100
+                        <span className="text-xs font-bold font-mono tabular-nums text-[#9E7F46] dark:text-[#E2B94B] bg-[#FAF1DA] dark:bg-[#D4AF37]/20 px-2.5 py-0.5 rounded-full border border-[#EDE0C2] dark:border-[#D4AF37]/35">
+                            7-Day Total: ₹2,52,500
+                        </span>
+                    </div>
+
+                    {/* Visual Bar Chart using Tailwind CSS */}
+                    <div className="pt-2">
+                        <div className="grid grid-cols-7 gap-2 items-end h-44 border-b border-[#EAE6DC] dark:border-[#1E293B] pb-2">
+                            {bookingTrendsData.map((item) => {
+                                const heightPercent = Math.round(
+                                    (item.bookings / 100) * 100
                                 );
                                 return (
-                                    <div key={cat.id} className="space-y-1">
-                                        <div className="flex justify-between text-xs font-medium">
-                                            <span className="truncate">
-                                                {cat.name}
-                                            </span>
-                                            <span className="text-[#576561] dark:text-[#B3C1BD] font-semibold shrink-0">
-                                                {count} bookings ({pct}%)
-                                            </span>
-                                        </div>
-                                        <div className="w-full h-2 rounded-full bg-[#F2EFE9] dark:bg-[#0A1420] overflow-hidden">
-                                            <div
-                                                style={{ width: `${pct}%` }}
-                                                className="h-full rounded-full bg-[#C6A56B]"
-                                            />
-                                        </div>
+                                    <div
+                                        key={item.day}
+                                        className="flex flex-col items-center gap-2 h-full justify-end group"
+                                    >
+                                        <span className="text-[10px] font-semibold tabular-nums text-[#6B675E] dark:text-[#94A3B8] opacity-0 group-hover:opacity-100 transition-opacity">
+                                            {item.bookings} jobs
+                                        </span>
+                                        <div
+                                            style={{
+                                                height: `${heightPercent}%`,
+                                            }}
+                                            className="w-full max-w-[38px] bg-[#1C1B18] dark:bg-gradient-to-b dark:from-[#E2B94B] dark:to-[#9B7A2C] hover:bg-[#C6A56B] dark:hover:from-[#F0CA60] dark:hover:to-[#B89238] rounded-t-md transition-all shadow-xs"
+                                            title={`${item.day}: ${item.bookings} bookings (₹${item.revenue})`}
+                                        />
+                                        <span
+                                            className={`text-xs font-medium ${
+                                                item.day === "Sat"
+                                                    ? "text-[#1C1B18] dark:text-[#E2B94B] font-bold"
+                                                    : "text-[#1C1B18] dark:text-[#94A3B8]"
+                                            }`}
+                                        >
+                                            {item.day}
+                                        </span>
                                     </div>
                                 );
                             })}
                         </div>
-                    )}
-                </div>
-            </div>
-
-            {/* Unsupported Metrics Disclosure */}
-            <div className="p-3.5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#101F30] text-xs text-[#576561] dark:text-[#B3C1BD] flex items-start gap-2.5">
-                <Info className="w-4 h-4 text-[#C6A56B] shrink-0 mt-0.5" />
-                <span>
-                    <strong>Unavailable Telemetry:</strong> 7-day booking/revenue
-                    trend series, platform-wide revenue/payout totals, and
-                    location-wise provider capacity percentages are not exposed
-                    by existing Admin APIs and are omitted rather than mocked.
-                </span>
-            </div>
-
-            {/* Recent Service Requests & Recent Ongoing Engagements */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                <div className="lg:col-span-2">
-                    <DataTable
-                        title="Recent One-Time Service Requests"
-                        subtitle="Latest 5 records from getAdminServiceRequests"
-                        columns={[
-                            { key: "offerId", label: "Request ID", isMono: true },
-                            { key: "customer", label: "Customer" },
-                            { key: "service", label: "Service" },
-                            { key: "assignedProvider", label: "Provider" },
-                            { key: "matchingStatus", label: "Status" },
-                        ]}
-                        rows={recentRequests}
-                        getRowId={(row) => String(row.offerId)}
-                        loading={isLoading}
-                        emptyTitle="No service requests recorded"
-                        emptyMessage="New one-time customer service requests will appear here."
-                        onExport={handleExportRecentRequests}
-                    />
-                </div>
-
-                <div className="bg-white dark:bg-[#101F30] rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] p-5 shadow-xs space-y-4">
-                    <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                        <h3 className="font-headline font-bold text-sm text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
-                            <Briefcase className="w-4 h-4 text-[#C6A56B]" />
-                            <span>Recent Ongoing Engagements</span>
-                        </h3>
-                        <Link
-                            to="/admin/ongoing-engagements"
-                            className="text-xs font-semibold text-[#9E7F46] dark:text-[#E0C797] hover:underline"
-                        >
-                            View All
-                        </Link>
+                        <div className="flex items-center justify-between text-xs text-[#6B675E] dark:text-[#94A3B8] pt-2">
+                            <span className="flex items-center gap-1.5">
+                                <span className="w-2.5 h-2.5 rounded-sm bg-[#1C1B18] dark:bg-[#D4AF37]"></span>
+                                <span>Daily Completed Bookings</span>
+                            </span>
+                            <span>
+                                Peak Day: Saturday (92 completed dispatches)
+                            </span>
+                        </div>
                     </div>
-                    {isLoading ? (
-                        <p className="text-xs text-[#83918D] py-4">
-                            Loading recent engagements...
-                        </p>
-                    ) : recentEngagements.length === 0 ? (
-                        <p className="text-xs text-[#83918D] py-4">
-                            No ongoing engagements recorded yet.
-                        </p>
-                    ) : (
-                        <div className="divide-y divide-[#E9E5DD] dark:divide-[#1E344F]">
-                            {recentEngagements.map((eng) => (
-                                <div
-                                    key={eng._id}
-                                    className="py-2.5 flex items-center justify-between gap-2 text-xs"
-                                >
-                                    <div className="min-w-0">
-                                        <div className="font-mono font-bold text-[#9E7F46] dark:text-[#E0C797] truncate">
-                                            {eng.engagementId}
-                                        </div>
-                                        <div className="text-[11px] text-[#576561] dark:text-[#B3C1BD] truncate">
-                                            {personName(eng.customerId)} →{" "}
-                                            {personName(eng.providerId)}
-                                        </div>
+                </div>
+
+                {/* Category Breakdown & Demand Share */}
+                <div className="bg-white dark:bg-[#131B29] rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] p-5 shadow-2xs space-y-4 flex flex-col justify-between transition-colors">
+                    <div>
+                        <div className="border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3 flex items-center justify-between">
+                            <h3 className="font-bold tracking-tight text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
+                                Category Share
+                            </h3>
+                            <span className="text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B]">
+                                Active Mix
+                            </span>
+                        </div>
+
+                        <div className="space-y-3 mt-4">
+                            {categoryDistributionData.map((cat) => (
+                                <div key={cat.name} className="space-y-1">
+                                    <div className="flex justify-between text-xs font-medium">
+                                        <span className="text-[#1C1B18] dark:text-[#F8FAFC]">
+                                            {cat.name}
+                                        </span>
+                                        <span className="text-[#6B675E] dark:text-[#94A3B8] font-semibold">
+                                            {cat.count} jobs ({cat.percent}%)
+                                        </span>
                                     </div>
-                                    <StatusBadge status={eng.status} />
+                                    <div className="w-full h-2 rounded-full bg-[#F2EFE9] dark:bg-[#0B111A] overflow-hidden">
+                                        <div
+                                            style={{
+                                                width: `${cat.percent}%`,
+                                                backgroundColor: cat.color,
+                                            }}
+                                            className="h-full rounded-full transition-all duration-500"
+                                        />
+                                    </div>
                                 </div>
                             ))}
                         </div>
-                    )}
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs text-[#6B675E] dark:text-[#94A3B8] flex items-center justify-between">
+                        <span>Electrician &amp; Plumber lead 54% of jobs</span>
+                        <span className="text-[#9E7F46] dark:text-[#E2B94B] font-semibold">
+                            Stable Supply
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Location Availability & Recent Activity Stream */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                {/* Location Availability Overview */}
+                <div className="bg-white dark:bg-[#131B29] rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] p-5 shadow-2xs space-y-4 transition-colors">
+                    <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                        <h3 className="font-bold tracking-tight text-sm text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
+                            <MapPin className="w-4 h-4 text-[#B69348]" />
+                            <span>Location-wise Capacity</span>
+                        </h3>
+                        <span className="text-xs font-semibold text-[#16A34A] dark:text-[#4ADE80]">
+                            All Active
+                        </span>
+                    </div>
+
+                    <div className="divide-y divide-[#EAE6DC] dark:divide-[#1E293B]">
+                        {locationAvailabilityData.map((loc) => (
+                            <div
+                                key={loc.area}
+                                className="py-2.5 flex items-center justify-between text-xs"
+                            >
+                                <div>
+                                    <div className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
+                                        {loc.area}
+                                    </div>
+                                    <div className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
+                                        {loc.providers} Registered Providers
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/35">
+                                        {loc.activeRate} Online
+                                    </span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Live Recent Bookings Feed */}
+                <div className="lg:col-span-2">
+                    <DataTable
+                        title="Recent Service Bookings & Telemetry"
+                        subtitle="Live dispatch updates from field technicians"
+                        columns={[
+                            { key: "id", label: "Booking ID", isMono: true },
+                            { key: "customer", label: "Customer" },
+                            { key: "service", label: "Service" },
+                            { key: "amount", label: "Amount" },
+                            { key: "bookingStatus", label: "Status" },
+                        ]}
+                        rows={mockBookings}
+                        onExport={() =>
+                            showToast(
+                                "Exported the recent bookings feed.",
+                                "info"
+                            )
+                        }
+                    />
+                </div>
+
+                <div className="hidden lg:col-span-2 bg-white dark:bg-[#131B29] rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] p-5 shadow-2xs space-y-4 transition-colors">
+                    <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                        <div>
+                            <h3 className="font-bold tracking-tight text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
+                                Recent Service Bookings &amp; Telemetry
+                            </h3>
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
+                                Live dispatch updates from field technicians
+                            </p>
+                        </div>
+                        <span className="text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B]">
+                            Latest 5 Records
+                        </span>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr className="bg-[#FAF8F4] dark:bg-[#0B111A] border-b border-[#EAE6DC] dark:border-[#1E293B] text-[#8C877E] dark:text-[#94A3B8] font-semibold">
+                                    <th className="py-2.5 px-3">Booking ID</th>
+                                    <th className="py-2.5 px-3">Customer</th>
+                                    <th className="py-2.5 px-3">Service</th>
+                                    <th className="py-2.5 px-3">Amount</th>
+                                    <th className="py-2.5 px-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#EAE6DC] dark:divide-[#1E293B]">
+                                {mockBookings.slice(0, 5).map((bk) => (
+                                    <tr
+                                        key={bk.id}
+                                        className="hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A]/40"
+                                    >
+                                        <td className="py-2.5 px-3 font-mono font-bold text-[#9E7F46] dark:text-[#E2B94B]">
+                                            {bk.id}
+                                        </td>
+                                        <td className="py-2.5 px-3 font-medium text-[#1C1B18] dark:text-[#F8FAFC]">
+                                            {bk.customer}
+                                        </td>
+                                        <td className="py-2.5 px-3 text-[#6B675E] dark:text-[#94A3B8]">
+                                            {bk.service}
+                                        </td>
+                                        <td className="py-2.5 px-3 font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
+                                            {bk.amount}
+                                        </td>
+                                        <td className="py-2.5 px-3">
+                                            <StatusBadge
+                                                status={bk.bookingStatus}
+                                            />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

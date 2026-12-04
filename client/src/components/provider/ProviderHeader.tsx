@@ -11,15 +11,18 @@ import {
     User,
     LogOut,
     Shield,
-    Flame,
 } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 import { useAccountSignOut } from "../../features/auth/useAccountSignOut";
-import {
-    getInitials,
-    type ProviderProfileData,
-    type NotificationItem,
-} from "../../features/provider/providerApi";
+import type { ProviderProfileData, NotificationItem } from "../../features/provider/providerApi";
+
+const getProviderInitials = (name: string) =>
+    name
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((n) => n[0]?.toUpperCase())
+        .join("") || "PR";
 
 interface ProviderHeaderProps {
     profile: ProviderProfileData;
@@ -40,9 +43,12 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
     const { signOut, signingOut, signOutError } = useAccountSignOut();
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [toggling, setToggling] = useState(false);
+    const [avatarError, setAvatarError] = useState(false);
 
     const isAvailable = profile.providerProfile.isAvailable;
     const unreadCount = notifications.filter((n) => !n.read).length;
+    const initials = getProviderInitials(profile.fullName);
+    const showPhoto = Boolean(profile.profilePhoto) && !avatarError;
 
     const handleAvailabilityClick = async () => {
         if (toggling) return;
@@ -55,36 +61,36 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
     };
 
     return (
-        <header className="sticky top-0 z-30 flex items-center justify-between h-16 px-4 md:px-6 bg-[#F8F6F1] dark:bg-[#101F30] border-b border-[#E9E5DD] dark:border-[#1E344F] transition-colors">
+        <header className="sticky top-0 z-30 flex items-center justify-between h-16 px-4 md:px-6 bg-[#FAF8F4]/90 dark:bg-[#0F1622]/90 backdrop-blur-xl border-b border-[#EAE6DC] dark:border-[#1E293B] shadow-2xs transition-colors">
             {/* Left Section: Mobile Toggle & Breadcrumb */}
             <div className="flex items-center gap-3">
                 <button
                     type="button"
                     onClick={onOpenMobileMenu}
-                    className="p-2 -ml-2 rounded-lg text-[#576561] dark:text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1] hover:bg-[#E9E5DD]/50 dark:hover:bg-[#182C43] md:hidden focus:outline-none"
+                    className="p-2 -ml-2 rounded-lg text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] md:hidden focus:outline-none"
                     aria-label="Open navigation menu"
                 >
                     <Menu className="w-5 h-5" />
                 </button>
 
                 <div className="flex flex-col">
-                    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#83918D]">
+                    <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#8C877E]">
                         <span>Provider Portal</span>
                         <span>/</span>
-                        <span className="text-[#C6A56B] font-bold">{pageTitle}</span>
+                        <span className="text-[#9E7F46] font-bold">{pageTitle}</span>
                     </div>
-                    <h1 className="text-base font-extrabold text-[#101F30] dark:text-[#F8F6F1] hidden sm:block">
+                    <h1 className="text-[15px] font-bold text-[#1C1B18] dark:text-[#F8FAFC] tracking-tight hidden sm:block">
                         {pageTitle}
                     </h1>
                 </div>
             </div>
 
             {/* Right Section: Master Availability, Emergency Badge, Theme, Notifications, Avatar */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-2.5">
                 {/* Emergency Jobs Active Indicator (Desktop only) */}
                 {profile.providerProfile.emergencyJobsEnabled && (
-                    <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 dark:bg-amber-500/20 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-[11px] font-bold">
-                        <Flame className="w-3.5 h-3.5 animate-bounce text-amber-500" />
+                    <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FAF1DA] dark:bg-[#D4AF37]/15 border border-[#EDE0C2] dark:border-[#D4AF37]/30 text-[#9E7F46] dark:text-[#E2B94B] text-[11px] font-semibold">
+                        <span className="w-2 h-2 rounded-full bg-[#B89A56] shrink-0" />
                         <span>Instant Emergency Calls: ON</span>
                     </div>
                 )}
@@ -94,19 +100,14 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
                     type="button"
                     onClick={handleAvailabilityClick}
                     disabled={toggling}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-all shadow-sm focus:outline-none ${
+                    className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all shadow-xs focus:outline-none ${
                         isAvailable
-                            ? "bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-500/20"
-                            : "bg-slate-300 dark:bg-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-400 dark:hover:bg-slate-600"
+                            ? "bg-[#0F9D58] text-white hover:bg-[#0B874B]"
+                            : "bg-[#F2EFE9] dark:bg-[#1C273A] text-[#6B675E] dark:text-[#CBD5E1] border border-[#EAE6DC] dark:border-[#243044] hover:bg-[#E7E5DE] dark:hover:bg-[#1C273A]"
                     } ${toggling ? "opacity-75 cursor-wait" : ""}`}
                     title={isAvailable ? "Click to pause incoming local dispatch" : "Click to go ONLINE"}
                 >
-                    <span
-                        className={`w-2 h-2 rounded-full ${
-                            isAvailable ? "bg-white animate-ping" : "bg-slate-500 dark:bg-slate-400"
-                        }`}
-                    />
-                    <Power className="w-3.5 h-3.5" />
+                    <Power className="w-3.5 h-3.5 shrink-0" />
                     <span className="hidden sm:inline">
                         {isAvailable ? "ONLINE FOR JOBS" : "OFFLINE / PAUSED"}
                     </span>
@@ -117,26 +118,26 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
                 <button
                     type="button"
                     onClick={toggleTheme}
-                    className="p-2 rounded-lg text-[#576561] dark:text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1] hover:bg-[#E9E5DD]/60 dark:hover:bg-[#182C43] transition-colors focus:outline-none"
+                    className="p-2 rounded-full text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors focus:outline-none"
                     aria-label={`Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`}
                     title={`Switch to ${theme === "dark" ? "Light" : "Dark"} Mode`}
                 >
                     {theme === "dark" ? (
-                        <Sun className="w-4 h-4 text-[#C6A56B]" />
+                        <Sun className="w-4 h-4 text-[#9E7F46]" />
                     ) : (
-                        <Moon className="w-4 h-4 text-[#101F30]" />
+                        <Moon className="w-4 h-4 text-[#1C1B18]" />
                     )}
                 </button>
 
                 {/* Notifications Bell */}
                 <Link
                     to="/provider/notifications"
-                    className="relative p-2 rounded-lg text-[#576561] dark:text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1] hover:bg-[#E9E5DD]/60 dark:hover:bg-[#182C43] transition-colors focus:outline-none"
+                    className="relative p-2 rounded-full text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors focus:outline-none"
                     title="Notifications"
                 >
                     <Bell className="w-4 h-4" />
                     {unreadCount > 0 && (
-                        <span className="absolute top-1 right-1 flex items-center justify-center w-4 h-4 text-[9px] font-black text-[#0A1420] bg-[#C6A56B] rounded-full ring-2 ring-[#F8F6F1] dark:ring-[#101F30]">
+                        <span className="absolute top-0.5 right-0.5 flex items-center justify-center w-4 h-4 text-[9px] font-bold text-white bg-[#B89A56] rounded-full ring-2 ring-white dark:ring-[#0D2218]">
                             {unreadCount}
                         </span>
                     )}
@@ -147,24 +148,23 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
                     <button
                         type="button"
                         onClick={() => setUserMenuOpen(!userMenuOpen)}
-                        className="flex items-center gap-2 p-1 rounded-xl hover:bg-[#E9E5DD]/60 dark:hover:bg-[#182C43] transition-colors focus:outline-none"
+                        className="flex items-center gap-2 p-1 pr-3 rounded-full bg-[#FAF8F4] dark:bg-[#162032] border border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56]/50 transition-colors focus:outline-none"
                         aria-expanded={userMenuOpen}
                     >
-                        <div className="w-8 h-8 rounded-lg border border-[#C6A56B]/60 bg-[#182C43] overflow-hidden flex items-center justify-center shrink-0">
-                            {profile.profilePhoto ? (
-                                <img
-                                    src={profile.profilePhoto}
-                                    alt={profile.fullName}
-                                    className="object-cover w-full h-full"
-                                />
-                            ) : (
-                                <span className="text-[11px] font-black text-[#C6A56B]">
-                                    {getInitials(profile.fullName)}
-                                </span>
-                            )}
-                        </div>
-                        <span className="hidden font-bold text-xs text-[#101F30] dark:text-[#F8F6F1] xl:inline max-w-[110px] truncate">
-                            {(profile.fullName || "Provider").split(" ")[0]}
+                        {showPhoto ? (
+                            <img
+                                src={profile.profilePhoto}
+                                alt={profile.fullName}
+                                className="object-cover w-7 h-7 rounded-full border border-[#24523C] bg-[#1C1B18]"
+                                onError={() => setAvatarError(true)}
+                            />
+                        ) : (
+                            <div className="flex items-center justify-center w-7 h-7 rounded-full bg-gradient-to-br from-[#6366F1] to-[#7C3AED] text-white text-[10px] font-bold">
+                                {initials}
+                            </div>
+                        )}
+                        <span className="hidden font-semibold text-xs text-[#1C1B18] dark:text-[#F8FAFC] sm:inline max-w-[110px] truncate">
+                            {profile.fullName.split(" ")[0]}
                         </span>
                     </button>
 
@@ -176,15 +176,13 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
                                 onClick={() => setUserMenuOpen(false)}
                                 aria-hidden="true"
                             />
-                            <div className="absolute right-0 z-50 w-56 mt-2 py-2 origin-top-right rounded-xl shadow-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] font-['Manrope',sans-serif] animate-in fade-in zoom-in-95 duration-100">
-                                <div className="px-4 py-2 border-b border-[#E9E5DD] dark:border-[#1E344F]">
-                                    <p className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] truncate">
+                            <div className="absolute right-0 z-50 w-56 mt-2 py-2 origin-top-right rounded-xl shadow-xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] animate-in fade-in zoom-in-95 duration-100">
+                                <div className="px-4 py-2 border-b border-[#EAE6DC] dark:border-[#1E293B]">
+                                    <p className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] truncate">
                                         {profile.fullName}
                                     </p>
-                                    <p className="text-[11px] text-[#C6A56B] truncate font-medium">
-                                        {[profile.providerProfile.mainCategory, profile.location?.city]
-                                            .filter(Boolean)
-                                            .join(" • ") || "Service Provider"}
+                                    <p className="text-[11px] text-[#9E7F46] truncate font-medium">
+                                        {profile.providerProfile.mainCategory} • {profile.location.city}
                                     </p>
                                     <div className="flex items-center gap-1.5 mt-1.5">
                                         {profile.providerProfile.kycStatus === "verified" ? (
@@ -205,23 +203,23 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
                                     <Link
                                         to="/provider/profile"
                                         onClick={() => setUserMenuOpen(false)}
-                                        className="flex items-center gap-2 px-4 py-2 text-xs text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F8F6F1] dark:hover:bg-[#182C43] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                                        className="flex items-center gap-2 px-4 py-2 text-xs text-[#6B675E] dark:text-[#CBD5E1] hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC]"
                                     >
-                                        <User className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                        <User className="w-3.5 h-3.5 text-[#9E7F46]" />
                                         My Profile & Skills
                                     </Link>
 
                                     <Link
                                         to="/provider/kyc"
                                         onClick={() => setUserMenuOpen(false)}
-                                        className="flex items-center gap-2 px-4 py-2 text-xs text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F8F6F1] dark:hover:bg-[#182C43] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                                        className="flex items-center gap-2 px-4 py-2 text-xs text-[#6B675E] dark:text-[#CBD5E1] hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC]"
                                     >
-                                        <Shield className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                        <Shield className="w-3.5 h-3.5 text-[#9E7F46]" />
                                         KYC Dossier & Documents
                                     </Link>
                                 </div>
 
-                                <div className="pt-1 border-t border-[#E9E5DD] dark:border-[#1E344F]">
+                                <div className="pt-1 border-t border-[#EAE6DC] dark:border-[#1E293B]">
                                     <button
                                         type="button"
                                         onClick={signOut}

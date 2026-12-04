@@ -92,15 +92,9 @@ async function startServer(): Promise<void> {
 // Graceful shutdown handling
 async function shutdown(signal: string): Promise<void> {
     clearInterval(outboxTimer);
-<<<<<<< HEAD
-    clearInterval(reminderTimer);
-    clearInterval(ongoingExpiryTimer);
-    clearInterval(matchingTimer);
-=======
     clearInterval(matchingTimer);
     clearInterval(reminderTimer);
     clearInterval(ongoingExpiryTimer);
->>>>>>> siraj
     console.log(
         `\n🛑 [Server] Received ${signal}. Starting graceful shutdown...`
     );

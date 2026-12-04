@@ -964,18 +964,11 @@ export class ProviderService {
      * Get incoming service requests/offers (auto-expiring stale pending offers first)
      */
     async getIncomingRequests(userId: string) {
-<<<<<<< HEAD
-=======
-        const now = new Date();
->>>>>>> siraj
         if (ServiceOfferModel.db.readyState === 1) {
             await this.expireStaleOffersForProvider(userId).catch(() => undefined);
         }
 
-<<<<<<< HEAD
         const now = new Date();
-=======
->>>>>>> siraj
         const offers: any[] = await ServiceOfferModel.find({
             $or: [
                 { providerId: userId, status: "PENDING", dispatchOffers: { $size: 0 } },
@@ -1344,10 +1337,6 @@ export class ProviderService {
             existingOffer.status === "ACCEPTED" ||
             existingOffer.dispatchStatus === "PROVIDER_ACCEPTED" ||
             existingOffer.dispatchStatus === "PROVIDER_ASSIGNED" ||
-<<<<<<< HEAD
-            existingOffer.dispatchStatus === "PROVIDER_ACCEPTED" ||
-=======
->>>>>>> siraj
             existingOffer.dispatchStatus === "ASSIGNED" ||
             (Array.isArray(existingOffer.dispatchOffers) &&
                 existingOffer.dispatchOffers.some((d: any) => d.status === "ACCEPTED")) ||

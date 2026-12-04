@@ -90,28 +90,28 @@ export const StatCard: React.FC<StatCardProps> = ({
     const IconComponent = iconMap[icon] || CheckCircle2;
 
     return (
-        <div className="bg-white dark:bg-[#101F30] rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] p-5 shadow-xs flex flex-col justify-between hover:border-[#C6A56B]/40 dark:hover:border-[#C6A56B]/40 hover:shadow-sm transition-all">
+        <div className="bg-white dark:bg-[#131B29] rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] p-5 md:p-6 shadow-xs flex flex-col justify-between hover:border-[#B89A56]/50 dark:hover:border-[#D4AF37]/50 hover:shadow-sm transition-all">
             <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#83918D]">
+                <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#8C877E] dark:text-[#94A3B8]">
                     {title}
                 </span>
-                <div className="w-10 h-10 rounded-xl border border-[#C6A56B]/30 bg-[#C6A56B]/15 dark:bg-[#C6A56B]/20 text-[#9E7F46] dark:text-[#E0C797] flex items-center justify-center shrink-0">
-                    <IconComponent className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-lg border border-[#EDE0C2] dark:border-[#293548] bg-[#FAF1DA] dark:bg-[#1B2434] text-[#B69348] dark:text-[#E2B94B] flex items-center justify-center shrink-0">
+                    <IconComponent className="w-4 h-4" />
                 </div>
             </div>
 
             <div>
-                <div className="text-2xl lg:text-3xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1] tracking-tight mb-1">
+                <div className="text-2xl font-bold tabular-nums text-[#1C1B18] dark:text-[#F8FAFC] tracking-tight mb-1.5">
                     {value}
                 </div>
 
                 <div className="flex items-center gap-2 text-xs">
                     {change && (
                         <span
-                            className={`inline-flex items-center gap-1 font-semibold px-1.5 py-0.5 rounded ${
+                            className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-full text-[11px] ${
                                 isPositive
-                                    ? "bg-[#DCFCE7] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80]"
-                                    : "bg-[#FEE2E2] dark:bg-[#DC2626]/20 text-[#DC2626] dark:text-[#F87171]"
+                                    ? "bg-[#E6F4EC] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80]"
+                                    : "bg-[#FEECEC] dark:bg-[#DC2626]/20 text-[#DC2626] dark:text-[#F87171]"
                             }`}
                         >
                             {isPositive ? (
@@ -123,7 +123,7 @@ export const StatCard: React.FC<StatCardProps> = ({
                         </span>
                     )}
                     {subtext && (
-                        <span className="text-[#83918D] truncate">
+                        <span className="text-[#8C877E] dark:text-[#94A3B8] text-[11px] truncate">
                             {subtext}
                         </span>
                     )}
