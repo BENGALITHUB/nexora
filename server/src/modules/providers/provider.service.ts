@@ -12,6 +12,7 @@ import {
     type BookingStatus,
 } from "./provider.constants.js";
 import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
+import { supportTicketService } from "../support/supportTicket.service.js";
 import {
     sendKycStatusEmail,
     sendAccountActivation,
@@ -655,29 +656,44 @@ export class ProviderService {
     /**
      * Create help & support grievance ticket
      */
-    async createSupportTicket(userId: string, data: {
-        category: "PAYMENT_DISPUTE" | "CUSTOMER_ISSUE" | "KYC_INQUIRY" | "APP_ISSUE" | "SAFETY_REPORT";
-        subject: string;
-        description: string;
-    }) {
-        const ticketId = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
-        const ticket = await SupportTicketModel.create({
-            ticketId,
-            providerId: userId,
-            category: data.category,
-            subject: data.subject,
-            description: data.description,
-            status: "OPEN",
-        });
-
-        return ticket;
+    async createSupportTicket(
+        userId: string,
+        data: {
+            category: "PAYMENT_DISPUTE" | "CUSTOMER_ISSUE" | "KYC_INQUIRY" | "APP_ISSUE" | "SAFETY_REPORT";
+            subject: string;
+            description: string;
+        },
+        files: Express.Multer.File[] = []
+    ) {
+        return supportTicketService.createTicket(userId, "provider", data, files);
     }
 
     /**
      * Get provider support tickets
      */
     async getSupportTickets(userId: string) {
-        return SupportTicketModel.find({ providerId: userId }).sort({ createdAt: -1 });
+        return supportTicketService.getUserTickets(userId);
+    }
+
+    async getSupportTicketMessages(userId: string, ticketId: string) {
+        return supportTicketService.getTicketMessages(ticketId, userId, "provider");
+    }
+
+    async sendSupportTicketMessage(
+        userId: string,
+        ticketId: string,
+        senderName: string | undefined,
+        text: string,
+        files: Express.Multer.File[] = []
+    ) {
+        return supportTicketService.sendTicketMessage(
+            ticketId,
+            userId,
+            "provider",
+            senderName,
+            text,
+            files
+        );
     }
 }
 

@@ -158,6 +158,18 @@ export const ADMIN_NAVIGATION: NavSection[] = [
                 icon: "Sliders",
             },
             {
+                id: "terms-conditions",
+                name: "Terms & Conditions",
+                path: "/admin/terms-conditions",
+                icon: "FileText",
+            },
+            {
+                id: "privacy-policy",
+                name: "Privacy Policy",
+                path: "/admin/privacy-policy",
+                icon: "Shield",
+            },
+            {
                 id: "profile",
                 name: "Admin Profile",
                 path: "/admin/profile",

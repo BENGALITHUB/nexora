@@ -149,6 +149,64 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
             );
         });
 
+        it("persists optional postal fields (postOffice, block, division, region) in user location when provided", async () => {
+            vi.spyOn(UserModel, "exists").mockResolvedValue(null as never);
+            vi.spyOn(OtpChallengeModel, "updateOne").mockResolvedValue({
+                modifiedCount: 1,
+            } as never);
+
+            const userCreate = vi
+                .spyOn(UserModel, "create")
+                .mockResolvedValue({
+                    id: "user_cust_456",
+                    _id: "user_cust_456",
+                    email: "aarav.sharma@example.com",
+                    normalizedEmail: "aarav.sharma@example.com",
+                    fullName: "Aarav Sharma",
+                    mobile: "9876543210",
+                    role: "customer",
+                    status: "pending",
+                    accountStatus: "pending",
+                    approvalStatus: "pending",
+                    emailVerified: true,
+                    emailVerifiedAt: new Date(),
+                    phoneVerified: false,
+                } as never);
+            vi.spyOn(SavedAddressModel, "create").mockResolvedValue({} as never);
+
+            const req = {
+                body: {
+                    data: {
+                        ...validCustomerInput,
+                        pinCode: "700001",
+                        postOffice: "Council House Street",
+                        block: "Kolkata",
+                        division: "Kolkata Central",
+                        region: "Calcutta",
+                    },
+                },
+                files: {},
+            };
+            const res = {
+                status: vi.fn().mockReturnThis(),
+                json: vi.fn().mockReturnThis(),
+            };
+
+            await registerCustomer(req as never, res as never);
+            expect(res.status).toHaveBeenCalledWith(201);
+            expect(userCreate).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    location: expect.objectContaining({
+                        pinCode: "700001",
+                        postOffice: "Council House Street",
+                        block: "Kolkata",
+                        division: "Kolkata Central",
+                        region: "Calcutta",
+                    }),
+                })
+            );
+        });
+
         it("blocks duplicate email registration safely", async () => {
             vi.spyOn(UserModel, "exists").mockImplementation((query: any) => {
                 if (query.email) return Promise.resolve({ _id: "existing_user" }) as never;

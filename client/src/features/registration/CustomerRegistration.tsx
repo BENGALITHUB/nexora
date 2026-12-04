@@ -2,7 +2,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, CheckCircle2, LoaderCircle, PartyPopper } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AuthApiError, registerCustomer } from "../auth/authApi";
+import {
+    AuthApiError,
+    registerCustomer,
+    type RoleLegalPolicySet,
+} from "../auth/authApi";
+import {
+    DEFAULT_REGISTRATION_POLICIES,
+    PolicyFullModal,
+    RegistrationPolicySection,
+    type PolicyKind,
+} from "./RegistrationPolicies";
 import { RegistrationEmailVerifier } from "./RegistrationEmailVerifier";
 import {
     useForm,
@@ -22,21 +32,46 @@ import {
     customerRegistrationSchema,
     type CustomerRegistrationValues,
 } from "./registrationSchemas";
+import {
+    bindManualPostalEdit,
+    buildPostalReviewItem,
+    PinCodeField,
+    PostalMetadataFields,
+} from "./PostalLocationFields";
+import { usePinCodeLookup } from "./usePinCodeLookup";
 
 const steps = ["Personal", "Location", "Review"] as const;
 
 const stepFields: readonly (readonly FieldPath<CustomerRegistrationValues>[])[] =
     [
         ["fullName", "mobile", "email", "profilePhoto"],
-        ["state", "district", "city", "pinCode", "address"],
+        [
+            "state",
+            "district",
+            "city",
+            "pinCode",
+            "postOffice",
+            "block",
+            "division",
+            "region",
+            "address",
+        ],
         ["termsAccepted", "privacyAcknowledged"],
     ];
 
 type CustomerRegistrationProps = {
     onStatus: (message: string) => void;
+    policies?: RoleLegalPolicySet;
+    onViewPolicy?: (type: PolicyKind) => void;
 };
 
-export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
+export function CustomerRegistration({
+    onStatus,
+    policies = DEFAULT_REGISTRATION_POLICIES.customer,
+    onViewPolicy,
+}: CustomerRegistrationProps) {
+    const [standalonePolicyModal, setStandalonePolicyModal] =
+        useState<PolicyKind | null>(null);
     const [currentStep, setCurrentStep] = useState(0);
     const [isPreviewComplete, setIsPreviewComplete] = useState(false);
     const [verifiedChallengeId, setVerifiedChallengeId] = useState<string | null>(null);
@@ -64,6 +99,10 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
             district: "",
             city: "",
             pinCode: "",
+            postOffice: "",
+            block: "",
+            division: "",
+            region: "",
             address: "",
             termsAccepted: false,
             privacyAcknowledged: false,
@@ -71,6 +110,11 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
     });
 
     const values = useWatch({ control });
+    const pinLookup = usePinCodeLookup({
+        pinCode: values.pinCode ?? "",
+        setValue,
+        onStatus,
+    });
 
     const goForward = async () => {
         const isValid = await trigger(stepFields[currentStep], {
@@ -314,12 +358,22 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                 error={errors.state?.message}
                             >
                                 <input
-                                    {...register("state")}
+                                    {...bindManualPostalEdit(
+                                        register("state"),
+                                        "state",
+                                        pinLookup.markFieldManuallyEdited
+                                    )}
                                     className={inputClass}
                                     id="customer-state"
                                     type="text"
+                                    autoComplete="address-level1"
                                     placeholder="West Bengal"
                                     aria-invalid={Boolean(errors.state)}
+                                    aria-describedby={
+                                        errors.state
+                                            ? "customer-state-description"
+                                            : undefined
+                                    }
                                 />
                             </FieldShell>
                             <FieldShell
@@ -329,12 +383,22 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                 error={errors.district?.message}
                             >
                                 <input
-                                    {...register("district")}
+                                    {...bindManualPostalEdit(
+                                        register("district"),
+                                        "district",
+                                        pinLookup.markFieldManuallyEdited
+                                    )}
                                     className={inputClass}
                                     id="customer-district"
                                     type="text"
+                                    autoComplete="address-level2"
                                     placeholder="Cooch Behar"
                                     aria-invalid={Boolean(errors.district)}
+                                    aria-describedby={
+                                        errors.district
+                                            ? "customer-district-description"
+                                            : undefined
+                                    }
                                 />
                             </FieldShell>
                             <FieldShell
@@ -344,31 +408,54 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                 error={errors.city?.message}
                             >
                                 <input
-                                    {...register("city")}
+                                    {...bindManualPostalEdit(
+                                        register("city"),
+                                        "city",
+                                        pinLookup.markFieldManuallyEdited
+                                    )}
                                     className={inputClass}
                                     id="customer-city"
                                     type="text"
+                                    autoComplete="address-level2"
                                     placeholder="Dinhata"
                                     aria-invalid={Boolean(errors.city)}
+                                    aria-describedby={
+                                        errors.city
+                                            ? "customer-city-description"
+                                            : undefined
+                                    }
                                 />
                             </FieldShell>
-                            <FieldShell
+                            <PinCodeField
                                 id="customer-pincode"
-                                label="PIN Code"
-                                required
-                                error={errors.pinCode?.message}
-                            >
-                                <input
-                                    {...register("pinCode")}
-                                    className={inputClass}
-                                    id="customer-pincode"
-                                    type="text"
-                                    inputMode="numeric"
-                                    maxLength={6}
-                                    placeholder="736135"
-                                    aria-invalid={Boolean(errors.pinCode)}
-                                />
-                            </FieldShell>
+                                register={register}
+                                setValue={setValue}
+                                errors={errors}
+                                lookupStatus={pinLookup.lookupStatus}
+                                lookupMessage={pinLookup.lookupMessage}
+                                onRetry={pinLookup.retryLookup}
+                            />
+                            <PostalMetadataFields
+                                prefix="customer"
+                                register={register}
+                                errors={errors}
+                                postOffices={pinLookup.postOffices}
+                                selectedPostOfficeName={
+                                    pinLookup.selectedPostOfficeName
+                                }
+                                isManualPostOffice={
+                                    pinLookup.isManualPostOffice
+                                }
+                                onPostOfficeSelect={
+                                    pinLookup.handlePostOfficeSelect
+                                }
+                                onSwitchToDropdown={
+                                    pinLookup.switchToPostOfficeDropdown
+                                }
+                                onFieldManualEdit={
+                                    pinLookup.markFieldManuallyEdited
+                                }
+                            />
                             <div className="sm:col-span-2">
                                 <FieldShell
                                     id="customer-address"
@@ -381,8 +468,14 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                         className={`${inputClass} min-h-24 resize-y py-3`}
                                         id="customer-address"
                                         rows={3}
+                                        autoComplete="street-address"
                                         placeholder="Flat, building, street, or landmark"
                                         aria-invalid={Boolean(errors.address)}
+                                        aria-describedby={
+                                            errors.address
+                                                ? "customer-address-description"
+                                                : undefined
+                                        }
                                     />
                                 </FieldShell>
                             </div>
@@ -442,6 +535,7 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                             .filter(Boolean)
                                             .join(", "),
                                     },
+                                    ...buildPostalReviewItem(values),
                                     {
                                         label: "Address",
                                         value: values.address ?? "",
@@ -450,18 +544,43 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                 onEdit={() => setCurrentStep(1)}
                             />
                         </div>
-                        <ConsentField
-                            id="customer-terms"
-                            label="I accept the Terms and Conditions required to prepare this registration."
-                            error={errors.termsAccepted?.message}
-                            input={register("termsAccepted")}
+                        <RegistrationPolicySection
+                            roleLabel="Customer"
+                            policies={policies}
+                            termsCheckbox={{
+                                id: "customer-terms",
+                                label: "I accept the Terms and Conditions required to prepare this registration.",
+                                error: errors.termsAccepted?.message,
+                                input: register("termsAccepted"),
+                            }}
+                            privacyCheckbox={{
+                                id: "customer-privacy",
+                                label: "I acknowledge that the Privacy Policy must govern any future collection and processing of my account information.",
+                                error: errors.privacyAcknowledged?.message,
+                                input: register("privacyAcknowledged"),
+                            }}
+                            onViewPolicy={(type) => {
+                                if (onViewPolicy) {
+                                    onViewPolicy(type);
+                                } else {
+                                    setStandalonePolicyModal(type);
+                                }
+                            }}
                         />
-                        <ConsentField
-                            id="customer-privacy"
-                            label="I acknowledge that the Privacy Policy must govern any future collection and processing of my account information."
-                            error={errors.privacyAcknowledged?.message}
-                            input={register("privacyAcknowledged")}
-                        />
+                        {!onViewPolicy ? (
+                            <PolicyFullModal
+                                isOpen={Boolean(standalonePolicyModal)}
+                                roleLabel="Customer"
+                                policyType={standalonePolicyModal ?? "terms"}
+                                points={
+                                    standalonePolicyModal === "privacy"
+                                        ? policies.privacyPolicy
+                                        : policies.termsAndConditions
+                                }
+                                updatedAt={policies.updatedAt}
+                                onClose={() => setStandalonePolicyModal(null)}
+                            />
+                        ) : null}
                         <div
                             className="mt-5 flex items-start gap-3 rounded-xl border border-[#16866A]/25 bg-[#16866A]/8 p-4 text-sm leading-6 text-[#16866A]"
                             role="note"

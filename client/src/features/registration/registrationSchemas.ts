@@ -27,6 +27,12 @@ const pinCodeSchema = z
     .trim()
     .regex(/^\d{6}$/, "Enter a valid 6-digit PIN code");
 
+const optionalPostalField = z
+    .string()
+    .trim()
+    .max(100, "Must be 100 characters or fewer")
+    .optional();
+
 const requiredEmailSchema = z
     .string()
     .trim()
@@ -84,6 +90,10 @@ export const customerLocationSchema = z.object({
     district: z.string().trim().min(2, "Enter your district").max(60),
     city: z.string().trim().min(2, "Enter your city or town").max(80),
     pinCode: pinCodeSchema,
+    postOffice: optionalPostalField,
+    block: optionalPostalField,
+    division: optionalPostalField,
+    region: optionalPostalField,
     address: z
         .string()
         .trim()
@@ -122,6 +132,10 @@ export const providerPersonalSchema = z.object({
     district: z.string().trim().min(2, "Enter your district").max(60),
     city: z.string().trim().min(2, "Enter your city or town").max(80),
     pinCode: pinCodeSchema,
+    postOffice: optionalPostalField,
+    block: optionalPostalField,
+    division: optionalPostalField,
+    region: optionalPostalField,
 });
 
 export const providerProfessionalSchema = z.object({
@@ -190,6 +204,9 @@ export const providerReviewSchema = z.object({
     termsAccepted: z
         .boolean()
         .refine(Boolean, "You must accept the Terms and Conditions"),
+    privacyAcknowledged: z
+        .boolean()
+        .refine(Boolean, "Please acknowledge the Privacy Policy"),
     kycConsent: z
         .boolean()
         .refine(Boolean, "Please acknowledge the KYC review notice"),

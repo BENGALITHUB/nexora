@@ -25,6 +25,11 @@ import {
     type ProviderRegistrationInput,
 } from "./registration.validation.js";
 import { queueAccountEmail } from "../../services/email/email.service.js";
+import {
+    DEFAULT_LEGAL_POLICIES,
+    getPlatformPreferences,
+    type RoleLegalPolicies,
+} from "../admin/platformPreferences.model.js";
 
 type FilesMap = Record<string, Express.Multer.File[]>;
 
@@ -170,6 +175,10 @@ export async function registerCustomer(
                 district: data.district,
                 city: data.city,
                 pinCode: data.pinCode,
+                ...(data.postOffice ? { postOffice: data.postOffice } : {}),
+                ...(data.block ? { block: data.block } : {}),
+                ...(data.division ? { division: data.division } : {}),
+                ...(data.region ? { region: data.region } : {}),
             },
             customerProfile: {
                 totalBookingsCount: 0,
@@ -282,6 +291,10 @@ export async function registerProvider(
                 district: data.district,
                 city: data.city,
                 pinCode: data.pinCode,
+                ...(data.postOffice ? { postOffice: data.postOffice } : {}),
+                ...(data.block ? { block: data.block } : {}),
+                ...(data.division ? { division: data.division } : {}),
+                ...(data.region ? { region: data.region } : {}),
             },
             providerProfile: {
                 mainCategory: data.mainCategory,
@@ -337,4 +350,39 @@ export async function registerProvider(
         await releaseRegistrationChallenge(data.challengeId);
         throw error;
     }
+}
+
+function resolveRoleLegalPolicies(
+    rolePolicies: Partial<RoleLegalPolicies> | undefined,
+    defaults: RoleLegalPolicies
+) {
+    return {
+        termsAndConditions: Array.isArray(rolePolicies?.termsAndConditions)
+            ? rolePolicies.termsAndConditions
+            : [...defaults.termsAndConditions],
+        privacyPolicy: Array.isArray(rolePolicies?.privacyPolicy)
+            ? rolePolicies.privacyPolicy
+            : [...defaults.privacyPolicy],
+        updatedAt: rolePolicies?.updatedAt ?? null,
+    };
+}
+
+export async function getRegistrationLegalPolicies(
+    _req: Request,
+    res: Response
+): Promise<void> {
+    const prefs = await getPlatformPreferences();
+    res.status(200).json({
+        success: true,
+        data: {
+            customer: resolveRoleLegalPolicies(
+                prefs.legalPolicies?.customer,
+                DEFAULT_LEGAL_POLICIES.customer
+            ),
+            provider: resolveRoleLegalPolicies(
+                prefs.legalPolicies?.provider,
+                DEFAULT_LEGAL_POLICIES.provider
+            ),
+        },
+    });
 }

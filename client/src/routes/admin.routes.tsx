@@ -25,6 +25,7 @@ import { SettingsPage } from "../pages/admin/SettingsPage";
 import { SettlementsPage } from "../pages/admin/SettlementsPage";
 import { AdminProfilePage } from "../pages/admin/AdminProfilePage";
 import { PlatformPreferencesPage } from "../pages/admin/PlatformPreferencesPage";
+import { LegalPoliciesPage } from "../pages/admin/LegalPoliciesPage";
 import { HelpManualPage } from "../pages/admin/HelpManualPage";
 
 // Lazy-loaded Admin Login Page
@@ -77,6 +78,14 @@ export const adminRoutes = (
             <Route path="settings" element={<SettingsPage />} />
             <Route path="profile" element={<AdminProfilePage />} />
             <Route path="preferences" element={<PlatformPreferencesPage />} />
+            <Route
+                path="terms-conditions"
+                element={<LegalPoliciesPage policyType="terms" />}
+            />
+            <Route
+                path="privacy-policy"
+                element={<LegalPoliciesPage policyType="privacy" />}
+            />
             <Route path="manual" element={<HelpManualPage />} />
             <Route path="help" element={<HelpManualPage />} />
             <Route path="admins" element={<AdminsPage />} />
