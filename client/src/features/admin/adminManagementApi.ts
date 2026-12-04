@@ -1142,3 +1142,23 @@ export function sendAdminTicketMessage(
         }
     );
 }
+
+export interface AdminChatProofItem {
+    id: string;
+    proofId: string;
+    bookingId: string;
+    conversationId: string;
+    customerName: string;
+    providerName: string;
+    serviceName: string;
+    messageCount: number;
+    arrivedAt: string;
+    imageUrl: string;
+    publicId: string;
+    width?: number;
+    height?: number;
+}
+
+export function getAdminChatProofs(): Promise<AdminChatProofItem[]> {
+    return requestAdmin<AdminChatProofItem[]>("/admin/proofs");
+}

@@ -192,16 +192,38 @@ export const CustomerMessagesPage: React.FC = () => {
             }
         };
 
+        const handleChatEnded = (payload: {
+            conversationId: string;
+            reason?: string;
+        }) => {
+            setConversations((prev) =>
+                prev.map((c) =>
+                    c.conversationId === payload.conversationId
+                        ? {
+                              ...c,
+                              isReadOnly: true,
+                              canSend: false,
+                              readOnlyReason:
+                                  payload.reason ||
+                                  "Chat ended when the provider arrived at the customer's location.",
+                          }
+                        : c
+                )
+            );
+        };
+
         socket.on("connect", handleConnect);
         socket.on("disconnect", handleDisconnect);
         socket.on("chat:message", handleIncomingMessage);
         socket.on("chat:read", handleReadReceipt);
+        socket.on("chat:ended", handleChatEnded);
 
         return () => {
             socket.off("connect", handleConnect);
             socket.off("disconnect", handleDisconnect);
             socket.off("chat:message", handleIncomingMessage);
             socket.off("chat:read", handleReadReceipt);
+            socket.off("chat:ended", handleChatEnded);
             socket.disconnect();
             socketRef.current = null;
         };

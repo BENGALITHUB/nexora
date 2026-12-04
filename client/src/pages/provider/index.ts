@@ -14,4 +14,5 @@ export { EarningsPage } from "./EarningsPage";
 export { SettlementsPage } from "./SettlementsPage";
 export { ReviewsRatingsPage } from "./ReviewsRatingsPage";
 export { NotificationsPage } from "./NotificationsPage";
+export { ProviderMessagesPage } from "./ProviderMessagesPage";
 export { HelpSupportPage } from "./HelpSupportPage";

@@ -4,6 +4,7 @@ import { ProviderSidebar } from "../components/provider/ProviderSidebar";
 import { ProviderHeader } from "../components/provider/ProviderHeader";
 import { ProviderFooter } from "../components/provider/ProviderFooter";
 import {
+    EMPTY_PROVIDER_PROFILE,
     getProviderProfile,
     updateProviderAvailability,
     getIncomingRequests,
@@ -12,12 +13,11 @@ import {
     type IncomingRequestItem,
     type NotificationItem,
 } from "../features/provider/providerApi";
-import { INITIAL_PROVIDER_PROFILE } from "../features/provider/mockProviderData";
 import { ShieldAlert, Zap } from "lucide-react";
 
 export const ProviderLayout: React.FC = () => {
     const location = useLocation();
-    const [profile, setProfile] = useState<ProviderProfileData>(INITIAL_PROVIDER_PROFILE);
+    const [profile, setProfile] = useState<ProviderProfileData>(EMPTY_PROVIDER_PROFILE);
     const [requests, setRequests] = useState<IncomingRequestItem[]>([]);
     const [notifications, setNotifications] = useState<NotificationItem[]>([]);
     const [collapsed, setCollapsed] = useState(false);
@@ -75,6 +75,7 @@ export const ProviderLayout: React.FC = () => {
         if (path.includes("/settlements")) return "Bank Settlements (IMPS)";
         if (path.includes("/reviews")) return "Reviews & Ratings";
         if (path.includes("/notifications")) return "In-App Notifications";
+        if (path.includes("/messages")) return "Messages";
         if (path.includes("/support")) return "Help & Grievance";
         return "Provider Overview";
     };

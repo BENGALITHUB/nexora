@@ -24,6 +24,7 @@ import { uploadAndPersistMedia } from "../media/media.service.js";
 import { CLOUDINARY_FOLDERS } from "../../utils/cloudinary.js";
 import { validateMagicBytes, cleanupTempFile } from "../../middleware/upload.js";
 import { supportTicketService } from "../support/supportTicket.service.js";
+import { listAdminChatProofs } from "../chat/chatProof.service.js";
 
 const updateProfileSchema = z.object({
     fullName: z.string().trim().min(2, "Full name must be at least 2 characters").max(100).optional(),
@@ -1348,6 +1349,18 @@ export async function sendAdminSupportTicketMessage(
         files
     );
     res.status(201).json({
+        success: true,
+        data,
+    });
+}
+
+export async function getAdminChatProofs(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+    const data = await listAdminChatProofs();
+    res.status(200).json({
         success: true,
         data,
     });

@@ -33,6 +33,23 @@ export function emitChatRead(payload: {
     ioInstance.to(`conv:${payload.conversationId}`).emit("chat:read", payload);
 }
 
+export function emitChatEnded(payload: {
+    conversationId: string;
+    bookingId: string;
+    reason: string;
+    customerId?: string;
+    providerId?: string;
+}): void {
+    if (!ioInstance) return;
+    ioInstance.to(`conv:${payload.conversationId}`).emit("chat:ended", payload);
+    if (payload.customerId) {
+        ioInstance.to(`user:${payload.customerId}`).emit("chat:ended", payload);
+    }
+    if (payload.providerId) {
+        ioInstance.to(`user:${payload.providerId}`).emit("chat:ended", payload);
+    }
+}
+
 export function emitCustomerNotification(
     customerId: string,
     payload: {

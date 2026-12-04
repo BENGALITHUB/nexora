@@ -21,6 +21,7 @@ import {
     UserCheck,
     ScrollText,
     FileText,
+    Image as ImageIcon,
     Shield,
     X,
     LogOut,
@@ -90,6 +91,7 @@ const iconMap: Record<string, React.ElementType> = {
     UserCheck,
     ScrollText,
     FileText,
+    Image: ImageIcon,
     Shield,
 };
 

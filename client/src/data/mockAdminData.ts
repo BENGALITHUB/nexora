@@ -129,6 +129,12 @@ export const ADMIN_NAVIGATION: NavSection[] = [
                 icon: "LifeBuoy",
             },
             {
+                id: "proof",
+                name: "Proof",
+                path: "/admin/proof",
+                icon: "Image",
+            },
+            {
                 id: "notifications",
                 name: "Notifications",
                 path: "/admin/notifications",
