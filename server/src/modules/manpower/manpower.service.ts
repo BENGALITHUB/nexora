@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Types } from "mongoose";
 import { ApiError } from "../../utils/apiError.js";
-import { generateSimplePdf, type PdfLine } from "../../utils/pdfGenerator.js";
+import { generateNexoraPdf } from "../../utils/pdfGenerator.js";
 import { sendManpowerEventEmail } from "../../services/email/email.service.js";
 import { recordAuditLog } from "../admin/adminAuditLog.model.js";
 import { ProviderNotificationModel } from "../providers/provider.model.js";
@@ -1523,30 +1523,7 @@ export class ManpowerService {
     ): Promise<{ buffer: Buffer; filename: string }> {
         const dossier = await this.getRequirementDossier(requirementId, actor);
         const reqDoc = dossier.requirement;
-
-        const lines: PdfLine[] = [
-            { text: `Agreement Reference: ${reqDoc.requirementId}`, bold: true, size: 11 },
-            { text: `Status: ${reqDoc.status}`, size: 10 },
-            { text: `Generated At: ${new Date().toISOString()}`, size: 9 },
-            { text: "" },
-            { text: "CLIENT & WORK SITE DETAILS", bold: true, size: 11 },
-            { text: `Client Name: ${reqDoc.customerName}` },
-            { text: `Client Phone: ${reqDoc.customerPhone}` },
-            { text: `Work Title: ${reqDoc.workTitle || reqDoc.workType}` },
-            { text: `Category: ${reqDoc.category || "Manpower"}` },
-            { text: `Site Address: ${reqDoc.address}, ${reqDoc.city} - ${reqDoc.pinCode}` },
-            { text: "" },
-            { text: "CONTRACT TERMS & WAGE STRUCTURE", bold: true, size: 11 },
-            { text: `Contract Dates: ${reqDoc.requiredDate} to ${reqDoc.endDate || reqDoc.requiredDate} (${reqDoc.durationDays} day(s))` },
-            { text: `Working Hours: ${reqDoc.workingHours || "09:00 AM - 06:00 PM"}` },
-            { text: `Workers Requested: ${reqDoc.numWorkers} | Confirmed/Active: ${reqDoc.assignedWorkersCount || dossier.assignments.length}` },
-            { text: `Daily Wage Per Worker: INR ${reqDoc.dailyWagePerWorker || 0}` },
-            { text: `Estimated Contract Budget: INR ${reqDoc.budgetEstimated}` },
-            { text: `Assigned Supervisor: ${reqDoc.supervisor?.name || reqDoc.assignedSupervisor || "Pending Assignment"}` },
-            { text: "" },
-            { text: "WORK DESCRIPTION", bold: true, size: 11 },
-            { text: String(reqDoc.description || "").slice(0, 180) },
-        ];
+        const generatedAt = new Date();
 
         await GeneratedDocumentModel.create({
             documentId: `DOC-${randomUUID().slice(0, 8).toUpperCase()}`,
@@ -1557,11 +1534,74 @@ export class ManpowerService {
             metadata: { status: reqDoc.status, budgetEstimated: reqDoc.budgetEstimated },
         });
 
+        const buffer = await generateNexoraPdf({
+            title: "Manpower Service Agreement",
+            subtitle: `Agreement Reference: ${reqDoc.requirementId} | Status: ${reqDoc.status}`,
+            referenceId: reqDoc.requirementId,
+            generatedAt,
+            sections: [
+                {
+                    type: "keyValue",
+                    title: "Client & Work Site Details",
+                    items: [
+                        { label: "Client Name", value: reqDoc.customerName },
+                        { label: "Client Phone", value: reqDoc.customerPhone },
+                        {
+                            label: "Work Title",
+                            value: reqDoc.workTitle || reqDoc.workType || "Manpower Service",
+                        },
+                        { label: "Category", value: reqDoc.category || "Manpower" },
+                        {
+                            label: "Site Address",
+                            value: `${reqDoc.address}, ${reqDoc.city} - ${reqDoc.pinCode}`,
+                        },
+                        {
+                            label: "Assigned Supervisor",
+                            value:
+                                reqDoc.supervisor?.name ||
+                                reqDoc.assignedSupervisor ||
+                                "Pending Assignment",
+                        },
+                    ],
+                },
+                {
+                    type: "keyValue",
+                    title: "Contract Terms & Wage Structure",
+                    items: [
+                        {
+                            label: "Contract Dates",
+                            value: `${reqDoc.requiredDate} to ${reqDoc.endDate || reqDoc.requiredDate} (${reqDoc.durationDays} day(s))`,
+                        },
+                        {
+                            label: "Working Hours",
+                            value: reqDoc.workingHours || "09:00 AM - 06:00 PM",
+                        },
+                        {
+                            label: "Crew Allocation",
+                            value: `Requested: ${reqDoc.numWorkers} | Confirmed/Active: ${reqDoc.assignedWorkersCount || dossier.assignments.length}`,
+                        },
+                        {
+                            label: "Daily Wage Per Worker",
+                            value: `INR ${reqDoc.dailyWagePerWorker || 0}`,
+                        },
+                    ],
+                },
+                {
+                    type: "callout",
+                    label: "Estimated Contract Budget",
+                    value: `INR ${reqDoc.budgetEstimated}`,
+                    tone: "primary",
+                },
+                {
+                    type: "paragraph",
+                    title: "Work Description",
+                    text: String(reqDoc.description || "No description provided."),
+                },
+            ],
+        });
+
         return {
-            buffer: generateSimplePdf(
-                `MANPOWER SERVICE AGREEMENT — ${reqDoc.requirementId}`,
-                lines
-            ),
+            buffer,
             filename: `NEXORA-Agreement-${reqDoc.requirementId}.pdf`,
         };
     }
@@ -1584,16 +1624,10 @@ export class ManpowerService {
             );
         }
 
-        const lines: PdfLine[] = [
-            { text: `Requirement Reference: ${reqDoc.requirementId}`, bold: true, size: 11 },
-            { text: `Client: ${reqDoc.customerName} | Work: ${reqDoc.workTitle || reqDoc.workType}` },
-            { text: `Contract Period: ${reqDoc.requiredDate} to ${reqDoc.endDate || reqDoc.requiredDate}` },
-            { text: `Generated At: ${new Date().toISOString()}`, size: 9 },
-            { text: "" },
-            { text: "WORKER ATTENDANCE & EARNED WAGE BREAKDOWN", bold: true, size: 11 },
-        ];
-
+        const generatedAt = new Date();
         let totalPayable = 0;
+        const tableRows: string[][] = [];
+
         for (const a of assignments) {
             const workerAtt = dossier.attendance.filter(
                 (att) => att.assignmentId === a.assignmentId
@@ -1607,21 +1641,15 @@ export class ManpowerService {
             const earned = Math.round(effectiveDays * (a.dailyWage || 0));
             totalPayable += earned;
 
-            lines.push({
-                text: `Worker: ${a.providerName} (${a.assignmentId}) | Status: ${a.status}`,
-                bold: true,
-            });
-            lines.push({
-                text: `  Attendance: ${fullDays} Full, ${halfDays} Half, ${absentDays} Absent | Daily Wage: INR ${a.dailyWage} | Earned: INR ${earned}`,
-            });
+            tableRows.push([
+                String(a.providerName || "-"),
+                String(a.assignmentId || "-"),
+                String(a.status || "-"),
+                `${fullDays}F / ${halfDays}H / ${absentDays}A`,
+                `INR ${a.dailyWage || 0}`,
+                `INR ${earned}`,
+            ]);
         }
-
-        lines.push({ text: "" });
-        lines.push({
-            text: `TOTAL VERIFIED EARNED WAGES: INR ${totalPayable} (Payment Status: ${reqDoc.customerConfirmedAt ? "ELIGIBLE FOR SETTLEMENT" : "PENDING COMPLETION"})`,
-            bold: true,
-            size: 11,
-        });
 
         await GeneratedDocumentModel.create({
             documentId: `DOC-${randomUUID().slice(0, 8).toUpperCase()}`,
@@ -1632,11 +1660,58 @@ export class ManpowerService {
             metadata: { totalPayable, workerCount: assignments.length },
         });
 
+        const buffer = await generateNexoraPdf({
+            title: "Verified Crew Wage Slip",
+            subtitle: `Requirement Reference: ${reqDoc.requirementId} | Client: ${reqDoc.customerName}`,
+            referenceId: reqDoc.requirementId,
+            generatedAt,
+            sections: [
+                {
+                    type: "keyValue",
+                    title: "Contract & Settlement Summary",
+                    items: [
+                        { label: "Client Name", value: reqDoc.customerName },
+                        {
+                            label: "Work Title",
+                            value: reqDoc.workTitle || reqDoc.workType || "Manpower Service",
+                        },
+                        {
+                            label: "Contract Period",
+                            value: `${reqDoc.requiredDate} to ${reqDoc.endDate || reqDoc.requiredDate}`,
+                        },
+                        {
+                            label: "Settlement Status",
+                            value: reqDoc.customerConfirmedAt
+                                ? "ELIGIBLE FOR SETTLEMENT"
+                                : "PENDING COMPLETION",
+                        },
+                    ],
+                },
+                {
+                    type: "table",
+                    title: "Worker Attendance & Earned Wage Breakdown",
+                    columns: [
+                        { header: "Worker Name", widthWeight: 2.2 },
+                        { header: "Assignment ID", widthWeight: 1.6 },
+                        { header: "Status", widthWeight: 1.3 },
+                        { header: "Attendance", widthWeight: 1.5, align: "center" },
+                        { header: "Daily Wage", widthWeight: 1.2, align: "right" },
+                        { header: "Earned", widthWeight: 1.2, align: "right" },
+                    ],
+                    rows: tableRows,
+                    emptyMessage: "No active worker assignments found.",
+                },
+                {
+                    type: "callout",
+                    label: "Total Verified Earned Wages",
+                    value: `Earned: INR ${totalPayable} (${assignments.length} worker(s))`,
+                    tone: "accent",
+                },
+            ],
+        });
+
         return {
-            buffer: generateSimplePdf(
-                `VERIFIED CREW WAGE SLIP — ${reqDoc.requirementId}`,
-                lines
-            ),
+            buffer,
             filename: `NEXORA-WageSlip-${reqDoc.requirementId}.pdf`,
         };
     }
