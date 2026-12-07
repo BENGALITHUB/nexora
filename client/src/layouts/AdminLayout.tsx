@@ -191,7 +191,7 @@ export const AdminLayout: React.FC = () => {
                 </main>
 
                 {/* Footer */}
-                <div className="relative z-10">
+                <div className="relative z-[1]">
                     <AdminFooter />
                 </div>
             </div>
