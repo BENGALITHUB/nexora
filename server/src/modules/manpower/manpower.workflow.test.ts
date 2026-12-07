@@ -295,12 +295,20 @@ describe("Manpower Requirements End-to-End Workflow", () => {
             role: "admin",
         });
         expect(agreement.buffer.subarray(0, 8).toString("utf8")).toBe("%PDF-1.4");
+        const agreementPageCount = agreement.buffer
+            .toString("latin1")
+            .match(/\/Type\s*\/Pages\b[\s\S]*?\/Count\s+(\d+)/);
+        expect(Number(agreementPageCount?.[1])).toBe(1);
 
         const wageSlip = await manpowerService.generateWageSlipPdf("MPR-2026-300001", {
             id: String(ADMIN_ID),
             role: "admin",
         });
         expect(wageSlip.buffer.subarray(0, 8).toString("utf8")).toBe("%PDF-1.4");
+        const wageSlipPageCount = wageSlip.buffer
+            .toString("latin1")
+            .match(/\/Type\s*\/Pages\b[\s\S]*?\/Count\s+(\d+)/);
+        expect(Number(wageSlipPageCount?.[1])).toBe(1);
         const rawPdf = wageSlip.buffer.toString("latin1");
         const decodedLines: string[] = [];
         const objRegex = /<<([\s\S]*?)>>\s*stream\r?\n([\s\S]*?)\r?\nendstream/g;
@@ -323,6 +331,9 @@ describe("Manpower Requirements End-to-End Workflow", () => {
                 if (text) decodedLines.push(text);
             }
         }
-        expect(decodedLines.join("\n")).toContain("Earned: INR 1200");
+        const decodedText = decodedLines.join("\n");
+        expect(decodedText).toContain("Earned: INR 1200");
+        expect(decodedText).toContain("Verified Crew Wage Slip");
+        expect(decodedText).toContain("Page 1 of ");
     });
 });
