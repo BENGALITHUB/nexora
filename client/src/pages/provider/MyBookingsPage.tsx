@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { PortalHeaderBanner } from "../../components/common/PortalHeaderBanner";
-import { useSearchParams, useOutletContext } from "react-router-dom";
+import { Link, useSearchParams, useOutletContext } from "react-router-dom";
 import {
     CalendarCheck,
     MapPin,
@@ -14,6 +14,7 @@ import {
     Star,
     Lock,
     Navigation,
+    MessageSquare,
 } from "lucide-react";
 import ProviderJobNavigationMap from "../../components/provider/ProviderJobNavigationMap";
 import {
@@ -344,6 +345,16 @@ export const MyBookingsPage: React.FC = () => {
                                                 <MapPinCheck className="w-3.5 h-3.5 text-[#9E7F46]" />
                                                 <span>Arrived at Customer Site</span>
                                             </button>
+                                        )}
+
+                                        {(booking.status === "PROVIDER_ACCEPTED" || booking.status === "PROVIDER_EN_ROUTE") && (
+                                            <Link
+                                                to={`/provider/messages?bookingId=${encodeURIComponent(booking.bookingId)}`}
+                                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#D8D1C2] dark:border-[#334155] bg-white hover:bg-[#F7F4EC] dark:bg-[#111827] dark:hover:bg-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] text-xs font-semibold transition-all shadow-xs"
+                                            >
+                                                <MessageSquare className="w-3.5 h-3.5 text-[#9E7F46]" />
+                                                <span>Chat Customer</span>
+                                            </Link>
                                         )}
 
                                         {booking.status === "PROVIDER_ARRIVED" && (
