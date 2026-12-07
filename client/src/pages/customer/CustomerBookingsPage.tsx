@@ -474,14 +474,9 @@ export const CustomerBookingsPage: React.FC = () => {
             );
         }
 
-        const isCompleted = [
-            "SERVICE_COMPLETED",
-            "CUSTOMER_CONFIRMED",
-            "PAYMENT_COMPLETED",
-            "RATING_COMPLETED",
-        ].includes(selectedBooking.status);
         const showStartOtp =
-            selectedBooking.serviceOtp && !isCompleted && selectedBooking.status !== "CANCELLED";
+            Boolean(selectedBooking.serviceOtp) &&
+            selectedBooking.status === "PROVIDER_ARRIVED";
         const recordedMap = new Map(
             selectedBooking.timeline.map((t) => [t.status, t])
         );
@@ -642,13 +637,29 @@ export const CustomerBookingsPage: React.FC = () => {
                                 </span>
                             </p>
                             {showStartOtp && (
-                                <div className="mt-2 p-2.5 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 border border-[#EDE0C2] dark:border-[#D4AF37]/30">
+                                <div className="mt-2 p-3 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 border border-[#EDE0C2] dark:border-[#D4AF37]/30 space-y-1">
                                     <span className="text-[10px] font-bold uppercase text-[#9E7F46] dark:text-[#E2B94B] block">
-                                        Start-Job OTP
+                                        Start-Job Security Code
                                     </span>
-                                    <span className="font-mono text-base font-extrabold tracking-widest text-[#9E7F46]">
-                                        {selectedBooking.serviceOtp}
-                                    </span>
+                                    <p className="text-[11px] text-[#6B675E] dark:text-[#CBD5E1]">
+                                        Your provider has arrived. Share this security code to allow work to begin.
+                                    </p>
+                                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                                        <span className="font-mono text-lg font-extrabold tracking-widest text-[#9E7F46] dark:text-[#E2B94B]">
+                                            {selectedBooking.serviceOtp}
+                                        </span>
+                                        {selectedBooking.startJobOtp?.expiresAt && (
+                                            <span className="text-[10px] font-semibold text-[#6B675E] dark:text-[#94A3B8]">
+                                                Expires:{" "}
+                                                {new Date(
+                                                    selectedBooking.startJobOtp.expiresAt
+                                                ).toLocaleTimeString([], {
+                                                    hour: "2-digit",
+                                                    minute: "2-digit",
+                                                })}
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
                             )}
                         </div>
@@ -1065,11 +1076,6 @@ export const CustomerBookingsPage: React.FC = () => {
                             "RATING_COMPLETED",
                         ].includes(booking.status);
 
-                        const showStartOtp =
-                            booking.serviceOtp &&
-                            !isCompleted &&
-                            booking.status !== "CANCELLED";
-
                         const latestEvent =
                             booking.timeline.length > 0
                                 ? booking.timeline[booking.timeline.length - 1]
@@ -1156,14 +1162,27 @@ export const CustomerBookingsPage: React.FC = () => {
                                                 {booking.scheduledTime}
                                             </span>
                                         </div>
-                                        {showStartOtp && (
-                                            <div className="p-2.5 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 border border-[#EDE0C2] dark:border-[#D4AF37]/30 text-[#9E7F46] dark:text-[#E2B94B]">
+                                        {booking.status === "PROVIDER_ARRIVED" && booking.serviceOtp && (
+                                            <div className="p-2.5 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 border border-[#EDE0C2] dark:border-[#D4AF37]/30 text-[#9E7F46] dark:text-[#E2B94B] space-y-0.5">
                                                 <span className="text-[10px] uppercase font-bold block">
-                                                    Start-Job OTP
+                                                    Provider Arrived — Start-Job OTP
                                                 </span>
-                                                <span className="font-mono text-base font-extrabold tracking-widest text-[#9E7F46]">
-                                                    {booking.serviceOtp}
-                                                </span>
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="font-mono text-base font-extrabold tracking-widest text-[#9E7F46] dark:text-[#E2B94B]">
+                                                        {booking.serviceOtp}
+                                                    </span>
+                                                    {booking.startJobOtp?.expiresAt && (
+                                                        <span className="text-[10px] text-[#6B675E] dark:text-[#94A3B8]">
+                                                            Expires{" "}
+                                                            {new Date(
+                                                                booking.startJobOtp.expiresAt
+                                                            ).toLocaleTimeString([], {
+                                                                hour: "2-digit",
+                                                                minute: "2-digit",
+                                                            })}
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
                                         )}
                                     </div>

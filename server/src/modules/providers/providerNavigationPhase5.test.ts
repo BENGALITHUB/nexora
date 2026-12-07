@@ -173,6 +173,7 @@ describe("Google Maps Phase 5 — Provider Job Location, Directions & Arrival", 
         const validBooking: any = {
             bookingId: "BK-5004",
             providerId,
+            customerId: new Types.ObjectId(),
             serviceName: "Inverter Repair",
             scheduledDate: "2026-12-22",
             status: "PROVIDER_EN_ROUTE",

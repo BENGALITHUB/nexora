@@ -429,12 +429,25 @@ export class MatchingService {
             .select("providerId scheduledTime")
             .lean();
 
+        const offerStart = parseTimeToMinutes(offer.preferredTime);
+        const offerDuration =
+            typeof (offer as any).durationMinutes === "number" &&
+            (offer as any).durationMinutes > 0
+                ? (offer as any).durationMinutes
+                : 60;
+        const offerEnd = offerStart !== null ? offerStart + offerDuration : null;
         const busySet = new Set<string>();
         const workloadMap = new Map<string, number>();
         for (const b of activeDateBookings as any[]) {
             const pid = String(b.providerId);
             workloadMap.set(pid, (workloadMap.get(pid) || 0) + 1);
             if (!offer.preferredTime || b.scheduledTime === offer.preferredTime) {
+                busySet.add(pid);
+                continue;
+            }
+            const bookingStart = parseTimeToMinutes(b.scheduledTime) ?? 9 * 60;
+            const bookingEnd = bookingStart + 60;
+            if (offerStart !== null && offerEnd !== null && offerStart < bookingEnd && bookingStart < offerEnd) {
                 busySet.add(pid);
             }
         }

@@ -379,7 +379,7 @@ export const CustomerOverviewPage: React.FC = () => {
                                                 Assigned Certified Professional
                                             </p>
                                         </div>
-                                        {booking.serviceOtp && (
+                                        {booking.status === "PROVIDER_ARRIVED" && booking.serviceOtp && (
                                             <div className="text-right">
                                                 <span className="text-[10px] uppercase font-bold text-[#8C877E] block">
                                                     Start OTP

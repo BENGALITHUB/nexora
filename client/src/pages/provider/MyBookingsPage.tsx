@@ -55,6 +55,9 @@ export const MyBookingsPage: React.FC = () => {
     const [manpowerAssignments, setManpowerAssignments] = useState<ManpowerAssignmentRecord[]>([]);
     const [otpModalBooking, setOtpModalBooking] = useState<ProviderBookingItem | null>(null);
     const [enteredOtp, setEnteredOtp] = useState("");
+    const [otpModalBusy, setOtpModalBusy] = useState(false);
+    const [otpModalError, setOtpModalError] = useState<string | null>(null);
+    const [otpResendMessage, setOtpResendMessage] = useState<string | null>(null);
     const [selectedBookingDetails, setSelectedBookingDetails] = useState<ProviderBookingItem | null>(null);
     const [navigationBooking, setNavigationBooking] = useState<ProviderBookingItem | null>(null);
     const [manpowerNavAssignment, setManpowerNavAssignment] = useState<ManpowerAssignmentRecord | null>(null);
@@ -121,11 +124,14 @@ export const MyBookingsPage: React.FC = () => {
 
     const handleVerifyOtpAndStart = async () => {
         if (!otpModalBooking) return;
-        if (enteredOtp.length !== 4) {
-            showToast("Please enter the complete 4-digit OTP provided by customer.");
+        if (!/^\d{4}$/.test(enteredOtp)) {
+            setOtpModalError("Please enter the complete 4-digit OTP provided by the customer.");
             return;
         }
 
+        setOtpModalBusy(true);
+        setOtpModalError(null);
+        setOtpResendMessage(null);
         try {
             const res = await updateBookingStatus(
                 otpModalBooking.bookingId,
@@ -137,13 +143,41 @@ export const MyBookingsPage: React.FC = () => {
             if (res.success) {
                 showToast(res.message);
                 setOtpModalBooking(null);
+                setEnteredOtp("");
                 await refreshData();
                 await loadBookings(activeTab);
             } else {
-                showToast(res.message);
+                setOtpModalError(res.message || "Failed to verify OTP.");
             }
         } catch (err) {
-            showToast(err instanceof Error ? err.message : "Failed to start service.");
+            const msg = err instanceof Error ? err.message : "Failed to start service.";
+            setOtpModalError(msg);
+            showToast(msg);
+        } finally {
+            setOtpModalBusy(false);
+        }
+    };
+
+    const handleResendStartOtp = async () => {
+        if (!otpModalBooking) return;
+        setOtpModalBusy(true);
+        setOtpModalError(null);
+        setOtpResendMessage(null);
+        try {
+            const res = await updateBookingStatus(
+                otpModalBooking.bookingId,
+                "PROVIDER_ARRIVED"
+            );
+            const msg =
+                res.message ||
+                "A new 4-digit security code has been sent to the customer's NEXORA portal.";
+            setOtpResendMessage(msg);
+            showToast(msg);
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : "Unable to resend security code.";
+            setOtpModalError(msg);
+        } finally {
+            setOtpModalBusy(false);
         }
     };
 
@@ -291,13 +325,13 @@ export const MyBookingsPage: React.FC = () => {
                                                 Note: {booking.notes}
                                             </p>
                                         )}
-                                        <div className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
-                                            Start OTP Required:{" "}
-                                            <span className="font-mono font-bold text-[#9E7F46]">
-                                                {booking.serviceOtp}
-                                            </span>{" "}
-                                            (Ask Customer)
-                                        </div>
+                                        {!isCompleted && !isCancelled && (
+                                            <div className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
+                                                {booking.status === "PROVIDER_ARRIVED"
+                                                    ? "Start-Job OTP sent to customer. Ask customer for their 4-digit code to begin work."
+                                                    : "A 4-digit Start-Job OTP will be sent to the customer when you mark arrival."}
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Financial Breakdown */}
@@ -364,16 +398,48 @@ export const MyBookingsPage: React.FC = () => {
                                                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm"
                                             >
                                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                                <span>Finish Job & Collect ₹{booking.amount}</span>
+                                                <span>Mark Work Done</span>
                                             </button>
                                         )}
 
                                         {isCompleted && (
                                             <div className="flex flex-wrap items-center gap-2.5">
-                                                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                                                    <ShieldCheck className="w-4 h-4" />
-                                                    <span>Service successfully executed and logged.</span>
-                                                </div>
+                                                {(booking.status === "SERVICE_COMPLETED" ||
+                                                    booking.status === "CUSTOMER_CONFIRMED") &&
+                                                    (!booking.adminPaymentVerified ? (
+                                                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-semibold">
+                                                            <Clock className="w-3.5 h-3.5" />
+                                                            <span>
+                                                                Work Done — Awaiting Admin Payment Verification
+                                                            </span>
+                                                        </span>
+                                                    ) : (
+                                                        <>
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                                                                <ShieldCheck className="w-3.5 h-3.5" />
+                                                                <span>Admin Payment Verified</span>
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    handleProgress(booking, "PAYMENT_COMPLETED")
+                                                                }
+                                                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm"
+                                                            >
+                                                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                                                <span>Complete Work & Payment</span>
+                                                            </button>
+                                                        </>
+                                                    ))}
+
+                                                {(booking.status === "PAYMENT_COMPLETED" ||
+                                                    booking.status === "RATING_COMPLETED") && (
+                                                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                                        <ShieldCheck className="w-4 h-4" />
+                                                        <span>Work & payment completed.</span>
+                                                    </div>
+                                                )}
+
                                                 {["CUSTOMER_CONFIRMED", "PAYMENT_COMPLETED", "RATING_COMPLETED"].includes(
                                                     booking.status
                                                 ) &&
@@ -441,9 +507,24 @@ export const MyBookingsPage: React.FC = () => {
                         </div>
 
                         <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
-                            Ask customer <strong>{otpModalBooking.customerName}</strong> for the 4-digit code sent to
-                            their SMS / NEXORA app:
+                            Ask customer <strong>{otpModalBooking.customerName}</strong> for the 4-digit
+                            start-job security code shown in their NEXORA Customer Portal:
                         </p>
+
+                        {otpModalError && (
+                            <div
+                                role="alert"
+                                className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-500/30 text-xs font-medium text-rose-700 dark:text-rose-300"
+                            >
+                                {otpModalError}
+                            </div>
+                        )}
+
+                        {otpResendMessage && (
+                            <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/30 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                                {otpResendMessage}
+                            </div>
+                        )}
 
                         <div className="space-y-1">
                             <label className="text-[10px] uppercase font-bold text-[#6B675E] dark:text-[#94A3B8]">
@@ -451,30 +532,50 @@ export const MyBookingsPage: React.FC = () => {
                             </label>
                             <input
                                 type="text"
+                                inputMode="numeric"
                                 maxLength={4}
                                 autoFocus
                                 value={enteredOtp}
-                                onChange={(e) => setEnteredOtp(e.target.value.replace(/[^0-9]/g, ""))}
-                                placeholder="e.g. 4921"
+                                onChange={(e) => {
+                                    setOtpModalError(null);
+                                    setEnteredOtp(e.target.value.replace(/[^0-9]/g, ""));
+                                }}
+                                placeholder="••••"
                                 className="w-full px-4 py-3 text-center font-mono text-2xl font-bold tracking-widest rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                             />
-                            <p className="text-[10px] text-[#6B675E] dark:text-[#94A3B8] text-center">
-                                (Demo OTP for testing: <span className="font-bold text-[#9E7F46]">{otpModalBooking.serviceOtp}</span>)
-                            </p>
+                            <div className="flex items-center justify-between pt-1">
+                                <span className="text-[10px] text-[#6B675E] dark:text-[#94A3B8]">
+                                    Verified securely on NEXORA server
+                                </span>
+                                <button
+                                    type="button"
+                                    disabled={otpModalBusy}
+                                    onClick={() => void handleResendStartOtp()}
+                                    className="text-[11px] font-semibold text-[#9E7F46] hover:underline disabled:opacity-50"
+                                >
+                                    Resend Code
+                                </button>
+                            </div>
                         </div>
 
                         <div className="flex items-center gap-2 pt-2">
                             <button
                                 type="button"
-                                onClick={handleVerifyOtpAndStart}
-                                className="flex-1 py-2.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] font-bold text-xs transition-all shadow-xs"
+                                disabled={otpModalBusy}
+                                onClick={() => void handleVerifyOtpAndStart()}
+                                className="flex-1 py-2.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] font-bold text-xs transition-all shadow-xs disabled:opacity-50"
                             >
-                                Verify & Begin Work
+                                {otpModalBusy ? "Verifying..." : "Verify & Begin Work"}
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setOtpModalBooking(null)}
-                                className="py-2.5 px-4 rounded-xl bg-[#F2EFE9] dark:bg-[#1C273A] text-[#6B675E] dark:text-[#CBD5E1] font-semibold text-xs"
+                                disabled={otpModalBusy}
+                                onClick={() => {
+                                    setOtpModalBooking(null);
+                                    setOtpModalError(null);
+                                    setOtpResendMessage(null);
+                                }}
+                                className="py-2.5 px-4 rounded-xl bg-[#F2EFE9] dark:bg-[#1C273A] text-[#6B675E] dark:text-[#CBD5E1] font-semibold text-xs disabled:opacity-50"
                             >
                                 Cancel
                             </button>
@@ -515,7 +616,6 @@ export const MyBookingsPage: React.FC = () => {
                         paymentMethod: "ONLINE",
                         paymentStatus: "PENDING",
                         status: "PROVIDER_ACCEPTED",
-                        serviceOtp: "",
                         timeline: [],
                     }}
                     staticLocationData={{

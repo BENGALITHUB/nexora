@@ -108,6 +108,13 @@ export interface IncomingRequestItem {
     budget: string;
     expiresAt: string;
     status: "PENDING" | "ACCEPTED" | "REJECTED" | "EXPIRED";
+    scheduleConflict?: {
+        bookingId: string;
+        serviceName: string;
+        scheduledDate: string;
+        scheduledTime: string;
+        message: string;
+    };
 }
 
 export interface BookingTimelineItem {
@@ -135,6 +142,9 @@ export interface ProviderBookingItem {
     providerNet: number;
     paymentMethod: "CASH" | "ONLINE" | "UPI";
     paymentStatus: "PENDING" | "PAID";
+    adminPaymentVerified?: boolean;
+    adminPaymentVerifiedAt?: string;
+    adminPaymentVerifiedBy?: string;
     status:
         | "REQUESTED"
         | "PROVIDER_ASSIGNED"
@@ -147,7 +157,6 @@ export interface ProviderBookingItem {
         | "PAYMENT_COMPLETED"
         | "RATING_COMPLETED"
         | "CANCELLED";
-    serviceOtp: string;
     hasReview?: boolean;
     confirmedAt?: string;
     notes?: string;
