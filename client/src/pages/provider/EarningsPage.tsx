@@ -98,7 +98,7 @@ export const EarningsPage: React.FC = () => {
 
                 <div className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)]">
                     <span className="text-[11px] font-bold text-[#8C877E] dark:text-[#94A3B8] uppercase tracking-wider">Pending Settlement</span>
-                    <div className="text-2xl font-bold tracking-tight tabular-nums text-[#9E7F46] mt-1">
+                    <div className="text-2xl font-bold tracking-tight tabular-nums text-[#9E7F46] dark:text-[#E2B94B] mt-1">
                         {earnings.pendingSettlements}
                     </div>
                     <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1">IMPS Payout on Tuesday</p>
@@ -106,32 +106,32 @@ export const EarningsPage: React.FC = () => {
             </div>
 
             {/* Transparent 10% Platform Commission Banner */}
-            <div className="p-6 rounded-2xl bg-gradient-to-r from-[#102E20] via-[#17402C] to-[#1D4B34] border border-[#24523C] text-[#F5F4EE] shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="p-6 rounded-2xl bg-gradient-to-br from-white via-[#FAF8F4] to-[#F2EFE9] dark:from-[#162032] dark:via-[#192336] dark:to-[#0F1622] border border-[#E5E0D3] dark:border-[#243044] text-[#1C1B18] dark:text-[#F8FAFC] shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A]">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/35">
                             Platform Transparency
                         </span>
-                        <h3 className="text-sm font-bold text-white">
+                        <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                             Flat 10% Platform Commission Model
                         </h3>
                     </div>
-                    <p className="text-xs text-[#C2D3CA] max-w-xl leading-relaxed">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] max-w-xl leading-relaxed">
                         NEXORA charges zero upfront lead fees and zero monthly subscription costs. We retain only a flat
                         10% fee when a booking is completed. You keep 90% of every rupee.
                     </p>
                 </div>
 
-                <div className="p-4 rounded-xl bg-[#18412D]/90 border border-[#2A5C43] space-y-1.5 text-xs shrink-0 w-full md:w-64 tabular-nums">
+                <div className="p-4 rounded-xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] space-y-1.5 text-xs shrink-0 w-full md:w-64 tabular-nums shadow-2xs">
                     <div className="flex justify-between">
-                        <span className="text-[#9BB5A8]">Gross Volume:</span>
-                        <span className="font-bold text-white">{earnings.grossVolume}</span>
+                        <span className="text-[#6B675E] dark:text-[#94A3B8]">Gross Volume:</span>
+                        <span className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">{earnings.grossVolume}</span>
                     </div>
-                    <div className="flex justify-between text-rose-400">
+                    <div className="flex justify-between text-rose-600 dark:text-rose-400">
                         <span>Platform Fee (10%):</span>
                         <span className="font-semibold">- {earnings.platformCommission}</span>
                     </div>
-                    <div className="flex justify-between pt-1.5 border-t border-[#2A5C43] text-[#EA815A] font-bold text-sm">
+                    <div className="flex justify-between pt-1.5 border-t border-[#EAE6DC] dark:border-[#1E293B] text-[#9E7F46] dark:text-[#E2B94B] font-bold text-sm">
                         <span>Your Take-Home:</span>
                         <span>{earnings.totalEarnings}</span>
                     </div>
@@ -161,11 +161,11 @@ export const EarningsPage: React.FC = () => {
                                 <th className="px-5 py-3.5 text-center">Status</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E7E5DE] dark:divide-[#1E293B] tabular-nums">
+                        <tbody className="divide-y divide-[#EAE6DC] dark:divide-[#1E293B] tabular-nums">
                             {earnings.recentTransactions.map((tx: any) => (
                                 <tr key={tx.id} className="hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A]/40 transition-colors">
                                     <td className="px-5 py-4">
-                                        <span className="font-bold text-[#9E7F46] block">
+                                        <span className="font-bold font-mono text-[#9E7F46] dark:text-[#E2B94B] block">
                                             {tx.bookingId}
                                         </span>
                                         <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">{tx.date}</span>
@@ -187,12 +187,19 @@ export const EarningsPage: React.FC = () => {
                                     </td>
                                     <td className="px-5 py-4 text-center">
                                         <span
-                                            className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                                                 tx.status === "SETTLED"
-                                                    ? "bg-[#E6F4EC] dark:bg-emerald-500/20 text-[#177A4D] dark:text-emerald-400 border border-[#CBE7D6] dark:border-emerald-500/30"
-                                                    : "bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B]"
+                                                    ? "bg-[#E6F4EC] dark:bg-emerald-500/15 text-[#16A34A] dark:text-emerald-400 border border-[#CBEAD7] dark:border-emerald-500/30"
+                                                    : "bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/30"
                                             }`}
                                         >
+                                            <span
+                                                className={`w-1.5 h-1.5 rounded-full ${
+                                                    tx.status === "SETTLED"
+                                                        ? "bg-[#16A34A] dark:bg-emerald-400"
+                                                        : "bg-[#D97706] dark:bg-[#E2B94B]"
+                                                }`}
+                                            />
                                             {tx.status.replace(/_/g, " ")}
                                         </span>
                                     </td>

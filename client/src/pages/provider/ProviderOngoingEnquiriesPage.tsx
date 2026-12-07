@@ -315,24 +315,24 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header + Independent Opt-In Setting */}
-            <div className="flex flex-col gap-4 rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-4 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                    <div className="inline-flex items-center gap-2 rounded-full border border-[#E5DEC9] bg-[#FAF7F2] px-3 py-1 text-xs font-semibold text-[#8A6D3B]">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#131B29] px-3 py-1 text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B]">
                         <Repeat className="h-3.5 w-3.5" />
                         Long-Term & Recurring Opportunities
                     </div>
-                    <h1 className="mt-2 font-['Cormorant_Garamond',Georgia,serif] text-3xl font-semibold text-[#0A1420]">
+                    <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Ongoing Enquiries
                     </h1>
-                    <p className="mt-1 text-sm text-[#4A5568]">
+                    <p className="mt-1 text-sm text-[#6B675E] dark:text-[#94A3B8]">
                         Review direct and broadcast recurring enquiries, express interest, and submit competitive proposals.
                     </p>
                 </div>
 
-                <div className="flex flex-col gap-2 rounded-xl border border-[#E5DEC9] bg-[#FAF7F2] p-4 sm:min-w-[300px]">
+                <div className="flex flex-col gap-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#131B29] p-4 sm:min-w-[300px]">
                     <div className="flex items-center justify-between gap-3">
                         <div>
-                            <div className="text-xs font-bold uppercase tracking-wider text-[#0A1420]">
+                            <div className="text-xs font-bold uppercase tracking-wider text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Accepting Ongoing Enquiries
                             </div>
                             <p className="text-[11px] text-slate-600">
@@ -375,8 +375,8 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                             onClick={() => setFilter(tab.value)}
                             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                                 filter === tab.value
-                                    ? "border-[#0A1420] bg-[#0A1420] text-white"
-                                    : "border-[#E5DEC9] bg-white text-[#4A5568]"
+                                    ? "border-[#1C1B18] dark:border-[#D4AF37] bg-[#1C1B18] dark:bg-[#D4AF37] text-white"
+                                    : "border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-[#6B675E] dark:text-[#94A3B8]"
                             }`}
                         >
                             {tab.label}
@@ -386,20 +386,20 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                 <div className="flex items-center gap-2">
                     <Link
                         to="/provider/proposals"
-                        className="rounded-xl border border-[#E5DEC9] bg-white px-3 py-1.5 text-xs font-semibold text-[#0A1420] hover:bg-[#FAF7F2]"
+                        className="rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] px-3 py-1.5 text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#FAF8F4] dark:bg-[#0B111A]"
                     >
                         My Proposals
                     </Link>
                     <Link
                         to="/provider/ongoing-engagements"
-                        className="rounded-xl border border-[#E5DEC9] bg-white px-3 py-1.5 text-xs font-semibold text-[#0A1420] hover:bg-[#FAF7F2]"
+                        className="rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] px-3 py-1.5 text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#FAF8F4] dark:bg-[#0B111A]"
                     >
                         My Ongoing Engagements
                     </Link>
                     <button
                         type="button"
                         onClick={() => void loadEnquiries()}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#E5DEC9] bg-white px-3 py-1.5 text-xs font-semibold text-[#0A1420]"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] px-3 py-1.5 text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                     >
                         <RefreshCw className="h-3.5 w-3.5" />
                         Refresh
@@ -417,13 +417,13 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                 {/* Enquiry List */}
                 <div className={selectedItem ? "lg:col-span-5 space-y-3" : "lg:col-span-12 space-y-3"}>
                     {isLoading ? (
-                        <div className="rounded-2xl border border-[#E5DEC9] bg-white p-8 text-center text-sm text-slate-500">
+                        <div className="rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] p-8 text-center text-sm text-slate-500">
                             Loading ongoing enquiries...
                         </div>
                     ) : filteredItems.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-[#D8CFC0] bg-white p-10 text-center">
-                            <Sparkles className="mx-auto h-10 w-10 text-[#C6A56B]" />
-                            <h3 className="mt-3 text-base font-bold text-[#0A1420]">
+                        <div className="rounded-2xl border border-dashed border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] p-10 text-center">
+                            <Sparkles className="mx-auto h-10 w-10 text-[#9E7F46] dark:text-[#E2B94B]" />
+                            <h3 className="mt-3 text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 No ongoing enquiries in this view
                             </h3>
                             <p className="mt-1 text-sm text-slate-500">
@@ -439,23 +439,23 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                 <div
                                     key={response._id}
                                     onClick={() => openDetail(item)}
-                                    className={`cursor-pointer rounded-2xl border bg-white p-5 shadow-sm transition hover:border-[#C6A56B] ${
+                                    className={`cursor-pointer rounded-2xl border bg-white dark:bg-[#131B29] p-5 shadow-sm transition hover:border-[#C6A56B] ${
                                         selectedItem?.enquiry.enquiryId === enquiry.enquiryId
-                                            ? "border-[#0A1420] ring-1 ring-[#0A1420]"
-                                            : "border-[#E5DEC9]"
+                                            ? "border-[#1C1B18] dark:border-[#D4AF37] ring-1 ring-[#0A1420]"
+                                            : "border-[#EAE6DC] dark:border-[#1E293B]"
                                     }`}
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                         <div>
                                             <div className="flex items-center gap-2">
-                                                <span className="rounded-md bg-[#0A1420] px-2 py-0.5 text-xs font-bold text-[#E0C797]">
+                                                <span className="rounded-md bg-[#1C1B18] dark:bg-[#D4AF37] px-2 py-0.5 text-xs font-bold text-[#E0C797]">
                                                     {enquiry.enquiryId}
                                                 </span>
-                                                <span className="rounded-md border border-[#E5DEC9] bg-[#FAF7F2] px-2 py-0.5 text-[11px] font-semibold text-[#8A6D3B]">
+                                                <span className="rounded-md border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#131B29] px-2 py-0.5 text-[11px] font-semibold text-[#9E7F46] dark:text-[#E2B94B]">
                                                     {enquiry.dispatchMode}
                                                 </span>
                                             </div>
-                                            <h3 className="mt-2 text-base font-bold text-[#0A1420]">
+                                            <h3 className="mt-2 text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                 {enquiry.serviceName}
                                             </h3>
                                             <p className="text-xs text-slate-500">
@@ -477,19 +477,19 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
 
                                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
                                         <span className="inline-flex items-center gap-1">
-                                            <Repeat className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                            <Repeat className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                             {enquiry.frequency} • {enquiry.durationType}
                                         </span>
                                         <span className="inline-flex items-center gap-1">
-                                            <MapPin className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                            <MapPin className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                             {enquiry.location.locality}, {enquiry.location.pinCode}
                                         </span>
                                         <span className="inline-flex items-center gap-1">
-                                            <Calendar className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                            <Calendar className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                             Start: {enquiry.startDate}
                                         </span>
                                         <span className="inline-flex items-center gap-1">
-                                            <Clock className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                            <Clock className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                             Expires {formatDisplayDate(enquiry.expiresAt)}
                                         </span>
                                     </div>
@@ -501,10 +501,10 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
 
                 {/* Enquiry Detail, Attachments & Proposal Form */}
                 {selectedItem && (
-                    <div className="lg:col-span-7 space-y-4 rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-sm">
-                        <div className="flex items-start justify-between border-b border-[#F0EAE0] pb-4">
+                    <div className="lg:col-span-7 space-y-4 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] p-6 shadow-sm">
+                        <div className="flex items-start justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-4">
                             <div>
-                                <h2 className="text-lg font-bold text-[#0A1420]">
+                                <h2 className="text-lg font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     {selectedItem.enquiry.serviceName} ({selectedItem.enquiry.enquiryId})
                                 </h2>
                                 <p className="text-xs text-slate-500">
@@ -529,8 +529,8 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                         )}
 
                         {/* Authorized Requirements */}
-                        <div className="rounded-xl bg-[#FAF7F2] p-4 text-xs space-y-2">
-                            <p className="text-sm text-[#0A1420]">
+                        <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] p-4 text-xs space-y-2">
+                            <p className="text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                 {selectedItem.enquiry.description}
                             </p>
                             <div className="grid gap-2 sm:grid-cols-2 text-slate-600">
@@ -578,7 +578,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                             {selectedItem.enquiry.attachments &&
                                 selectedItem.enquiry.attachments.length > 0 && (
                                     <div className="pt-2 space-y-1.5">
-                                        <div className="font-bold text-[#0A1420]">
+                                        <div className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             Attachments ({selectedItem.enquiry.attachments.length})
                                         </div>
                                         <div className="flex flex-wrap gap-2">
@@ -606,9 +606,9 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                                             );
                                                         }
                                                     }}
-                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5DEC9] bg-white px-2.5 py-1 text-xs font-medium text-[#0A1420] hover:border-[#C6A56B]"
+                                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F8FAFC] hover:border-[#C6A56B]"
                                                 >
-                                                    <FileText className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                                    <FileText className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                                     {att.originalName || `Attachment ${idx + 1}`}
                                                 </button>
                                             ))}
@@ -646,7 +646,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                             setShowProposalForm(true);
                                             setShowProposalSummary(false);
                                         }}
-                                        className="rounded-xl bg-[#0A1420] px-4 py-2 text-xs font-semibold text-white"
+                                        className="rounded-xl bg-[#1C1B18] dark:bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-white"
                                     >
                                         {selectedItem.response.status === "PROPOSAL_SUBMITTED"
                                             ? "Update Proposal"
@@ -679,7 +679,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                                     selectedItem.enquiry.enquiryId
                                                 )
                                             }
-                                            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700"
+                                            className="rounded-xl border border-slate-300 bg-white dark:bg-[#131B29] px-3.5 py-2 text-xs font-semibold text-slate-700"
                                         >
                                             Withdraw Proposal
                                         </button>
@@ -710,9 +710,9 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                         {showProposalForm && (
                             <form
                                 onSubmit={handleValidateProposal}
-                                className="space-y-3 rounded-xl border border-[#E5DEC9] p-4"
+                                className="space-y-3 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] p-4"
                             >
-                                <div className="text-sm font-bold text-[#0A1420]">
+                                <div className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     {selectedItem.response.status === "PROPOSAL_SUBMITTED"
                                         ? "Update Your Proposal"
                                         : "Submit Proposal"}
@@ -728,7 +728,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                             aria-label="Proposed Rate"
                                             value={proposedRate}
                                             onChange={(e) => setProposedRate(e.target.value)}
-                                            className="mt-1 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                            className="mt-1 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                                         />
                                     </div>
                                     <div>
@@ -743,7 +743,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                                     e.target.value as OngoingPricingBasis
                                                 )
                                             }
-                                            className="mt-1 w-full rounded-xl border border-[#D8CFC0] bg-white px-3 py-2 text-sm"
+                                            className="mt-1 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-2 text-sm"
                                         >
                                             {Object.entries(PRICING_LABELS).map(([k, lbl]) => (
                                                 <option key={k} value={k}>
@@ -763,7 +763,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                             onChange={(e) =>
                                                 setProposedStartDate(e.target.value)
                                             }
-                                            className="mt-1 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                            className="mt-1 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                                         />
                                     </div>
                                 </div>
@@ -781,7 +781,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                                 setProposedSchedule(e.target.value)
                                             }
                                             placeholder="e.g., Every Monday 10:00 - 12:00"
-                                            className="mt-1 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                            className="mt-1 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                                         />
                                     </div>
                                     <div>
@@ -794,7 +794,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                             onChange={(e) =>
                                                 setProposedAvailability(e.target.value)
                                             }
-                                            className="mt-1 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                            className="mt-1 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                                         />
                                     </div>
                                 </div>
@@ -808,7 +808,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                         value={durationCommitment}
                                         onChange={(e) => setDurationCommitment(e.target.value)}
                                         placeholder="e.g., Minimum 6 months"
-                                        className="mt-1 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                        className="mt-1 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                                     />
                                 </div>
 
@@ -824,7 +824,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                             setTermsAndConditions(e.target.value)
                                         }
                                         placeholder="Specify inclusions, materials, and notice period..."
-                                        className="mt-1 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                        className="mt-1 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                                     />
                                 </div>
 
@@ -836,7 +836,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                         type="text"
                                         value={message}
                                         onChange={(e) => setMessage(e.target.value)}
-                                        className="mt-1 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                        className="mt-1 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                                     />
                                 </div>
 
@@ -851,14 +851,14 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                         </button>
                                         <button
                                             type="submit"
-                                            className="rounded-xl bg-[#0A1420] px-4 py-2 text-xs font-semibold text-white"
+                                            className="rounded-xl bg-[#1C1B18] dark:bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-white"
                                         >
                                             Review Proposal Summary
                                         </button>
                                     </div>
                                 ) : (
-                                    <div className="space-y-2 rounded-xl border border-[#C6A56B] bg-[#FAF7F2] p-3 text-xs">
-                                        <div className="font-bold text-[#0A1420]">
+                                    <div className="space-y-2 rounded-xl border border-[#C6A56B] bg-[#FAF8F4] dark:bg-[#0B111A] p-3 text-xs">
+                                        <div className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             Proposal Summary Before Submission
                                         </div>
                                         <p>
@@ -872,7 +872,7 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => setShowProposalSummary(false)}
-                                                className="rounded-lg border bg-white px-3 py-1 text-xs"
+                                                className="rounded-lg border bg-white dark:bg-[#131B29] px-3 py-1 text-xs"
                                             >
                                                 Edit
                                             </button>
@@ -880,9 +880,9 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
                                                 type="button"
                                                 disabled={isMutating}
                                                 onClick={() => void handleSubmitProposal()}
-                                                className="inline-flex items-center gap-1 rounded-lg bg-[#0A1420] px-4 py-1.5 text-xs font-semibold text-white"
+                                                className="inline-flex items-center gap-1 rounded-lg bg-[#1C1B18] dark:bg-[#D4AF37] px-4 py-1.5 text-xs font-semibold text-white"
                                             >
-                                                <Send className="h-3.5 w-3.5 text-[#C6A56B]" />
+                                                <Send className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                                 {isMutating ? "Submitting..." : "Confirm & Submit Proposal"}
                                             </button>
                                         </div>
@@ -897,9 +897,9 @@ export const ProviderOngoingEnquiriesPage: React.FC = () => {
             {/* Withdraw Confirmation Dialog */}
             {withdrawTargetId && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="w-full max-w-sm rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-xl space-y-4">
+                    <div className="w-full max-w-sm rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] p-6 shadow-xl space-y-4">
                         <div className="flex items-start justify-between">
-                            <h3 className="text-base font-bold text-[#0A1420]">
+                            <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Withdraw Proposal?
                             </h3>
                             <button

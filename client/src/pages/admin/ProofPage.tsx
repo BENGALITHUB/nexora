@@ -72,7 +72,7 @@ export const ProofPage: React.FC = () => {
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Search customer, provider, BK-ID..."
-                            className="pl-8 pr-3 py-1.5 w-60 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                            className="pl-8 pr-3 py-1.5 w-60 rounded-lg bg-[#FAF8F5] dark:bg-[#1C1B18] dark:bg-[#D4AF37] border border-[#E9E5DD] dark:border-[#1E344F] text-xs text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
                         />
                     </div>
                     <button
@@ -117,7 +117,7 @@ export const ProofPage: React.FC = () => {
                         >
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between gap-2">
-                                    <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-[#9E7F46] dark:text-[#E0C797]">
+                                    <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-md bg-[#FAF8F5] dark:bg-[#1C1B18] dark:bg-[#D4AF37] border border-[#E9E5DD] dark:border-[#1E344F] text-[#9E7F46] dark:text-[#E0C797]">
                                         {proof.bookingId}
                                     </span>
                                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#DCFCE7] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80] border border-[#BBF7D0] dark:border-[#16A34A]/30">
@@ -130,10 +130,10 @@ export const ProofPage: React.FC = () => {
                                     {proof.serviceName}
                                 </h3>
 
-                                <div className="p-3 rounded-xl bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] space-y-2 text-xs">
+                                <div className="p-3 rounded-xl bg-[#FAF8F5] dark:bg-[#1C1B18] dark:bg-[#D4AF37] border border-[#E9E5DD] dark:border-[#1E344F] space-y-2 text-xs">
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="inline-flex items-center gap-1.5 text-[#576561] dark:text-[#83918D]">
-                                            <User className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                            <User className="w-3.5 h-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                             Customer:
                                         </span>
                                         <span className="font-bold text-[#101F30] dark:text-[#F8F6F1] truncate">
@@ -142,7 +142,7 @@ export const ProofPage: React.FC = () => {
                                     </div>
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="inline-flex items-center gap-1.5 text-[#576561] dark:text-[#83918D]">
-                                            <HardHat className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                            <HardHat className="w-3.5 h-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                             Provider:
                                         </span>
                                         <span className="font-bold text-[#101F30] dark:text-[#F8F6F1] truncate">
@@ -154,7 +154,7 @@ export const ProofPage: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => setSelectedProof(proof)}
-                                    className="w-full overflow-hidden rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] hover:border-[#C6A56B] transition-colors block text-left"
+                                    className="w-full overflow-hidden rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#1C1B18] dark:bg-[#D4AF37] hover:border-[#C6A56B] transition-colors block text-left"
                                 >
                                     <img
                                         src={proof.imageUrl}
@@ -189,9 +189,9 @@ export const ProofPage: React.FC = () => {
 
             {/* Full Chat Photo Lightbox Modal */}
             {selectedProof && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/80 backdrop-blur-xs">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C1B18] dark:bg-[#D4AF37]/80 backdrop-blur-xs">
                     <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-2xl overflow-hidden">
-                        <div className="flex items-center justify-between gap-3 p-4 border-b border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420]">
+                        <div className="flex items-center justify-between gap-3 p-4 border-b border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#1C1B18] dark:bg-[#D4AF37]">
                             <div className="min-w-0">
                                 <h3 className="text-sm sm:text-base font-bold font-headline text-[#101F30] dark:text-[#F8F6F1] truncate">
                                     {selectedProof.customerName} ↔ {selectedProof.providerName}
@@ -222,7 +222,7 @@ export const ProofPage: React.FC = () => {
                             </div>
                         </div>
 
-                        <div className="flex-1 overflow-auto p-4 bg-[#F8F6F1] dark:bg-[#0A1420] flex justify-center">
+                        <div className="flex-1 overflow-auto p-4 bg-[#F8F6F1] dark:bg-[#1C1B18] dark:bg-[#D4AF37] flex justify-center">
                             <img
                                 src={selectedProof.imageUrl}
                                 alt={`Full chat proof for ${selectedProof.bookingId}`}

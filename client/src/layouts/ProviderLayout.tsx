@@ -70,7 +70,7 @@ export const ProviderLayout: React.FC = () => {
         if (path.includes("/profile")) return "My Profile";
         if (path.includes("/services")) return "Services & Skills";
         if (path.includes("/service-area")) return "Service Area Coverage";
-        if (path.includes("/kyc")) return "KYC Verification Dossier";
+        if (path.includes("/kyc")) return "KYC Verification Details";
         if (path.includes("/earnings")) return "Earnings & Invoices";
         if (path.includes("/settlements")) return "Bank Settlements (IMPS)";
         if (path.includes("/reviews")) return "Reviews & Ratings";
@@ -145,7 +145,7 @@ export const ProviderLayout: React.FC = () => {
                             href="/provider/kyc"
                             className="shrink-0 px-3 py-1 rounded-lg bg-amber-600 text-white font-semibold text-[11px] hover:bg-amber-700 transition-colors"
                         >
-                            View Dossier
+                            View Details
                         </a>
                     </div>
                 )}

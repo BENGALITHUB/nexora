@@ -134,6 +134,11 @@ customerRouter.put(
 );
 
 customerRouter.post(
+    "/providers/:providerId/check-serviceability",
+    customerController.checkProviderServiceability.bind(customerController)
+);
+
+customerRouter.post(
     "/requests",
     requireTrustedOrigin,
     authorize("customer", "admin"),

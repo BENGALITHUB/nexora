@@ -372,7 +372,7 @@ export const AdminManpowerWorkSiteMap: React.FC<AdminManpowerWorkSiteMapProps> =
                                     onClick={() => onOpenDossier(selectedReq.requirementId)}
                                     className="flex-1 px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]"
                                 >
-                                    Open Dossier
+                                    View Details
                                 </button>
                                 {onOpenCrewModal &&
                                     ["APPROVED", "SOURCING", "PARTIALLY_ASSIGNED", "ASSIGNED"].includes(

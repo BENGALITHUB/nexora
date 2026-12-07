@@ -215,7 +215,7 @@ export const ProviderHeader: React.FC<ProviderHeaderProps> = ({
                                         className="flex items-center gap-2 px-4 py-2 text-xs text-[#6B675E] dark:text-[#CBD5E1] hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC]"
                                     >
                                         <Shield className="w-3.5 h-3.5 text-[#9E7F46]" />
-                                        KYC Dossier & Documents
+                                        KYC Details & Documents
                                     </Link>
                                 </div>
 
