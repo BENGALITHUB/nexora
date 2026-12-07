@@ -23,16 +23,6 @@ interface OutletContextType {
 
 const RADIUS_PRESETS = [5, 10, 20];
 
-const REGIONAL_ZONES = [
-    { name: "Dinhata Town (Ward 1-16)", distance: "Primary Central Hub", active: true },
-    { name: "Cooch Behar Sadar (736101)", distance: "18 km away", active: true },
-    { name: "Bamanhat Border Zone", distance: "14 km away", active: true },
-    { name: "Sitai Block Suburbs", distance: "22 km away", active: false },
-    { name: "Gitaldaha Railway Corridor", distance: "12 km away", active: true },
-    { name: "Tufanganj Bypass", distance: "28 km away", active: false },
-    { name: "Mathabhanga Link Highway", distance: "32 km away", active: false },
-];
-
 export const ServiceAreaPage: React.FC = () => {
     const { profile, setProfile, showToast } = useOutletContext<OutletContextType>();
 
@@ -58,6 +48,7 @@ export const ServiceAreaPage: React.FC = () => {
         typeof pp.latitude === "number" && typeof pp.longitude === "number"
     );
     const [saving, setSaving] = useState(false);
+    const [savedPopupOpen, setSavedPopupOpen] = useState(false);
 
     const handleConfirmGoogleLocation = (loc: ConfirmedGoogleLocation) => {
         setWorkingAddress(loc.formattedAddress || loc.addressLine);
@@ -86,7 +77,8 @@ export const ServiceAreaPage: React.FC = () => {
                     : {}),
             });
             setProfile(updated);
-            showToast("Working location and service coverage radius saved!");
+            setSavedPopupOpen(true);
+            showToast("Location and radius saved!");
         } catch (err: any) {
             showToast(err?.message || "Failed to update service area.");
         } finally {
@@ -279,37 +271,6 @@ export const ServiceAreaPage: React.FC = () => {
                 </div>
             </div>
 
-            {/* Regional Sector List */}
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
-                <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] flex items-center justify-center shrink-0">
-                        <MapPin className="w-4 h-4" />
-                    </div>
-                    <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
-                        Recognized Regional Operating Sectors
-                    </h3>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {REGIONAL_ZONES.map((zone) => (
-                        <div
-                            key={zone.name}
-                            className="p-3.5 rounded-xl bg-[#FCFCFA] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between gap-3"
-                        >
-                            <div>
-                                <h4 className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
-                                    {zone.name}
-                                </h4>
-                                <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">{zone.distance}</p>
-                            </div>
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F4EC] dark:bg-[#1B2434] text-[#177A4D] dark:text-[#E2B94B] border border-[#CBE7D6] dark:border-[#243044]">
-                                Covered
-                            </span>
-                        </div>
-                    ))}
-                </div>
-            </div>
-
             {/* Save Button */}
             <div className="flex justify-end">
                 <button
@@ -321,6 +282,35 @@ export const ServiceAreaPage: React.FC = () => {
                     <span>{saving ? "Saving…" : "Save Location & Radius"}</span>
                 </button>
             </div>
+
+            {savedPopupOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+                    <div className="w-full max-w-sm rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0F172A] p-6 shadow-xl space-y-4">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-lg">
+                                ✓
+                            </div>
+                            <div>
+                                <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
+                                    Location &amp; Radius Saved
+                                </h3>
+                                <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
+                                    Your working location and {radius} km service radius have been saved.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex justify-end">
+                            <button
+                                type="button"
+                                onClick={() => setSavedPopupOpen(false)}
+                                className="px-5 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs font-bold"
+                            >
+                                OK
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </form>
     );
 };

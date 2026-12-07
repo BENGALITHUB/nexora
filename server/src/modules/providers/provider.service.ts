@@ -22,8 +22,6 @@ import {
 import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
 import { matchingService } from "../matching/matching.service.js";
 import { supportTicketService } from "../support/supportTicket.service.js";
-import { archiveBookingChatProof } from "../chat/chatProof.service.js";
-import { emitChatEnded } from "../../socket/chatEmitter.js";
 import {
     sendKycStatusEmail,
     sendAccountActivation,

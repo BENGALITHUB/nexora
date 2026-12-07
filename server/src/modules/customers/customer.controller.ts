@@ -183,6 +183,28 @@ export class CustomerController {
         }
     }
 
+    async checkProviderServiceability(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            getUserId(req);
+            const providerId = String(req.params?.providerId || "");
+            const latitude =
+                typeof req.body?.latitude === "number"
+                    ? req.body.latitude
+                    : Number(req.body?.latitude);
+            const longitude =
+                typeof req.body?.longitude === "number"
+                    ? req.body.longitude
+                    : Number(req.body?.longitude);
+            const data = await customerService.checkProviderServiceability(providerId, {
+                latitude: Number.isFinite(latitude) ? latitude : undefined,
+                longitude: Number.isFinite(longitude) ? longitude : undefined,
+            });
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     async createServiceRequest(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);
