@@ -282,4 +282,48 @@ describe("Admin Service Request Management", () => {
             )
         ).toBe("CANCELLED");
     });
+
+    it("requires Admin confirmation to mark booking payment as PAYMENT_COMPLETED and PAID", async () => {
+        const bookingDoc: any = {
+            bookingId: "BK-9001",
+            offerId: "REQ-9001",
+            customerId: CUSTOMER_ID,
+            providerId: PROVIDER_1_ID,
+            serviceName: "Inverter Repair",
+            amount: 1200,
+            paymentMethod: "CASH",
+            paymentStatus: "PENDING",
+            status: "CUSTOMER_CONFIRMED",
+            scheduledDate: "2026-12-07",
+            timeline: [],
+            save: vi.fn().mockResolvedValue(true),
+            toObject: function () {
+                return this;
+            },
+        };
+
+        vi.spyOn(BookingModel, "findOne").mockResolvedValueOnce(bookingDoc as never);
+        vi.spyOn(ServiceOfferModel, "updateOne").mockResolvedValue({} as never);
+
+        const updated = await providerService.adminConfirmBookingPayment(
+            ADMIN_USER,
+            "BK-9001",
+            { transactionRef: "CASH-RCPT-9001", note: "Verified cash receipt" }
+        );
+
+        expect(updated.status).toBe("PAYMENT_COMPLETED");
+        expect(updated.paymentStatus).toBe("PAID");
+        expect(updated.transactionRef).toBe("CASH-RCPT-9001");
+        expect(updated.paidAt).toBeInstanceOf(Date);
+        expect(bookingDoc.timeline.at(-1).status).toBe("PAYMENT_COMPLETED");
+
+        // Rejects confirming payment before service completion
+        vi.spyOn(BookingModel, "findOne").mockResolvedValueOnce({
+            bookingId: "BK-9002",
+            status: "PROVIDER_ACCEPTED",
+        } as never);
+        await expect(
+            providerService.adminConfirmBookingPayment(ADMIN_USER, "BK-9002")
+        ).rejects.toMatchObject({ statusCode: 409, code: "INVALID_BOOKING_STATE" });
+    });
 });

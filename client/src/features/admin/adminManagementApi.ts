@@ -839,6 +839,22 @@ export function adminAssignBooking(
     );
 }
 
+export function adminConfirmBookingPayment(
+    bookingId: string,
+    body?: {
+        transactionRef?: string;
+        note?: string;
+    }
+): Promise<unknown> {
+    return requestAdmin(
+        `/admin/bookings/${encodeURIComponent(bookingId)}/confirm-payment`,
+        {
+            method: "POST",
+            body: JSON.stringify(body || {}),
+        }
+    );
+}
+
 export function actionAdminServiceRequest(
     offerId: string,
     body: {
