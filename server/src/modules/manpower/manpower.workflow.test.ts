@@ -1,3 +1,4 @@
+import zlib from "node:zlib";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Types } from "mongoose";
 import { UserModel } from "../users/user.model.js";
@@ -300,6 +301,28 @@ describe("Manpower Requirements End-to-End Workflow", () => {
             role: "admin",
         });
         expect(wageSlip.buffer.subarray(0, 8).toString("utf8")).toBe("%PDF-1.4");
-        expect(wageSlip.buffer.toString("utf8")).toContain("Earned: INR 1200");
+        const rawPdf = wageSlip.buffer.toString("latin1");
+        const decodedLines: string[] = [];
+        const objRegex = /<<([\s\S]*?)>>\s*stream\r?\n([\s\S]*?)\r?\nendstream/g;
+        let m: RegExpExecArray | null;
+        while ((m = objRegex.exec(rawPdf)) !== null) {
+            if (/\/Subtype\s*\/Image/.test(m[1])) continue;
+            let content = Buffer.from(m[2], "latin1").toString("latin1");
+            if (/\/Filter\s*\/FlateDecode/.test(m[1])) {
+                try {
+                    content = zlib.inflateSync(Buffer.from(m[2], "latin1")).toString("latin1");
+                } catch {
+                    continue;
+                }
+            }
+            for (const tjMatch of content.matchAll(/\[([^\]]+)\]\s*TJ/g)) {
+                const text = Array.from(
+                    tjMatch[1].matchAll(/<([0-9a-fA-F]+)>/g),
+                    (hx) => Buffer.from(hx[1], "hex").toString("latin1")
+                ).join("");
+                if (text) decodedLines.push(text);
+            }
+        }
+        expect(decodedLines.join("\n")).toContain("Earned: INR 1200");
     });
 });
