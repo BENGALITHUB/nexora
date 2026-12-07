@@ -18,7 +18,7 @@ function mockQuery<T>(value: T) {
     };
 }
 
-describe("Batch 8: SRS Review Eligibility (PAYMENT_COMPLETED only), Optional Comment & Duplicate Prevention", () => {
+describe("Batch 8: Review Eligibility (Confirmed Completion, Payment-Independent), Optional Comment & Duplicate Prevention", () => {
     beforeEach(() => {
         vi.restoreAllMocks();
     });
@@ -32,8 +32,9 @@ describe("Batch 8: SRS Review Eligibility (PAYMENT_COMPLETED only), Optional Com
         expect(createReviewSchema.safeParse({ bookingId: "BK-101", rating: 6 }).success).toBe(false);
     });
 
-    it("rejects reviews on SERVICE_COMPLETED or CUSTOMER_CONFIRMED bookings before PAYMENT_COMPLETED", async () => {
+    it("rejects reviews on unconfirmed SERVICE_COMPLETED bookings and allows confirmed bookings independent of payment", async () => {
         const custId = new Types.ObjectId();
+        const provId = new Types.ObjectId();
         vi.spyOn(UserModel, "findById").mockResolvedValue({
             _id: custId,
             id: custId.toHexString(),
@@ -45,6 +46,7 @@ describe("Batch 8: SRS Review Eligibility (PAYMENT_COMPLETED only), Optional Com
             mockQuery({
                 bookingId: "BK-801",
                 customerId: custId,
+                providerId: { _id: provId, fullName: "Subrata Karmakar" },
                 status: "SERVICE_COMPLETED",
             }) as never
         );
@@ -54,22 +56,48 @@ describe("Batch 8: SRS Review Eligibility (PAYMENT_COMPLETED only), Optional Com
                 rating: 5,
                 comment: "Great",
             })
-        ).rejects.toThrowError(/PAYMENT_COMPLETED/i);
+        ).rejects.toThrowError(/completed and confirmed/i);
 
+        const saveMock = vi.fn().mockResolvedValue(true);
         vi.spyOn(BookingModel, "findOne").mockReturnValueOnce(
             mockQuery({
                 bookingId: "BK-802",
                 customerId: custId,
+                providerId: { _id: provId, fullName: "Subrata Karmakar" },
+                serviceName: "Fan Repair",
                 status: "CUSTOMER_CONFIRMED",
+                paymentStatus: "PENDING",
+                confirmedAt: new Date(),
+                timeline: [],
+                save: saveMock,
             }) as never
         );
-        await expect(
-            customerService.createReview(custId.toHexString(), {
-                bookingId: "BK-802",
-                rating: 5,
-                comment: "",
-            })
-        ).rejects.toThrowError(/PAYMENT_COMPLETED/i);
+        vi.spyOn(CustomerReviewModel, "create").mockResolvedValueOnce({
+            _id: new Types.ObjectId(),
+            reviewId: "REV-802",
+            bookingId: "BK-802",
+            reviewerId: custId,
+            reviewerRole: "customer",
+            reviewerName: "Meera Dey",
+            revieweeId: provId,
+            revieweeRole: "provider",
+            revieweeName: "Subrata Karmakar",
+            serviceName: "Fan Repair",
+            providerName: "Subrata Karmakar",
+            rating: 5,
+            comment: "",
+            verifiedBooking: true,
+            createdAt: new Date(),
+        } as never);
+        vi.spyOn(CustomerReviewModel, "aggregate").mockResolvedValueOnce([] as never);
+
+        const created = await customerService.createReview(custId.toHexString(), {
+            bookingId: "BK-802",
+            rating: 5,
+            comment: "",
+        });
+        expect(created.rating).toBe(5);
+        expect(saveMock).toHaveBeenCalledTimes(1);
     });
 
     it("prevents duplicate reviews and enforces customer ownership", async () => {
@@ -80,21 +108,30 @@ describe("Batch 8: SRS Review Eligibility (PAYMENT_COMPLETED only), Optional Com
             fullName: "Meera Dey",
         } as never);
 
-        // Cross-customer booking -> 404
-        vi.spyOn(BookingModel, "findOne").mockReturnValueOnce(mockQuery(null) as never);
+        // Cross-customer booking -> 403 FORBIDDEN
+        vi.spyOn(BookingModel, "findOne").mockReturnValueOnce(
+            mockQuery({
+                bookingId: "BK-OTHER",
+                customerId: new Types.ObjectId(),
+                providerId: new Types.ObjectId(),
+                status: "CUSTOMER_CONFIRMED",
+            }) as never
+        );
         await expect(
             customerService.createReview(custId.toHexString(), {
                 bookingId: "BK-OTHER",
                 rating: 4,
             })
-        ).rejects.toThrowError(/not found/i);
+        ).rejects.toMatchObject({ statusCode: 403, code: "FORBIDDEN" });
 
         // Already reviewed -> 409
         vi.spyOn(BookingModel, "findOne").mockReturnValueOnce(
             mockQuery({
                 bookingId: "BK-803",
                 customerId: custId,
+                providerId: new Types.ObjectId(),
                 status: "PAYMENT_COMPLETED",
+                confirmedAt: new Date(),
             }) as never
         );
         vi.spyOn(CustomerReviewModel, "exists").mockResolvedValueOnce({

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Types } from "mongoose";
 import { AdminAuditLogModel } from "./adminAuditLog.model.js";
 import { PlatformPreferencesModel } from "./platformPreferences.model.js";
-import { adminServiceRequestService } from "./adminServiceRequest.service.js";
+import { adminServiceRequestService, deriveDispatchStatus } from "./adminServiceRequest.service.js";
 import {
     BookingModel,
     ProviderNotificationModel,
@@ -240,5 +240,46 @@ describe("Admin Service Request Management", () => {
         await expect(
             providerService.respondToRequest(String(PROVIDER_2_ID), "REQ-4001", "accept")
         ).rejects.toMatchObject({ code: "OFFER_ALREADY_ASSIGNED", statusCode: 409 });
+    });
+
+    it("synchronizes Admin dispatchStatus with Customer and Provider ServiceOffer/Booking transitions", () => {
+        expect(
+            deriveDispatchStatus({ status: "NO_MATCH", dispatchStatus: "PENDING_REVIEW" })
+        ).toBe("NO_MATCH");
+
+        expect(
+            deriveDispatchStatus(
+                { status: "ACCEPTED", dispatchStatus: "PROVIDER_ASSIGNED" },
+                { status: "PROVIDER_ACCEPTED" }
+            )
+        ).toBe("PROVIDER_ACCEPTED");
+
+        expect(
+            deriveDispatchStatus(
+                { status: "ACCEPTED", dispatchStatus: "PROVIDER_ASSIGNED" },
+                { status: "PROVIDER_EN_ROUTE" }
+            )
+        ).toBe("IN_PROGRESS");
+
+        expect(
+            deriveDispatchStatus(
+                { status: "ACCEPTED", dispatchStatus: "ASSIGNED" },
+                { status: "SERVICE_COMPLETED" }
+            )
+        ).toBe("COMPLETED");
+
+        expect(
+            deriveDispatchStatus(
+                { status: "ACCEPTED", dispatchStatus: "ASSIGNED" },
+                { status: "CUSTOMER_CONFIRMED" }
+            )
+        ).toBe("CUSTOMER_CONFIRMED");
+
+        expect(
+            deriveDispatchStatus(
+                { status: "CANCELLED", dispatchStatus: "ASSIGNED" },
+                { status: "CANCELLED" }
+            )
+        ).toBe("CANCELLED");
     });
 });

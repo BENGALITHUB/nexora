@@ -219,6 +219,7 @@ export interface ProviderPublicReviewItem {
 
 export interface ProviderDetailData extends ServiceProfessionalItem {
     joinedAt?: string;
+    ratingDistribution?: { 5: number; 4: number; 3: number; 2: number; 1: number };
     reviews: ProviderPublicReviewItem[];
 }
 
@@ -441,12 +442,38 @@ export interface CustomerReviewItem {
     reviewId: string;
     bookingId: string;
     serviceName: string;
+    reviewerRole?: "customer" | "provider";
+    reviewerName?: string;
+    revieweeRole?: "customer" | "provider";
+    revieweeName?: string;
     providerName: string;
     rating: number;
     comment: string;
+    moderationStatus?: "PUBLISHED" | "FLAGGED" | "HIDDEN" | "REMOVED" | "REVISION_REQUIRED";
+    revisionRequested?: boolean;
+    revisionReason?: string;
+    submittedAt?: string;
     date: string;
     verifiedBooking: boolean;
     providerReply?: string;
+}
+
+export interface ReviewEligibilityResponse {
+    bookingId: string;
+    eligible: boolean;
+    reasonCode: string;
+    reason: string;
+    reviewerRole: "customer" | "provider";
+    revieweeId: string;
+    revieweeRole: "customer" | "provider";
+    revieweeName: string;
+    confirmedAt: string | null;
+    expiresAt: string | null;
+    remainingDays: number;
+    remainingHours: number;
+    windowDays: number;
+    alreadyReviewed: boolean;
+    existingReviewId: string | null;
 }
 
 export interface CustomerSavedAddressItem {
@@ -601,6 +628,7 @@ export function formatDisplayDate(value?: string): string {
         return value;
     }
     return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -614,6 +642,7 @@ export function formatDisplayDateTime(value?: string): string {
         return value;
     }
     return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -810,6 +839,8 @@ export interface CreateServiceRequestInput {
     serviceName: string;
     description: string;
     address: string;
+    formattedAddress?: string;
+    placeId?: string;
     city: string;
     pinCode: string;
     latitude?: number;
@@ -836,6 +867,8 @@ export async function createServiceRequest(
         formData.append("serviceName", data.serviceName);
         formData.append("description", data.description);
         formData.append("address", data.address);
+        if (data.formattedAddress) formData.append("formattedAddress", data.formattedAddress);
+        if (data.placeId) formData.append("placeId", data.placeId);
         formData.append("city", data.city);
         formData.append("pinCode", data.pinCode);
         if (typeof data.latitude === "number") formData.append("latitude", String(data.latitude));
@@ -988,10 +1021,16 @@ export function getCustomerPayments(): Promise<CustomerPaymentItem[]> {
 }
 
 // 7. Reviews
+export function checkCustomerReviewEligibility(bookingId: string): Promise<ReviewEligibilityResponse> {
+    return customerApi<ReviewEligibilityResponse>(
+        `/reviews/eligibility/${encodeURIComponent(bookingId)}`
+    );
+}
+
 export function submitReview(data: {
     bookingId: string;
     rating: number;
-    comment: string;
+    comment?: string;
 }): Promise<CustomerReviewItem> {
     return customerApi<CustomerReviewItem>("/customers/reviews", {
         method: "POST",
@@ -1001,6 +1040,29 @@ export function submitReview(data: {
 
 export function getCustomerReviews(): Promise<CustomerReviewItem[]> {
     return customerApi<CustomerReviewItem[]>("/customers/reviews");
+}
+
+export function reviseCustomerReview(
+    reviewId: string,
+    comment: string
+): Promise<CustomerReviewItem> {
+    return customerApi<CustomerReviewItem>(
+        `/reviews/${encodeURIComponent(reviewId)}/revise`,
+        {
+            method: "PATCH",
+            body: JSON.stringify({ comment }),
+        }
+    );
+}
+
+export function getCustomerReceivedReviews(): Promise<{
+    summary: { totalReviews: number; averageRating: number };
+    items: CustomerReviewItem[];
+}> {
+    return customerApi<{
+        summary: { totalReviews: number; averageRating: number };
+        items: CustomerReviewItem[];
+    }>("/reviews/received");
 }
 
 // 8. Messages & Conversations

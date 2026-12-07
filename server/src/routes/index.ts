@@ -15,6 +15,9 @@ import { notificationRouter } from "./notification.routes.js";
 import { chatRouter } from "./chat.routes.js";
 import { complaintRouter } from "./complaint.routes.js";
 import { manpowerRouter } from "./manpower.routes.js";
+import { reviewRouter } from "./review.routes.js";
+import { ongoingEnquiryRouter } from "./ongoingEnquiry.routes.js";
+import { ongoingEngagementRouter } from "./ongoingEngagement.routes.js";
 import { env } from "../config/environment.js";
 
 export {
@@ -34,6 +37,9 @@ export {
     chatRouter,
     complaintRouter,
     manpowerRouter,
+    reviewRouter,
+    ongoingEnquiryRouter,
+    ongoingEngagementRouter,
 };
 
 export const apiRouter = express.Router();
@@ -68,5 +74,8 @@ apiRouter.use("/notifications", notificationRouter);
 apiRouter.use("/chat", chatRouter);
 apiRouter.use("/complaints", complaintRouter);
 apiRouter.use("/manpower", manpowerRouter);
+apiRouter.use("/reviews", reviewRouter);
+apiRouter.use("/ongoing-enquiries", ongoingEnquiryRouter);
+apiRouter.use("/ongoing-engagements", ongoingEngagementRouter);
 
 export default apiRouter;

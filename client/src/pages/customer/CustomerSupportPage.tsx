@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { PortalHeaderBanner } from "../../components/common/PortalHeaderBanner";
 import { useOutletContext } from "react-router-dom";
 import {
     HelpCircle,
@@ -13,21 +14,13 @@ import {
     ChevronUp,
     ShieldAlert,
     RefreshCw,
-    MessageSquare,
 } from "lucide-react";
 import {
     getCustomerSupportTickets,
     createComplaint,
-    getCustomerTicketMessages,
-    sendCustomerTicketMessage,
     formatDisplayDateTime,
     type CustomerComplaintItem,
 } from "../../features/customer/customerApi";
-import {
-    TicketAttachmentPicker,
-    TicketAttachmentsList,
-} from "../../components/support/TicketAttachmentPicker";
-import { TicketSupportChatBox } from "../../components/support/TicketSupportChatBox";
 
 interface OutletContextType {
     refreshData: () => Promise<void>;
@@ -45,7 +38,6 @@ export const CustomerSupportPage: React.FC = () => {
     const [bookingId, setBookingId] = useState("");
     const [subject, setSubject] = useState("");
     const [description, setDescription] = useState("");
-    const [attachments, setAttachments] = useState<File[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
 
@@ -77,16 +69,13 @@ export const CustomerSupportPage: React.FC = () => {
                 subject,
                 description,
                 bookingId: bookingId.trim() || undefined,
-                attachments,
             });
             setTickets((prev) => [newTicket, ...prev]);
-            setExpandedTicketId(newTicket.id);
             await refreshData();
             showToast(`Support Ticket #${newTicket.ticketId} registered! Our team will contact you shortly.`);
             setSubject("");
             setDescription("");
             setBookingId("");
-            setAttachments([]);
         } catch (err) {
             showToast(
                 err instanceof Error
@@ -145,59 +134,61 @@ export const CustomerSupportPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div>
-                <h1 className="text-xl sm:text-2xl font-black text-[#101F30] dark:text-[#F8F6F1] tracking-tight">
-                    Help & Customer Support
-                </h1>
-                <p className="text-xs sm:text-sm text-[#83918D] mt-0.5">
-                    We're here to help! Contact the Dinhata operational support desk or file an official ticket.
-                </p>
-            </div>
+            <PortalHeaderBanner>
+                <div>
+                    <h1 className="text-2xl font-extrabold text-[#1C1B18] dark:text-[#F8FAFC] tracking-tight">
+                        Help & Customer Support
+                    </h1>
+                    <p className="text-xs sm:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
+                        We're here to help! Contact the Dinhata operational support desk or file an official ticket.
+                    </p>
+                </div>
+            </PortalHeaderBanner>
 
             {/* Helpline Contact Banners */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] rounded-2xl p-5 shadow-sm flex items-start gap-3.5">
-                    <div className="p-3 rounded-xl bg-[#C6A56B]/15 text-[#C6A56B]">
+                <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] flex items-start gap-3.5">
+                    <div className="p-3 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46]">
                         <PhoneCall className="w-5 h-5" />
                     </div>
                     <div>
-                        <div className="text-xs font-bold text-[#83918D] uppercase tracking-wider">Helpline Number</div>
+                        <div className="text-xs font-bold text-[#8C877E] uppercase tracking-wider">Helpline Number</div>
                         <a
                             href="tel:+913582224890"
-                            className="text-base font-black text-[#101F30] dark:text-[#F8F6F1] hover:text-[#C6A56B] transition block mt-0.5"
+                            className="text-base font-extrabold text-[#1C1B18] dark:text-[#F8FAFC] hover:text-[#9E7F46] transition block mt-0.5"
                         >
                             +91 3582 224890
                         </a>
-                        <div className="text-[11px] text-[#83918D] mt-0.5">8:00 AM – 9:00 PM, All Days</div>
+                        <div className="text-[11px] text-[#8C877E] mt-0.5">8:00 AM – 9:00 PM, All Days</div>
                     </div>
                 </div>
 
-                <div className="bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] rounded-2xl p-5 shadow-sm flex items-start gap-3.5">
-                    <div className="p-3 rounded-xl bg-blue-500/15 text-blue-500">
+                <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] flex items-start gap-3.5">
+                    <div className="p-3 rounded-xl bg-[#F2EFE9] dark:bg-[#1B2434] text-[#1C1B18] dark:text-[#E2B94B]">
                         <Mail className="w-5 h-5" />
                     </div>
                     <div>
-                        <div className="text-xs font-bold text-[#83918D] uppercase tracking-wider">Email Support</div>
+                        <div className="text-xs font-bold text-[#8C877E] uppercase tracking-wider">Email Support</div>
                         <a
                             href="mailto:support@nexora.in"
-                            className="text-base font-black text-[#101F30] dark:text-[#F8F6F1] hover:text-[#C6A56B] transition block mt-0.5"
+                            className="text-base font-extrabold text-[#1C1B18] dark:text-[#F8FAFC] hover:text-[#9E7F46] transition block mt-0.5"
                         >
                             support@nexora.in
                         </a>
-                        <div className="text-[11px] text-[#83918D] mt-0.5">Response within 2-4 hours</div>
+                        <div className="text-[11px] text-[#8C877E] mt-0.5">Response within 2-4 hours</div>
                     </div>
                 </div>
 
-                <div className="bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] rounded-2xl p-5 shadow-sm flex items-start gap-3.5">
+                <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] flex items-start gap-3.5">
                     <div className="p-3 rounded-xl bg-rose-500/15 text-rose-500">
                         <ShieldAlert className="w-5 h-5" />
                     </div>
                     <div>
-                        <div className="text-xs font-bold text-[#83918D] uppercase tracking-wider">Grievance Cell</div>
-                        <div className="text-base font-black text-[#101F30] dark:text-[#F8F6F1] mt-0.5">
+                        <div className="text-xs font-bold text-[#8C877E] uppercase tracking-wider">Grievance Cell</div>
+                        <div className="text-base font-extrabold text-[#1C1B18] dark:text-[#F8FAFC] mt-0.5">
                             Dinhata Hub
                         </div>
-                        <div className="text-[11px] text-[#83918D] mt-0.5">Main Road, Ward 4, Cooch Behar</div>
+                        <div className="text-[11px] text-[#8C877E] mt-0.5">Main Road, Ward 4, Cooch Behar</div>
                     </div>
                 </div>
             </div>
@@ -205,16 +196,16 @@ export const CustomerSupportPage: React.FC = () => {
             {/* Raise Ticket Form & Instructions */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Form */}
-                <div className="lg:col-span-2 bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] rounded-2xl p-6 shadow-sm">
-                    <div className="flex items-center gap-2.5 pb-4 border-b border-[#E9E5DD] dark:border-[#1E344F]">
-                        <div className="p-2 rounded-xl bg-[#C6A56B]/15 text-[#C6A56B]">
+                <div className="lg:col-span-2 bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)]">
+                    <div className="flex items-center gap-2.5 pb-4 border-b border-[#EAE6DC] dark:border-[#1E293B]">
+                        <div className="p-2 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46]">
                             <FileText className="w-5 h-5" />
                         </div>
                         <div>
-                            <h2 className="text-base font-black text-[#101F30] dark:text-[#F8F6F1]">
+                            <h2 className="text-base font-extrabold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Submit a Support Ticket / Complaint
                             </h2>
-                            <p className="text-[11px] text-[#83918D]">
+                            <p className="text-[11px] text-[#8C877E]">
                                 We guarantee review and resolution within 24 operational hours.
                             </p>
                         </div>
@@ -224,13 +215,13 @@ export const CustomerSupportPage: React.FC = () => {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             {/* Category */}
                             <div>
-                                <label className="block text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wider mb-1.5">
+                                <label className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-1.5">
                                     Issue Category
                                 </label>
                                 <select
                                     value={category}
                                     onChange={(e) => setCategory(e.target.value as CustomerComplaintItem["category"])}
-                                    className="w-full px-3 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                                    className="w-full px-3 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                                 >
                                     <option value="CUSTOMER_ISSUE">Technician / Service Quality</option>
                                     <option value="PAYMENT_DISPUTE">Payment Dispute or Extra Charges</option>
@@ -242,22 +233,22 @@ export const CustomerSupportPage: React.FC = () => {
 
                             {/* Booking ID */}
                             <div>
-                                <label className="block text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wider mb-1.5">
-                                    Related Booking ID <span className="text-[10px] text-[#83918D] lowercase font-normal">(optional)</span>
+                                <label className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-1.5">
+                                    Related Booking ID <span className="text-[10px] text-[#8C877E] lowercase font-normal">(optional)</span>
                                 </label>
                                 <input
                                     type="text"
                                     value={bookingId}
                                     onChange={(e) => setBookingId(e.target.value)}
                                     placeholder="E.g. BK-2026-1049"
-                                    className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                                    className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                                 />
                             </div>
                         </div>
 
                         {/* Subject */}
                         <div>
-                            <label className="block text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wider mb-1.5">
+                            <label className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-1.5">
                                 Subject / Summary of Issue
                             </label>
                             <input
@@ -266,13 +257,13 @@ export const CustomerSupportPage: React.FC = () => {
                                 value={subject}
                                 onChange={(e) => setSubject(e.target.value)}
                                 placeholder="E.g. Plumber requested extra material charge without bill"
-                                className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                             />
                         </div>
 
                         {/* Description */}
                         <div>
-                            <label className="block text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wider mb-1.5">
+                            <label className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-1.5">
                                 Detailed Explanation
                             </label>
                             <textarea
@@ -281,22 +272,15 @@ export const CustomerSupportPage: React.FC = () => {
                                 value={description}
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder="Please provide specific details including time, technician conduct, or discrepancies…"
-                                className="w-full px-4 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                                className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                             />
                         </div>
-
-                        {/* File Attachments */}
-                        <TicketAttachmentPicker
-                            id="customer-ticket-attachments"
-                            files={attachments}
-                            onChange={setAttachments}
-                        />
 
                         <div className="flex items-center justify-end pt-2">
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black bg-[#C6A56B] text-[#0A1420] hover:bg-[#E0C797] disabled:opacity-50 transition shadow-sm"
+                                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[#1C1B18] text-white hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:text-[#0B111A] dark:hover:bg-[#E2B94B] disabled:opacity-50 transition shadow-xs"
                             >
                                 <Send className="w-3.5 h-3.5" />
                                 {submitting ? "Submitting Ticket…" : "Submit Ticket"}
@@ -307,35 +291,35 @@ export const CustomerSupportPage: React.FC = () => {
 
                 {/* FAQ Quick Answers */}
                 <div className="space-y-4">
-                    <div className="bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] rounded-2xl p-5 shadow-sm space-y-3">
-                        <div className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider text-[#C6A56B]">
+                    <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-5 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-3">
+                        <div className="flex items-center gap-2 font-bold text-xs uppercase tracking-wider text-[#9E7F46]">
                             <HelpCircle className="w-4 h-4" /> Frequently Asked Questions
                         </div>
 
                         <div className="space-y-3 pt-2 text-xs">
-                            <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                                <h4 className="font-bold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                            <div className="border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                                <h4 className="font-bold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                     How does the Service Start OTP work?
                                 </h4>
-                                <p className="text-[#83918D] leading-relaxed text-[11px]">
+                                <p className="text-[#8C877E] leading-relaxed text-[11px]">
                                     Never share your 4-digit OTP until the technician is physically at your doorstep with equipment and ready to begin work.
                                 </p>
                             </div>
 
-                            <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                                <h4 className="font-bold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                            <div className="border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                                <h4 className="font-bold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                     What if the technician arrives late?
                                 </h4>
-                                <p className="text-[#83918D] leading-relaxed text-[11px]">
+                                <p className="text-[#8C877E] leading-relaxed text-[11px]">
                                     You can track provider status live or call them directly from the Bookings page. If they are over 45 minutes late, you may cancel with zero penalty.
                                 </p>
                             </div>
 
                             <div>
-                                <h4 className="font-bold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                <h4 className="font-bold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                     Can I pay with UPI or Cash?
                                 </h4>
-                                <p className="text-[#83918D] leading-relaxed text-[11px]">
+                                <p className="text-[#8C877E] leading-relaxed text-[11px]">
                                     Yes! NEXORA supports direct cash payments to the provider upon completion or UPI QR scan with an instant digital receipt.
                                 </p>
                             </div>
@@ -345,17 +329,17 @@ export const CustomerSupportPage: React.FC = () => {
             </div>
 
             {/* Previous Tickets History */}
-            <div className="bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] rounded-2xl p-6 shadow-sm space-y-4">
-                <div className="flex items-center justify-between pb-4 border-b border-[#E9E5DD] dark:border-[#1E344F]">
+            <div className="bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] rounded-[20px] p-6 shadow-[0_2px_8px_rgba(17,49,34,0.03)] space-y-4">
+                <div className="flex items-center justify-between pb-4 border-b border-[#EAE6DC] dark:border-[#1E293B]">
                     <div>
-                        <h2 className="text-base font-black text-[#101F30] dark:text-[#F8F6F1]">
+                        <h2 className="text-base font-extrabold text-[#1C1B18] dark:text-[#F8FAFC]">
                             Your Support Ticket History
                         </h2>
-                        <p className="text-xs text-[#83918D]">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             Track ongoing investigations and resolution statuses for filed complaints.
                         </p>
                     </div>
-                    <span className="text-xs font-bold text-[#83918D]">
+                    <span className="text-xs font-bold text-[#8C877E]">
                         {tickets.length} {tickets.length === 1 ? "Ticket" : "Tickets"}
                     </span>
                 </div>
@@ -374,11 +358,11 @@ export const CustomerSupportPage: React.FC = () => {
                 )}
 
                 {loading ? (
-                    <div className="text-center py-8 text-xs font-bold text-[#83918D]">
+                    <div className="text-center py-8 text-xs font-bold text-[#8C877E]">
                         Loading tickets…
                     </div>
                 ) : tickets.length === 0 ? (
-                    <div className="text-center py-8 text-xs text-[#83918D]">
+                    <div className="text-center py-8 text-xs text-[#8C877E]">
                         You haven't filed any support complaints. Everything looks smooth!
                     </div>
                 ) : (
@@ -388,69 +372,46 @@ export const CustomerSupportPage: React.FC = () => {
                             return (
                                 <div
                                     key={t.id || t.ticketId}
-                                    className="border border-[#E9E5DD] dark:border-[#1E344F] rounded-xl p-4 hover:border-[#C6A56B]/50 transition bg-[#F8F6F1]/50 dark:bg-[#0A1420]/50"
+                                    className="border border-[#EAE6DC] dark:border-[#1E293B] rounded-2xl p-4 hover:border-[#B89A56]/50 transition bg-[#FAF8F4]/80 dark:bg-[#0B111A]/70"
                                 >
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div className="flex items-center gap-3">
-                                            <span className="font-mono text-xs font-bold text-[#C6A56B]">
+                                            <span className="font-mono text-xs font-bold text-[#9E7F46] dark:text-[#E2B94B]">
                                                 #{t.ticketId}
                                             </span>
-                                            <span className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                            <span className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                 {t.subject}
                                             </span>
                                         </div>
-                                        <div className="flex items-center gap-2.5">
+                                        <div className="flex items-center gap-3">
                                             {getStatusBadge(t.status)}
                                             <button
                                                 type="button"
                                                 onClick={() => setExpandedTicketId(isExpanded ? null : t.id)}
-                                                className="inline-flex items-center gap-1 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] px-2.5 py-1 text-[11px] font-bold text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B] transition"
+                                                className="p-1 text-[#8C877E] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC]"
                                             >
-                                                <MessageSquare className="w-3.5 h-3.5 text-[#C6A56B]" />
-                                                <span>{isExpanded ? "Hide Chat" : "Support Chat"}</span>
-                                                {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                                                {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                                             </button>
                                         </div>
                                     </div>
 
-                                    <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#83918D] mt-2">
+                                    <div className="flex items-center gap-4 text-[11px] text-[#8C877E] mt-2">
                                         <span>Category: {getCategoryLabel(t.category)}</span>
                                         {t.bookingId && <span>Booking: {t.bookingId}</span>}
                                         <span>Filed: {formatDisplayDateTime(t.createdAt)}</span>
-                                        {t.attachments && t.attachments.length > 0 && (
-                                            <span>{t.attachments.length} file(s) attached</span>
-                                        )}
                                     </div>
 
                                     {isExpanded && (
-                                        <div className="mt-3 pt-3 border-t border-[#E9E5DD] dark:border-[#1E344F] space-y-3 text-xs">
-                                            <p className="text-[#101F30] dark:text-[#F8F6F1] font-semibold">
+                                        <div className="mt-3 pt-3 border-t border-[#EAE6DC] dark:border-[#1E293B] space-y-2 text-xs">
+                                            <p className="text-[#1C1B18] dark:text-[#F8FAFC] font-semibold">
                                                 {t.description}
                                             </p>
-                                            <TicketAttachmentsList attachments={t.attachments} />
                                             {t.resolutionNote && (
-                                                <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300">
+                                                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300">
                                                     <span className="font-bold block">Resolution Note from Admin:</span>
                                                     {t.resolutionNote}
                                                 </div>
                                             )}
-                                            <TicketSupportChatBox
-                                                key={t.ticketId}
-                                                ticketId={t.ticketId}
-                                                ticketStatus={t.status}
-                                                viewerRole="customer"
-                                                fetchMessages={getCustomerTicketMessages}
-                                                sendMessage={sendCustomerTicketMessage}
-                                                onStatusUpdate={(nextStatus) => {
-                                                    setTickets((prev) =>
-                                                        prev.map((item) =>
-                                                            item.ticketId === t.ticketId
-                                                                ? { ...item, status: nextStatus }
-                                                                : item
-                                                        )
-                                                    );
-                                                }}
-                                            />
                                         </div>
                                     )}
                                 </div>

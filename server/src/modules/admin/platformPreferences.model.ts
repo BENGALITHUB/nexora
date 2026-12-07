@@ -99,6 +99,11 @@ export interface PlatformPreferences {
     chat?: {
         readOnlyHoursAfterClosure: number;
     };
+    ongoingEnquiries?: {
+        enabled: boolean;
+        defaultExpiryDays: number;
+        maxExtensions: number;
+    };
     legalPolicies?: LegalPoliciesConfig;
     updatedBy?: Schema.Types.ObjectId;
 }
@@ -223,6 +228,11 @@ const platformPreferencesSchema = new Schema<PlatformPreferencesDocument>(
         },
         chat: {
             readOnlyHoursAfterClosure: { type: Number, default: 24, min: 0, max: 720 },
+        },
+        ongoingEnquiries: {
+            enabled: { type: Boolean, default: true },
+            defaultExpiryDays: { type: Number, default: 7, min: 1, max: 90 },
+            maxExtensions: { type: Number, default: 3, min: 0, max: 10 },
         },
         legalPolicies: {
             customer: {

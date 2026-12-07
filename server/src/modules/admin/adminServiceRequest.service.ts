@@ -1,4 +1,4 @@
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { ApiError } from "../../utils/apiError.js";
 import { resolveAssetUrl } from "../../utils/cloudinary.js";
 import { recordAuditLog } from "./adminAuditLog.model.js";
@@ -11,6 +11,17 @@ import {
 import { CustomerNotificationModel } from "../customers/customer.model.js";
 import { UserModel } from "../users/user.model.js";
 import { categoryService } from "../categories/category.service.js";
+import { isProviderAvailableForSlot } from "../providers/provider.service.js";
+import { OngoingEngagementModel } from "../ongoingEnquiries/ongoingEngagement.model.js";
+import { acquireProviderScheduleLock } from "../ongoingEnquiries/providerScheduleGuard.model.js";
+import {
+    canQueryModel,
+    checkOneTimeSlotConflicts,
+    getEngagementOccurrenceForDate,
+    intervalsOverlap,
+    parseTimeToMinutes,
+    resolveOneTimeServiceDurationMinutes,
+} from "../ongoingEnquiries/recurringSchedule.service.js";
 import { sendManpowerEventEmail } from "../../services/email/email.service.js";
 import { matchingService } from "../matching/matching.service.js";
 
@@ -35,15 +46,72 @@ const RADIUS_BANDS = [
     { round: 3, minKm: 0, maxKm: 20 },
 ] as const;
 
-export function deriveDispatchStatus(offer: any): string {
-    if (offer.dispatchStatus) return offer.dispatchStatus;
-    if (offer.status === "ACCEPTED") return "PROVIDER_ACCEPTED";
-    if (offer.status === "REJECTED") return "REJECTED";
-    if (offer.status === "CANCELLED") return "CANCELLED";
-    if (offer.status === "EXPIRED") return "EXPIRED";
-    if (offer.status === "NO_MATCH") return "NO_MATCH";
-    if (offer.status === "MATCHING") return "MATCHING";
-    if (offer.reviewStatus === "APPROVED") {
+export function deriveDispatchStatus(offer: any, linkedBooking?: any): string {
+    const bookingStatus = String(linkedBooking?.status || "").toUpperCase();
+    const offerStatus = String(offer?.status || "").toUpperCase();
+    const rawDispatch = String(offer?.dispatchStatus || "").toUpperCase();
+
+    if (
+        offerStatus === "CANCELLED" ||
+        bookingStatus === "CANCELLED" ||
+        rawDispatch === "CANCELLED"
+    ) {
+        return "CANCELLED";
+    }
+    if (
+        offerStatus === "REJECTED" ||
+        offer?.reviewStatus === "REJECTED" ||
+        rawDispatch === "REJECTED"
+    ) {
+        return "REJECTED";
+    }
+    if (offerStatus === "EXPIRED" || rawDispatch === "EXPIRED") {
+        return "EXPIRED";
+    }
+
+    if (bookingStatus === "CUSTOMER_CONFIRMED") return "CUSTOMER_CONFIRMED";
+    if (
+        ["SERVICE_COMPLETED", "PAYMENT_COMPLETED", "RATING_COMPLETED"].includes(
+            bookingStatus
+        )
+    ) {
+        return "COMPLETED";
+    }
+    if (
+        ["PROVIDER_EN_ROUTE", "PROVIDER_ARRIVED", "SERVICE_STARTED"].includes(
+            bookingStatus
+        )
+    ) {
+        return "IN_PROGRESS";
+    }
+    if (bookingStatus === "PROVIDER_ACCEPTED") return "PROVIDER_ACCEPTED";
+    if (bookingStatus === "PROVIDER_ASSIGNED") {
+        if (
+            offerStatus === "ACCEPTED" ||
+            rawDispatch === "PROVIDER_ACCEPTED" ||
+            rawDispatch === "PROVIDER_ASSIGNED"
+        ) {
+            return "PROVIDER_ACCEPTED";
+        }
+        return "ASSIGNED";
+    }
+
+    if (
+        offerStatus === "ACCEPTED" ||
+        rawDispatch === "PROVIDER_ACCEPTED" ||
+        rawDispatch === "PROVIDER_ASSIGNED"
+    ) {
+        return "PROVIDER_ACCEPTED";
+    }
+    if (
+        offerStatus === "NO_MATCH" &&
+        (!rawDispatch || rawDispatch === "PENDING_REVIEW" || rawDispatch === "NO_MATCH")
+    ) {
+        return "NO_MATCH";
+    }
+    if (offer?.dispatchStatus) return offer.dispatchStatus;
+    if (offerStatus === "MATCHING") return "MATCHING";
+    if (offer?.reviewStatus === "APPROVED") {
         return offer.dispatchOffers?.length > 0 || offer.providerId
             ? "OFFER_SENT"
             : "APPROVED";
@@ -116,11 +184,59 @@ export class AdminServiceRequestService {
         const filter: Record<string, unknown> = {};
 
         if (query.status && query.status !== "ALL") {
-            filter.$or = [
+            const statusOr: Record<string, unknown>[] = [
                 { dispatchStatus: query.status },
                 { reviewStatus: query.status },
                 { status: query.status },
             ];
+            if (query.status === "PROVIDER_ACCEPTED") {
+                statusOr.push(
+                    { dispatchStatus: "PROVIDER_ASSIGNED" },
+                    { status: "ACCEPTED" }
+                );
+            } else if (
+                query.status === "IN_PROGRESS" ||
+                query.status === "COMPLETED" ||
+                query.status === "CUSTOMER_CONFIRMED" ||
+                query.status === "CANCELLED"
+            ) {
+                const bookingStatusesByDispatch: Record<string, string[]> = {
+                    IN_PROGRESS: [
+                        "PROVIDER_EN_ROUTE",
+                        "PROVIDER_ARRIVED",
+                        "SERVICE_STARTED",
+                    ],
+                    COMPLETED: [
+                        "SERVICE_COMPLETED",
+                        "PAYMENT_COMPLETED",
+                        "RATING_COMPLETED",
+                    ],
+                    CUSTOMER_CONFIRMED: ["CUSTOMER_CONFIRMED"],
+                    CANCELLED: ["CANCELLED"],
+                };
+                const targetBookingStatuses =
+                    bookingStatusesByDispatch[query.status] || [];
+                if (targetBookingStatuses.length > 0) {
+                    const matchedBookings = await BookingModel.find({
+                        status: { $in: targetBookingStatuses },
+                    } as any)
+                        .select("offerId bookingId")
+                        .lean();
+                    const matchedOfferIds = matchedBookings
+                        .map((b: any) => b.offerId)
+                        .filter(Boolean);
+                    const matchedBookingIds = matchedBookings
+                        .map((b: any) => b.bookingId)
+                        .filter(Boolean);
+                    if (matchedOfferIds.length > 0) {
+                        statusOr.push({ offerId: { $in: matchedOfferIds } });
+                    }
+                    if (matchedBookingIds.length > 0) {
+                        statusOr.push({ bookingId: { $in: matchedBookingIds } });
+                    }
+                }
+            }
+            filter.$or = statusOr;
         }
         if (query.urgency && query.urgency !== "ALL") {
             filter.urgency = query.urgency;
@@ -201,7 +317,7 @@ export class AdminServiceRequestService {
         return {
             items: items.map((o: any) => {
                 const linkedBooking = o.bookingId ? bookingById.get(o.bookingId) : undefined;
-                const ds = deriveDispatchStatus(o);
+                const ds = deriveDispatchStatus(o, linkedBooking);
                 const assigned = isActuallyAssigned(o, linkedBooking);
                 const assignedProviderName =
                     assigned && (o.providerId?.fullName || o.matchingMeta?.providerAssignedName)
@@ -289,7 +405,7 @@ export class AdminServiceRequestService {
             request: {
                 ...offer,
                 id: offer.offerId,
-                dispatchStatus: deriveDispatchStatus(offer),
+                dispatchStatus: deriveDispatchStatus(offer, linkedBooking),
                 reviewStatus: offer.reviewStatus || "PENDING_REVIEW",
                 mediaAttachments: attachments,
                 isAssigned: isActuallyAssigned(offer, linkedBooking),
@@ -429,6 +545,33 @@ export class AdminServiceRequestService {
             search: filters?.search,
             availableOnly: filters?.availableOnly,
         });
+
+        const offerStartMins = parseTimeToMinutes(offer.preferredTime);
+        if (offerStartMins !== null && candidates.length > 0 && canQueryModel(OngoingEngagementModel)) {
+            const activeEngagements = await OngoingEngagementModel.find({
+                providerId: { $in: candidates.map((c: any) => c.id) },
+                status: "ACTIVE",
+            })
+                .select("providerId agreedFrequency startDate endDate durationType recurringSchedule")
+                .lean();
+            const offerDurationMins = await resolveOneTimeServiceDurationMinutes({
+                serviceName: offer.serviceName,
+                category: offer.category,
+            });
+            const offerEndMins = offerStartMins + offerDurationMins;
+            const ongoingBusySet = new Set<string>();
+            for (const eng of activeEngagements as any[]) {
+                const occ = getEngagementOccurrenceForDate(eng, offer.requestedDate);
+                if (occ && intervalsOverlap(offerStartMins, offerEndMins, occ.startMinutes, occ.endMinutes)) {
+                    ongoingBusySet.add(String(eng.providerId));
+                }
+            }
+            return candidates.map((c: any) => ({
+                ...c,
+                hasConflict: Boolean(c.hasConflict) || ongoingBusySet.has(String(c.id)),
+            }));
+        }
+
         return candidates;
     }
 
@@ -522,131 +665,199 @@ export class AdminServiceRequestService {
 
         const now = new Date();
         const prev = deriveDispatchStatus(offer);
-        offer.providerId = provider._id;
-        offer.reviewStatus = "APPROVED";
-        offer.reviewedBy = offer.reviewedBy || new Types.ObjectId(admin.id);
-        offer.reviewedByName = offer.reviewedByName || admin.fullName;
-        offer.reviewedAt = offer.reviewedAt || now;
 
-        if (mode === "OFFER") {
-            const expiresAt = new Date(now.getTime() + 15 * 60_000);
-            offer.status = "PENDING";
-            offer.dispatchStatus = "OFFER_SENT";
-            offer.expiresAt = expiresAt;
-            offer.dispatchOffers = offer.dispatchOffers || [];
-            offer.dispatchOffers.push({
-                providerId: provider._id,
-                providerName: provider.fullName,
-                roundBand: 1,
-                sentAt: now,
-                expiresAt,
-                status: "PENDING",
-            });
-            offer.matchingMeta = {
-                candidatesEvaluated: (offer.matchingMeta?.candidatesEvaluated || 0) + 1,
-                radiusTierKm: offer.matchingMeta?.radiusTierKm ?? 10,
-                currentRound: offer.matchingMeta?.currentRound ?? 1,
-            };
-        } else {
-            offer.status = "ACCEPTED";
-            offer.dispatchStatus = "ASSIGNED";
-            offer.matchingMeta = {
-                candidatesEvaluated: (offer.matchingMeta?.candidatesEvaluated || 0) + 1,
-                radiusTierKm: offer.matchingMeta?.radiusTierKm ?? 10,
-                currentRound: offer.matchingMeta?.currentRound ?? 1,
-                providerAssignedName: provider.fullName,
-            };
-            // Close any other pending offers
-            if (Array.isArray(offer.dispatchOffers)) {
-                offer.dispatchOffers = offer.dispatchOffers.map((d: any) => ({
-                    ...d,
-                    status:
-                        String(d.providerId) === String(provider._id)
-                            ? "ACCEPTED"
-                            : d.status === "PENDING"
-                              ? "CLOSED"
-                              : d.status,
-                }));
-            }
-
-            // Link or create single BookingModel without duplicates
-            const existingBooking =
-                (offer.bookingId
-                    ? await BookingModel.findOne({ bookingId: offer.bookingId })
-                    : null) ||
-                (await BookingModel.findOne({ offerId: offer.offerId }));
-
-            const prefs = await getPlatformPreferences().catch(() => null);
-            const commissionRate = prefs?.commission?.standardCommissionPercent ?? 10;
-            const cat = await categoryService
-                .getCategoryBySlugOrId(String(offer.category || ""))
-                .catch(() => null);
-            const amount = offer.budget ?? existingBooking?.amount ?? cat?.startingPrice ?? 350;
-            const commission = Math.round((amount * commissionRate) / 100);
-            const providerNet = amount - commission;
-
-            if (existingBooking) {
-                existingBooking.providerId = provider._id;
-                existingBooking.amount = amount;
-                existingBooking.commission = commission;
-                existingBooking.providerNet = providerNet;
-                existingBooking.status = "PROVIDER_ASSIGNED";
-                if (!existingBooking.serviceOtp) {
-                    existingBooking.serviceOtp = `${Math.floor(1000 + Math.random() * 9000)}`;
+        const applyAssignment = async (session?: mongoose.ClientSession) => {
+            if (mode === "ASSIGN") {
+                await acquireProviderScheduleLock(provider._id, session);
+                if (canQueryModel(UserModel)) {
+                    const freshProvider: any = await UserModel.findById(provider._id)
+                        .select("providerProfile")
+                        .session(session || null)
+                        .lean();
+                    if (
+                        freshProvider?.providerProfile &&
+                        !isProviderAvailableForSlot(
+                            freshProvider.providerProfile,
+                            offer.requestedDate,
+                            offer.preferredTime,
+                            offer.urgency
+                        )
+                    ) {
+                        throw new ApiError(
+                            409,
+                            "BOOKING_CONFLICT",
+                            `Provider is unavailable on ${offer.requestedDate} at ${offer.preferredTime} due to working hours or unavailable exceptions.`
+                        );
+                    }
                 }
-                existingBooking.timeline.push({
-                    status: "PROVIDER_ASSIGNED",
-                    timestamp: now,
-                    note: `Manually assigned to ${provider.fullName} by Admin.`,
-                });
-                await existingBooking.save();
-                offer.bookingId = existingBooking.bookingId;
-            } else {
-                const booking = await BookingModel.create({
-                    bookingId: `BK-${Math.floor(100000 + Math.random() * 900000)}`,
-                    offerId: offer.offerId,
-                    providerId: provider._id,
-                    customerId: offer.customerId,
-                    customerName: offer.customerName,
-                    customerPhone: offer.customerPhone,
-                    serviceName: offer.serviceName,
-                    category: offer.category,
-                    address: offer.address,
-                    scheduledDate: offer.requestedDate,
-                    scheduledTime: offer.preferredTime,
-                    amount,
-                    commission,
-                    providerNet,
-                    paymentMethod: "CASH",
-                    paymentStatus: "PENDING",
-                    status: "PROVIDER_ASSIGNED",
-                    serviceOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
-                    timeline: [
-                        {
-                            status: "PROVIDER_ASSIGNED",
-                            timestamp: now,
-                            note: `Manually assigned to ${provider.fullName} by Admin.`,
-                        },
-                    ],
-                });
-                offer.bookingId = booking.bookingId;
+                const slotConflict = await checkOneTimeSlotConflicts(
+                    {
+                        providerId: provider._id,
+                        scheduledDate: offer.requestedDate,
+                        scheduledTime: offer.preferredTime,
+                        durationMinutes: offer.durationMinutes,
+                        serviceName: offer.serviceName,
+                        category: offer.category,
+                        excludeBookingId: offer.bookingId || undefined,
+                    },
+                    session
+                );
+                if (slotConflict.hasConflict) {
+                    throw new ApiError(
+                        409,
+                        "BOOKING_CONFLICT",
+                        slotConflict.reason ||
+                            `Provider has a scheduling conflict on ${offer.requestedDate} at ${offer.preferredTime}.`
+                    );
+                }
             }
-        }
 
-        offer.history = offer.history || [];
-        offer.history.push({
-            previousState: prev,
-            nextState: offer.dispatchStatus,
-            actorId: new Types.ObjectId(admin.id),
-            actorRole: "admin",
-            actorName: admin.fullName,
-            reason:
-                mode === "OFFER"
-                    ? `Sent direct offer to ${provider.fullName}`
-                    : `Manually assigned ${provider.fullName}`,
-            timestamp: now,
-        });
-        await offer.save();
+            offer.providerId = provider._id;
+            offer.reviewStatus = "APPROVED";
+            offer.reviewedBy = offer.reviewedBy || new Types.ObjectId(admin.id);
+            offer.reviewedByName = offer.reviewedByName || admin.fullName;
+            offer.reviewedAt = offer.reviewedAt || now;
+
+            if (mode === "OFFER") {
+                const expiresAt = new Date(now.getTime() + 15 * 60_000);
+                offer.status = "PENDING";
+                offer.dispatchStatus = "OFFER_SENT";
+                offer.expiresAt = expiresAt;
+                offer.dispatchOffers = offer.dispatchOffers || [];
+                offer.dispatchOffers.push({
+                    providerId: provider._id,
+                    providerName: provider.fullName,
+                    roundBand: 1,
+                    sentAt: now,
+                    expiresAt,
+                    status: "PENDING",
+                });
+                offer.matchingMeta = {
+                    candidatesEvaluated: (offer.matchingMeta?.candidatesEvaluated || 0) + 1,
+                    radiusTierKm: offer.matchingMeta?.radiusTierKm ?? 10,
+                    currentRound: offer.matchingMeta?.currentRound ?? 1,
+                };
+            } else {
+                offer.status = "ACCEPTED";
+                offer.dispatchStatus = "ASSIGNED";
+                offer.matchingMeta = {
+                    candidatesEvaluated: (offer.matchingMeta?.candidatesEvaluated || 0) + 1,
+                    radiusTierKm: offer.matchingMeta?.radiusTierKm ?? 10,
+                    currentRound: offer.matchingMeta?.currentRound ?? 1,
+                    providerAssignedName: provider.fullName,
+                };
+                if (Array.isArray(offer.dispatchOffers)) {
+                    offer.dispatchOffers = offer.dispatchOffers.map((d: any) => ({
+                        ...d,
+                        status:
+                            String(d.providerId) === String(provider._id)
+                                ? "ACCEPTED"
+                                : d.status === "PENDING"
+                                  ? "CLOSED"
+                                  : d.status,
+                    }));
+                }
+
+                const existingBooking =
+                    (offer.bookingId
+                        ? await BookingModel.findOne({ bookingId: offer.bookingId })
+                              .session(session || null)
+                        : null) ||
+                    (await BookingModel.findOne({ offerId: offer.offerId }).session(
+                        session || null
+                    ));
+
+                const prefs = await getPlatformPreferences().catch(() => null);
+                const commissionRate = prefs?.commission?.standardCommissionPercent ?? 10;
+                const cat = await categoryService
+                    .getCategoryBySlugOrId(String(offer.category || ""))
+                    .catch(() => null);
+                const amount =
+                    offer.budget ?? existingBooking?.amount ?? cat?.startingPrice ?? 350;
+                const commission = Math.round((amount * commissionRate) / 100);
+                const providerNet = amount - commission;
+
+                if (existingBooking) {
+                    existingBooking.providerId = provider._id;
+                    existingBooking.amount = amount;
+                    existingBooking.commission = commission;
+                    existingBooking.providerNet = providerNet;
+                    existingBooking.status = "PROVIDER_ASSIGNED";
+                    if (!existingBooking.serviceOtp) {
+                        existingBooking.serviceOtp = `${Math.floor(1000 + Math.random() * 9000)}`;
+                    }
+                    existingBooking.timeline.push({
+                        status: "PROVIDER_ASSIGNED",
+                        timestamp: now,
+                        note: `Manually assigned to ${provider.fullName} by Admin.`,
+                    });
+                    await existingBooking.save(session ? { session } : undefined);
+                    offer.bookingId = existingBooking.bookingId;
+                } else {
+                    const createdBookings = await BookingModel.create(
+                        [
+                            {
+                                bookingId: `BK-${Math.floor(100000 + Math.random() * 900000)}`,
+                                offerId: offer.offerId,
+                                providerId: provider._id,
+                                customerId: offer.customerId,
+                                customerName: offer.customerName,
+                                customerPhone: offer.customerPhone,
+                                serviceName: offer.serviceName,
+                                category: offer.category,
+                                address: offer.address,
+                                scheduledDate: offer.requestedDate,
+                                scheduledTime: offer.preferredTime,
+                                amount,
+                                commission,
+                                providerNet,
+                                paymentMethod: "CASH",
+                                paymentStatus: "PENDING",
+                                status: "PROVIDER_ASSIGNED",
+                                serviceOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
+                                timeline: [
+                                    {
+                                        status: "PROVIDER_ASSIGNED",
+                                        timestamp: now,
+                                        note: `Manually assigned to ${provider.fullName} by Admin.`,
+                                    },
+                                ],
+                            },
+                        ],
+                        session ? { session } : undefined
+                    );
+                    offer.bookingId = createdBookings[0].bookingId;
+                }
+            }
+
+            offer.history = offer.history || [];
+            offer.history.push({
+                previousState: prev,
+                nextState: offer.dispatchStatus,
+                actorId: new Types.ObjectId(admin.id),
+                actorRole: "admin",
+                actorName: admin.fullName,
+                reason:
+                    mode === "OFFER"
+                        ? `Sent direct offer to ${provider.fullName}`
+                        : `Manually assigned ${provider.fullName}`,
+                timestamp: now,
+            });
+            await offer.save(session ? { session } : undefined);
+        };
+
+        if (mode === "ASSIGN" && ServiceOfferModel.db.readyState === 1) {
+            const session = await mongoose.startSession();
+            try {
+                await session.withTransaction(async () => {
+                    await applyAssignment(session);
+                });
+            } finally {
+                await session.endSession();
+            }
+        } else {
+            await applyAssignment();
+        }
 
         await ProviderNotificationModel.create({
             recipientId: provider._id,

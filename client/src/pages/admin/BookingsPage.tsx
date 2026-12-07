@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { mockBookings, BOOKING_STATUSES } from "../../data/mockAdminData";
 import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
@@ -37,15 +38,17 @@ export const BookingsPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div>
-                <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
-                    Bookings &amp; Job Lifecycle
-                </h1>
-                <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                    Track end-to-end 10-stage execution from initial request to
-                    rating completion
-                </p>
-            </div>
+            <AdminHeaderBanner>
+                <div>
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
+                        Bookings &amp; Job Lifecycle
+                    </h1>
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
+                        Track end-to-end 10-stage execution from initial request to
+                        rating completion
+                    </p>
+                </div>
+            </AdminHeaderBanner>
 
             {/* KPI Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -84,13 +87,13 @@ export const BookingsPage: React.FC = () => {
             </div>
 
             {/* 10-Stage Lifecycle Visual Pipeline */}
-            <div className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-3 transition-colors">
-                <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-2">
-                    <h3 className="font-headline font-bold text-xs md:text-sm text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wide flex items-center gap-2">
-                        <CalendarCheck className="w-4 h-4 text-[#C6A56B]" />
+            <div className="p-5 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-3 transition-colors">
+                <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-2">
+                    <h3 className="font-bold tracking-tight text-xs md:text-sm text-[#1C1B18] dark:text-[#F8FAFC] uppercase flex items-center gap-2">
+                        <CalendarCheck className="w-4 h-4 text-[#B69348]" />
                         NEXORA 10-Stage Booking Execution Architecture
                     </h3>
-                    <span className="text-[11px] text-[#83918D] font-medium hidden sm:inline">
+                    <span className="text-[11px] text-[#8C877E] dark:text-[#94A3B8] font-medium hidden sm:inline">
                         Automated SMS &amp; Socket.IO state transitions
                     </span>
                 </div>
@@ -99,13 +102,13 @@ export const BookingsPage: React.FC = () => {
                     {BOOKING_STATUSES.map((status, index) => (
                         <div
                             key={status}
-                            className={`p-2 rounded-lg border text-[11px] flex flex-col justify-between ${
+                            className={`p-2 rounded-xl border text-[11px] flex flex-col justify-between ${
                                 status === "CANCELLED"
-                                    ? "border-[#FEE2E2] dark:border-[#DC2626]/30 bg-[#FFF5F5] dark:bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F87171]"
-                                    : "border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] text-[#101F30] dark:text-[#F8F6F1]"
+                                    ? "border-[#FEECEC] dark:border-[#DC2626]/30 bg-[#FFF5F5] dark:bg-[#DC2626]/10 text-[#DC2626] dark:text-[#F87171]"
+                                    : "border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC]"
                             }`}
                         >
-                            <span className="font-bold text-[10px] text-[#83918D]">
+                            <span className="font-bold text-[10px] text-[#8C877E] dark:text-[#94A3B8] tabular-nums">
                                 {status === "CANCELLED"
                                     ? "ALT"
                                     : `0${index + 1}`}

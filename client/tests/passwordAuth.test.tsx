@@ -50,7 +50,7 @@ it("signs in with email and password and routes a provider by the API response",
     const passwordInput = screen.getByLabelText("Password");
     fireEvent.click(screen.getByRole("button", { name: "Show password" }));
     expect(passwordInput).toHaveAttribute("type", "text");
-    fireEvent.change(screen.getByLabelText("Email address"), {
+    fireEvent.change(screen.getByLabelText("Registered Email Address"), {
         target: { value: "provider@example.com" },
     });
     fireEvent.change(passwordInput, { target: { value: "Apricot kettle 53" } });

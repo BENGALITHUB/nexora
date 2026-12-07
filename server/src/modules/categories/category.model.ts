@@ -1,4 +1,4 @@
-import { Schema, model, type Document } from "mongoose";
+import mongoose, { Schema, model, type Document, type Model } from "mongoose";
 
 export interface ServiceItemRecord {
     id: string;
@@ -46,7 +46,7 @@ export interface ServiceCategoryDocument extends Document {
 
 const serviceItemSchema = new Schema<ServiceItemRecord>(
     {
-        id: { type: String, required: true },
+        id: { type: String, required: true, index: true },
         name: { type: String, required: true, trim: true },
         slug: { type: String, required: true, trim: true },
         description: { type: String, required: true, trim: true },
@@ -60,7 +60,7 @@ const serviceItemSchema = new Schema<ServiceItemRecord>(
 
 const subcategorySchema = new Schema<SubcategoryRecord>(
     {
-        id: { type: String, required: true },
+        id: { type: String, required: true, index: true },
         name: { type: String, required: true, trim: true },
         slug: { type: String, required: true, trim: true },
         description: { type: String, required: true, trim: true },
@@ -102,7 +102,10 @@ const serviceCategorySchema = new Schema<ServiceCategoryDocument>(
     { timestamps: true }
 );
 
-export const ServiceCategoryModel = model<ServiceCategoryDocument>(
-    "ServiceCategory",
-    serviceCategorySchema
-);
+export const ServiceCategoryModel =
+    (mongoose.models.ServiceCatalogue as Model<ServiceCategoryDocument>) ||
+    model<ServiceCategoryDocument>(
+        "ServiceCatalogue",
+        serviceCategorySchema,
+        "servicecatalogues"
+    );
