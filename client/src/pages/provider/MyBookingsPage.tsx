@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { PortalHeaderBanner } from "../../components/common/PortalHeaderBanner";
-import { useSearchParams, useOutletContext } from "react-router-dom";
+import { Link, useSearchParams, useOutletContext } from "react-router-dom";
 import {
     CalendarCheck,
     MapPin,
@@ -14,6 +14,7 @@ import {
     Star,
     Lock,
     Navigation,
+    MessageSquare,
 } from "lucide-react";
 import ProviderJobNavigationMap from "../../components/provider/ProviderJobNavigationMap";
 import {
@@ -303,7 +304,7 @@ export const MyBookingsPage: React.FC = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => setNavigationBooking(booking)}
-                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#C6A56B]/40 text-[11px] font-bold text-[#9E7F46] dark:text-[#C6A56B] hover:bg-[#C6A56B]/15 transition-colors"
+                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FAF8F5] dark:bg-[#1C1B18] dark:bg-[#D4AF37] border border-[#C6A56B]/40 text-[11px] font-bold text-[#9E7F46] dark:text-[#9E7F46] dark:text-[#E2B94B] hover:bg-[#C6A56B]/15 transition-colors"
                                             >
                                                 <Navigation className="w-3 h-3" />
                                                 <span>View Map & Directions</span>
@@ -378,6 +379,16 @@ export const MyBookingsPage: React.FC = () => {
                                                 <MapPinCheck className="w-3.5 h-3.5 text-[#9E7F46]" />
                                                 <span>Arrived at Customer Site</span>
                                             </button>
+                                        )}
+
+                                        {(booking.status === "PROVIDER_ACCEPTED" || booking.status === "PROVIDER_EN_ROUTE") && (
+                                            <Link
+                                                to={`/provider/messages?bookingId=${encodeURIComponent(booking.bookingId)}`}
+                                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#D8D1C2] dark:border-[#334155] bg-white hover:bg-[#F7F4EC] dark:bg-[#111827] dark:hover:bg-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] text-xs font-semibold transition-all shadow-xs"
+                                            >
+                                                <MessageSquare className="w-3.5 h-3.5 text-[#9E7F46]" />
+                                                <span>Chat Customer</span>
+                                            </Link>
                                         )}
 
                                         {booking.status === "PROVIDER_ARRIVED" && (
@@ -662,7 +673,7 @@ export const MyBookingsPage: React.FC = () => {
             )}
 
             {reviewModalBooking && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/75 backdrop-blur-sm">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C1B18] dark:bg-[#D4AF37]/75 backdrop-blur-sm">
                     <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
                         <div className="flex items-center justify-between pb-2 border-b border-[#E9E5DD] dark:border-[#1E344F]">
                             <div>
@@ -682,8 +693,8 @@ export const MyBookingsPage: React.FC = () => {
                             </button>
                         </div>
 
-                        <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#0A1420] text-[11px] text-[#576561] dark:text-[#B3C1BD] flex items-center gap-2">
-                            <Lock className="w-3.5 h-3.5 text-[#C6A56B] shrink-0" />
+                        <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1C1B18] dark:bg-[#D4AF37] text-[11px] text-[#576561] dark:text-[#B3C1BD] flex items-center gap-2">
+                            <Lock className="w-3.5 h-3.5 text-[#9E7F46] dark:text-[#E2B94B] shrink-0" />
                             <span>Private: Visible only to the reviewed customer and Admin.</span>
                         </div>
 
@@ -691,7 +702,7 @@ export const MyBookingsPage: React.FC = () => {
                             <p
                                 className={`text-[11px] font-semibold ${
                                     reviewEligibility.eligible
-                                        ? "text-[#9E7F46] dark:text-[#C6A56B]"
+                                        ? "text-[#9E7F46] dark:text-[#9E7F46] dark:text-[#E2B94B]"
                                         : "text-rose-600"
                                 }`}
                             >
@@ -729,7 +740,7 @@ export const MyBookingsPage: React.FC = () => {
                             value={reviewComment}
                             onChange={(e) => setReviewComment(e.target.value)}
                             placeholder="Optional feedback on customer cooperation and job readiness…"
-                            className="w-full px-3 py-2 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs"
+                            className="w-full px-3 py-2 rounded-xl bg-[#F8F6F1] dark:bg-[#1C1B18] dark:bg-[#D4AF37] border border-[#E9E5DD] dark:border-[#1E344F] text-xs"
                         />
 
                         <div className="flex items-center gap-2">
@@ -766,7 +777,7 @@ export const MyBookingsPage: React.FC = () => {
                                         setReviewSubmitting(false);
                                     }
                                 }}
-                                className="flex-1 py-2.5 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] disabled:opacity-50 text-[#0A1420] font-black text-xs"
+                                className="flex-1 py-2.5 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] disabled:opacity-50 text-[#1C1B18] dark:text-[#F8FAFC] font-black text-xs"
                             >
                                 {reviewSubmitting ? "Submitting…" : "Submit Customer Review"}
                             </button>
@@ -883,7 +894,7 @@ export const MyBookingsPage: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={() => setManpowerNavAssignment(a)}
-                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#C6A56B]/40 text-[#9E7F46] dark:text-[#C6A56B] text-xs font-bold"
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FAF8F5] dark:bg-[#1C1B18] dark:bg-[#D4AF37] border border-[#C6A56B]/40 text-[#9E7F46] dark:text-[#9E7F46] dark:text-[#E2B94B] text-xs font-bold"
                                     >
                                         <Navigation className="w-3 h-3" />
                                         <span>View Map & Directions</span>

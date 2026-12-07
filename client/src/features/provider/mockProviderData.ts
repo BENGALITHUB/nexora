@@ -556,7 +556,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     {
         id: "NOTIF-02",
         type: "KYC",
-        title: "KYC Dossier Verified & Approved",
+        title: "KYC Profile Verified & Approved",
         message: "Your Aadhaar and Trade Credential documents have been verified by Cooch Behar Regional Operations.",
         link: "/provider/kyc",
         read: false,

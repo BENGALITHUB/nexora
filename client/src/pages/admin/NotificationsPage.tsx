@@ -88,7 +88,7 @@ export const NotificationsPage: React.FC = () => {
                 <StatCard
                     title="Unread Admin Alerts"
                     value="1 Alert"
-                    change="Provider KYC dossier"
+                    change="Provider KYC details"
                     isPositive={false}
                     icon="AlertTriangle"
                     subtext="Needs action"

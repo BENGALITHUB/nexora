@@ -152,7 +152,7 @@ export const BookingsPage: React.FC = () => {
             {/* Detail Drawer */}
             <DetailDrawer
                 isOpen={isDrawerOpen}
-                title="Booking Dossier &amp; Lifecycle"
+                title="Booking Details &amp; Lifecycle"
                 subtitle={`Booking Ref: ${selectedBooking?.id || ""}`}
                 data={selectedBooking}
                 type="booking"

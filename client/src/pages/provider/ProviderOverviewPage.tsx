@@ -103,7 +103,7 @@ export const ProviderOverviewPage: React.FC = () => {
                             </span>
                         </div>
                         <h2 className="text-[22px] sm:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
-                            Namaskar, {profile.fullName}!
+                            Welcome, {profile.fullName}!
                         </h2>
                         <p className="text-[13px] text-[#6B675E] dark:text-[#94A3B8] max-w-xl leading-relaxed">
                             You are connected to the Dinhata local service grid. Currently providing{" "}

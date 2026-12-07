@@ -360,11 +360,11 @@ export const IncomingRequestsPage: React.FC = () => {
 
             {/* Offer Details Modal */}
             {detailReq && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-sm">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C1B18] dark:bg-[#D4AF37]/70 backdrop-blur-sm">
                     <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
                         <div className="flex items-center justify-between">
                             <div>
-                                <span className="font-mono text-xs font-bold text-[#C6A56B]">
+                                <span className="font-mono text-xs font-bold text-[#9E7F46] dark:text-[#E2B94B]">
                                     {detailReq.id}
                                 </span>
                                 <h3 className="text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">

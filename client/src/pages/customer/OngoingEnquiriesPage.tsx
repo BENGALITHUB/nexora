@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { PortalHeaderBanner } from "../../components/common/PortalHeaderBanner";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import {
     AlertCircle,
@@ -97,19 +98,19 @@ function getStatusBadgeClass(status: string): string {
             return "bg-sky-50 text-sky-700 border-sky-200";
         case "RESPONSES_RECEIVED":
         case "PROPOSAL_SUBMITTED":
-            return "bg-amber-50 text-amber-800 border-amber-200";
+            return "bg-amber-50 text-amber-800 dark:text-amber-300 border-amber-200";
         case "ENGAGEMENT_CREATED":
         case "SELECTED":
-            return "bg-emerald-50 text-emerald-700 border-emerald-200";
+            return "bg-emerald-50 text-emerald-700 dark:text-emerald-300 border-emerald-200";
         case "EXPIRED":
             return "bg-stone-100 text-stone-600 border-stone-200";
         case "CANCELLED":
         case "DECLINED":
         case "WITHDRAWN":
         case "NOT_SELECTED":
-            return "bg-rose-50 text-rose-700 border-rose-200";
+            return "bg-rose-50 text-rose-700 dark:text-rose-300 border-rose-200";
         default:
-            return "bg-slate-100 text-slate-700 border-slate-200";
+            return "bg-slate-100 text-[#1C1B18] dark:text-[#F8FAFC] border-slate-200";
     }
 }
 
@@ -519,57 +520,57 @@ export const OngoingEnquiriesPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Page Header */}
-            <div className="flex flex-col gap-4 rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <PortalHeaderBanner>
                 <div>
-                    <div className="inline-flex items-center gap-2 rounded-full bg-[#FAF7F2] px-3 py-1 text-xs font-semibold text-[#8A6D3B] border border-[#E5DEC9]">
+                    <div className="inline-flex items-center gap-2 rounded-full bg-[#FAF1DA] dark:bg-[#D4AF37]/15 px-3 py-1 text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/30">
                         <Repeat className="h-3.5 w-3.5" />
                         Ongoing / Long-Term Services
                     </div>
-                    <h1 className="mt-2 font-['Cormorant_Garamond',Georgia,serif] text-3xl font-semibold text-[#0A1420]">
+                    <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         My Ongoing Enquiries
                     </h1>
-                    <p className="mt-1 text-sm text-[#4A5568]">
+                    <p className="mt-1 text-xs sm:text-sm text-[#6B675E] dark:text-[#94A3B8]">
                         Create recurring or indefinite service enquiries, compare provider proposals, and launch ongoing engagements.
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                     <Link
                         to="/customer/ongoing-engagements"
-                        className="inline-flex items-center gap-2 rounded-xl border border-[#D8CFC0] bg-[#FAF7F2] px-4 py-2.5 text-sm font-semibold text-[#0A1420] hover:bg-[#F2ECE0]"
+                        className="inline-flex items-center gap-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#1C273A] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#243044] transition-colors"
                     >
-                        <CheckCircle2 className="h-4 w-4 text-[#8A6D3B]" />
+                        <CheckCircle2 className="h-4 w-4 text-[#9E7F46] dark:text-[#E2B94B]" />
                         My Ongoing Engagements
                     </Link>
                     <button
                         type="button"
                         onClick={() => setShowCreate((prev) => !prev)}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[#0A1420] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#16283D]"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#1C1B18] dark:bg-[#D4AF37] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white dark:text-[#0B111A] hover:bg-[#2E2C27] dark:hover:bg-[#E2B94B] transition-colors"
                     >
-                        <Plus className="h-4 w-4 text-[#C6A56B]" />
+                        <Plus className="h-4 w-4 text-[#E0C797] dark:text-[#0B111A]" />
                         {showCreate ? "Hide Enquiry Form" : "New Ongoing Enquiry"}
                     </button>
                 </div>
-            </div>
+            </PortalHeaderBanner>
 
             {/* Creation Form */}
             {showCreate && (
                 <form
                     onSubmit={handleCreateSubmit}
-                    className="space-y-6 rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-sm"
+                    className="space-y-6 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] p-6 shadow-sm"
                 >
-                    <div className="flex items-center justify-between border-b border-[#F0EAE0] pb-4">
+                    <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-4">
                         <div>
-                            <h2 className="text-lg font-bold text-[#0A1420]">
+                            <h2 className="text-lg font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Create Ongoing Service Enquiry
                             </h2>
-                            <p className="text-xs text-[#64748B]">
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                 Default proposal window is 7 days (configurable by Admin). No 60-second timer.
                             </p>
                         </div>
                         <button
                             type="button"
                             onClick={() => setShowCreate(false)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#6B675E] dark:text-[#94A3B8]"
                             aria-label="Close form"
                         >
                             <X className="h-5 w-5" />
@@ -577,7 +578,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                     </div>
 
                     {formError && (
-                        <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+                        <div className="flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 p-3 text-sm text-rose-700 dark:text-rose-300">
                             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                             <span>{formError}</span>
                         </div>
@@ -586,7 +587,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                     {/* Service Details */}
                     <div className="grid gap-4 md:grid-cols-3">
                         <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                 Service Category *
                             </label>
                             <select
@@ -597,7 +598,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                     const cat = categories.find((c) => c.id === nextId);
                                     if (cat) setServiceName(cat.name);
                                 }}
-                                className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] bg-white px-3 py-2 text-sm text-[#0A1420]"
+                                className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-2 text-sm text-[#1C1B18] dark:text-[#F8FAFC]"
                             >
                                 {categories.length === 0 && (
                                     <option value="">Select category</option>
@@ -610,7 +611,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                 Subcategory (Optional)
                             </label>
                             <input
@@ -618,11 +619,11 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 value={subcategoryName}
                                 onChange={(e) => setSubcategoryName(e.target.value)}
                                 placeholder="e.g., Preventive Maintenance"
-                                className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                 Service Title *
                             </label>
                             <input
@@ -630,13 +631,13 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 value={serviceName}
                                 onChange={(e) => setServiceName(e.target.value)}
                                 placeholder="e.g., Weekly Office Electrical Checkup"
-                                className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                             />
                         </div>
                     </div>
 
                     <div>
-                        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                        <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                             Description of Requirements *
                         </label>
                         <textarea
@@ -644,18 +645,18 @@ export const OngoingEnquiriesPage: React.FC = () => {
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             placeholder="Describe scope, visit expectations, tools/materials, and site access..."
-                            className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                            className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                         />
                     </div>
 
                     {/* Optional Attachments */}
-                    <div className="space-y-2 rounded-xl border border-[#F0EAE0] bg-[#FAF7F2]/60 p-4">
+                    <div className="space-y-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A]/60 p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#0A1420]">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Optional Attachments (Images & Documents, max {MAX_ATTACHMENTS})
                             </span>
-                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#D8CFC0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0A1420] hover:bg-slate-50">
-                                <Upload className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-1.5 text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-slate-50">
+                                <Upload className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                 Add Files
                                 <input
                                     type="file"
@@ -671,7 +672,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 {attachments.map((item, idx) => (
                                     <div
                                         key={`${item.file.name}-${idx}`}
-                                        className="flex items-center gap-2 rounded-lg border border-[#E5DEC9] bg-white p-2 text-xs"
+                                        className="flex items-center gap-2 rounded-lg border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] p-2 text-xs"
                                     >
                                         {item.previewUrl ? (
                                             <img
@@ -680,9 +681,9 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                                 className="h-10 w-10 rounded object-cover"
                                             />
                                         ) : (
-                                            <FileText className="h-6 w-6 text-[#8A6D3B]" />
+                                            <FileText className="h-6 w-6 text-[#9E7F46] dark:text-[#E2B94B]" />
                                         )}
-                                        <div className="max-w-[140px] truncate font-medium text-[#0A1420]">
+                                        <div className="max-w-[140px] truncate font-medium text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {item.file.name}
                                         </div>
                                         <button
@@ -699,13 +700,13 @@ export const OngoingEnquiriesPage: React.FC = () => {
                         )}
                         {uploadProgress !== null && (
                             <div className="space-y-1 pt-1">
-                                <div className="flex justify-between text-[11px] font-semibold text-[#0A1420]">
+                                <div className="flex justify-between text-[11px] font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     <span>Uploading attachments...</span>
                                     <span>{uploadProgress}%</span>
                                 </div>
                                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E5DEC9]">
                                     <div
-                                        className="h-full bg-[#0A1420] transition-all"
+                                        className="h-full bg-[#1C1B18] dark:bg-[#D4AF37] transition-all"
                                         style={{ width: `${uploadProgress}%` }}
                                     />
                                 </div>
@@ -716,14 +717,14 @@ export const OngoingEnquiriesPage: React.FC = () => {
                     {/* Frequency & Duration (Separate fields) */}
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                 Frequency *
                             </label>
                             <select
                                 aria-label="Frequency"
                                 value={frequency}
                                 onChange={(e) => setFrequency(e.target.value as OngoingFrequency)}
-                                className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] bg-white px-3 py-2 text-sm"
+                                className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-2 text-sm"
                             >
                                 <option value="DAILY">Daily</option>
                                 <option value="WEEKLY">Weekly</option>
@@ -733,7 +734,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                 Duration Type *
                             </label>
                             <select
@@ -744,7 +745,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                     setDurationType(next);
                                     if (next === "INDEFINITE") setEndDate("");
                                 }}
-                                className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] bg-white px-3 py-2 text-sm"
+                                className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-2 text-sm"
                             >
                                 <option value="INDEFINITE">Indefinite (Ongoing)</option>
                                 <option value="FIXED">Fixed Period</option>
@@ -752,7 +753,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                 Preferred Start Date *
                             </label>
                             <input
@@ -760,13 +761,13 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 aria-label="Preferred Start Date"
                                 value={startDate}
                                 onChange={(e) => setStartDate(e.target.value)}
-                                className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                             />
                         </div>
 
                         {durationType === "FIXED" && (
                             <div>
-                                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                     End Date *
                                 </label>
                                 <input
@@ -775,7 +776,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                     value={endDate}
                                     min={startDate || undefined}
                                     onChange={(e) => setEndDate(e.target.value)}
-                                    className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                    className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                                 />
                             </div>
                         )}
@@ -784,7 +785,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                     {/* Preferred Working Days & Time */}
                     <div className="grid gap-4 md:grid-cols-3">
                         <div className="md:col-span-2">
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                 Preferred Working Days
                             </label>
                             <div className="mt-2 flex flex-wrap gap-2">
@@ -797,8 +798,8 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                             onClick={() => togglePreferredDay(day)}
                                             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                                                 active
-                                                    ? "border-[#0A1420] bg-[#0A1420] text-white"
-                                                    : "border-[#D8CFC0] bg-[#FAF7F2] text-[#0A1420]"
+                                                    ? "border-[#1C1B18] dark:border-[#D4AF37] bg-[#1C1B18] dark:bg-[#D4AF37] text-white"
+                                                    : "border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#1C273A] text-[#1C1B18] dark:text-[#F8FAFC]"
                                             }`}
                                         >
                                             {day.slice(0, 3)}
@@ -809,7 +810,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                     Time Window *
                                 </label>
                                 <input
@@ -817,11 +818,11 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                     value={preferredTimeWindow}
                                     onChange={(e) => setPreferredTimeWindow(e.target.value)}
                                     placeholder="10:00 - 12:00"
-                                    className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                    className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                     Mins / Visit
                                 </label>
                                 <input
@@ -830,23 +831,23 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                     max={1440}
                                     value={expectedDurationMins}
                                     onChange={(e) => setExpectedDurationMins(e.target.value)}
-                                    className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                    className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                                 />
                             </div>
                         </div>
                     </div>
 
                     {/* Location (Saved Address or Manual) */}
-                    <div className="space-y-3 rounded-xl border border-[#F0EAE0] bg-[#FAF7F2]/60 p-4">
+                    <div className="space-y-3 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A]/60 p-4">
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#0A1420]">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Service Location (No GPS required)
                             </span>
                             {savedAddresses.length > 0 && (
                                 <select
                                     value={selectedSavedAddrId}
                                     onChange={(e) => handleSavedAddressPick(e.target.value)}
-                                    className="rounded-lg border border-[#D8CFC0] bg-white px-3 py-1.5 text-xs"
+                                    className="rounded-lg border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-1.5 text-xs"
                                 >
                                     <option value="">Load from saved address...</option>
                                     {savedAddresses.map((a) => (
@@ -863,14 +864,14 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 placeholder="Full street address *"
                                 value={address}
                                 onChange={(e) => setAddress(e.target.value)}
-                                className="md:col-span-2 rounded-xl border border-[#D8CFC0] bg-white px-3 py-2 text-sm"
+                                className="md:col-span-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-2 text-sm"
                             />
                             <input
                                 type="text"
                                 placeholder="Locality / Area *"
                                 value={locality}
                                 onChange={(e) => setLocality(e.target.value)}
-                                className="rounded-xl border border-[#D8CFC0] bg-white px-3 py-2 text-sm"
+                                className="rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-2 text-sm"
                             />
                             <div className="grid grid-cols-2 gap-2">
                                 <input
@@ -878,7 +879,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                     placeholder="City"
                                     value={city}
                                     onChange={(e) => setCity(e.target.value)}
-                                    className="rounded-xl border border-[#D8CFC0] bg-white px-3 py-2 text-sm"
+                                    className="rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-2 text-sm"
                                 />
                                 <input
                                     type="text"
@@ -886,7 +887,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                     maxLength={6}
                                     value={pinCode}
                                     onChange={(e) => setPinCode(e.target.value)}
-                                    className="rounded-xl border border-[#D8CFC0] bg-white px-3 py-2 text-sm"
+                                    className="rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-2 text-sm"
                                 />
                             </div>
                         </div>
@@ -895,7 +896,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                     {/* Budget & Pricing Basis */}
                     <div className="grid gap-4 md:grid-cols-3">
                         <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                 Min Budget (₹, Optional)
                             </label>
                             <input
@@ -903,11 +904,11 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 min={0}
                                 value={budgetMin}
                                 onChange={(e) => setBudgetMin(e.target.value)}
-                                className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                 Max Budget (₹, Optional)
                             </label>
                             <input
@@ -915,11 +916,11 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 min={0}
                                 value={budgetMax}
                                 onChange={(e) => setBudgetMax(e.target.value)}
-                                className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] px-3 py-2 text-sm"
+                                className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-3 py-2 text-sm"
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                 Preferred Pricing Basis
                             </label>
                             <select
@@ -927,7 +928,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 onChange={(e) =>
                                     setPricingBasis(e.target.value as OngoingPricingBasis)
                                 }
-                                className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] bg-white px-3 py-2 text-sm"
+                                className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-2 text-sm"
                             >
                                 {Object.entries(PRICING_LABELS).map(([k, label]) => (
                                     <option key={k} value={k}>
@@ -939,8 +940,8 @@ export const OngoingEnquiriesPage: React.FC = () => {
                     </div>
 
                     {/* Provider Targeting */}
-                    <div className="space-y-3 rounded-xl border border-[#E5DEC9] p-4">
-                        <div className="text-xs font-bold uppercase tracking-wider text-[#0A1420]">
+                    <div className="space-y-3 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] p-4">
+                        <div className="text-xs font-bold uppercase tracking-wider text-[#1C1B18] dark:text-[#F8FAFC]">
                             Provider Targeting Mode
                         </div>
                         <div className="grid gap-3 md:grid-cols-2">
@@ -952,15 +953,15 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 }}
                                 className={`rounded-xl border p-4 text-left transition ${
                                     dispatchMode === "BROADCAST"
-                                        ? "border-[#0A1420] bg-[#FAF7F2] ring-1 ring-[#0A1420]"
-                                        : "border-[#E5DEC9] bg-white"
+                                        ? "border-[#0A1420] bg-[#FAF8F4] dark:bg-[#0B111A] ring-1 ring-[#0A1420]"
+                                        : "border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29]"
                                 }`}
                             >
-                                <div className="flex items-center gap-2 font-semibold text-[#0A1420]">
-                                    <Users className="h-4 w-4 text-[#8A6D3B]" />
+                                <div className="flex items-center gap-2 font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
+                                    <Users className="h-4 w-4 text-[#9E7F46] dark:text-[#E2B94B]" />
                                     Find Providers for Me (Broadcast)
                                 </div>
-                                <p className="mt-1 text-xs text-slate-600">
+                                <p className="mt-1 text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                     Sent simultaneously to all eligible opted-in providers in your area. Multiple providers can express interest and submit proposals for you to compare.
                                 </p>
                             </button>
@@ -970,15 +971,15 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 onClick={() => setDispatchMode("DIRECT")}
                                 className={`rounded-xl border p-4 text-left transition ${
                                     dispatchMode === "DIRECT"
-                                        ? "border-[#0A1420] bg-[#FAF7F2] ring-1 ring-[#0A1420]"
-                                        : "border-[#E5DEC9] bg-white"
+                                        ? "border-[#0A1420] bg-[#FAF8F4] dark:bg-[#0B111A] ring-1 ring-[#0A1420]"
+                                        : "border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29]"
                                 }`}
                             >
-                                <div className="flex items-center gap-2 font-semibold text-[#0A1420]">
-                                    <ShieldCheck className="h-4 w-4 text-[#8A6D3B]" />
+                                <div className="flex items-center gap-2 font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
+                                    <ShieldCheck className="h-4 w-4 text-[#9E7F46] dark:text-[#E2B94B]" />
                                     Invite a Specific Provider (Direct)
                                 </div>
-                                <p className="mt-1 text-xs text-slate-600">
+                                <p className="mt-1 text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                     Invite one verified provider who has opted in to ongoing service enquiries.
                                 </p>
                             </button>
@@ -986,11 +987,11 @@ export const OngoingEnquiriesPage: React.FC = () => {
 
                         {dispatchMode === "DIRECT" && (
                             <div>
-                                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B675E] dark:text-[#94A3B8]">
                                     Select Eligible Provider *
                                 </label>
                                 {eligibleProviders.length === 0 ? (
-                                    <p className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
+                                    <p className="mt-1.5 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-2.5 text-xs text-amber-800 dark:text-amber-300">
                                         No verified providers in this category have opted in to ongoing enquiries yet. Try Broadcast mode or choose another category.
                                     </p>
                                 ) : (
@@ -998,7 +999,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                         aria-label="Select Eligible Provider"
                                         value={invitedProviderId}
                                         onChange={(e) => setInvitedProviderId(e.target.value)}
-                                        className="mt-1.5 w-full rounded-xl border border-[#D8CFC0] bg-white px-3 py-2 text-sm"
+                                        className="mt-1.5 w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-2 text-sm"
                                     >
                                         <option value="">Choose a provider...</option>
                                         {eligibleProviders.map((prov) => (
@@ -1013,8 +1014,8 @@ export const OngoingEnquiriesPage: React.FC = () => {
                     </div>
 
                     {/* Pre-submission Summary */}
-                    <div className="rounded-xl border border-[#E5DEC9] bg-[#FAF7F2] p-4 text-xs text-[#0A1420]">
-                        <div className="font-bold uppercase tracking-wider text-[#8A6D3B]">
+                    <div className="rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#131B29] p-4 text-xs text-[#1C1B18] dark:text-[#F8FAFC]">
+                        <div className="font-bold uppercase tracking-wider text-[#9E7F46] dark:text-[#E2B94B]">
                             Summary Before Submission
                         </div>
                         <p className="mt-1">
@@ -1035,16 +1036,16 @@ export const OngoingEnquiriesPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setShowCreate(false)}
-                            className="rounded-xl border border-[#D8CFC0] px-4 py-2 text-sm font-semibold text-slate-700"
+                            className="rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-4 py-2 text-sm font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="inline-flex items-center gap-2 rounded-xl bg-[#0A1420] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#16283D] disabled:opacity-60"
+                            className="inline-flex items-center gap-2 rounded-xl bg-[#1C1B18] dark:bg-[#D4AF37] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#2E2C27] dark:hover:bg-[#E2B94B] disabled:opacity-60"
                         >
-                            <Send className="h-4 w-4 text-[#C6A56B]" />
+                            <Send className="h-4 w-4 text-[#9E7F46] dark:text-[#E2B94B]" />
                             {isSubmitting ? "Submitting..." : "Submit Ongoing Enquiry"}
                         </button>
                     </div>
@@ -1061,8 +1062,8 @@ export const OngoingEnquiriesPage: React.FC = () => {
                             onClick={() => setStatusFilter(tab.value)}
                             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                                 statusFilter === tab.value
-                                    ? "border-[#0A1420] bg-[#0A1420] text-white"
-                                    : "border-[#E5DEC9] bg-white text-[#4A5568] hover:bg-[#FAF7F2]"
+                                    ? "border-[#1C1B18] dark:border-[#D4AF37] bg-[#1C1B18] dark:bg-[#D4AF37] text-white"
+                                    : "border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-[#6B675E] dark:text-[#94A3B8] hover:bg-[#FAF8F4] dark:bg-[#0B111A]"
                             }`}
                         >
                             {tab.label}
@@ -1072,7 +1073,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                 <button
                     type="button"
                     onClick={() => void loadAll()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5DEC9] bg-white px-3 py-1.5 text-xs font-semibold text-[#0A1420] hover:bg-[#FAF7F2]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] px-3 py-1.5 text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#FAF8F4] dark:bg-[#0B111A]"
                 >
                     <RefreshCw className="h-3.5 w-3.5" />
                     Refresh
@@ -1080,7 +1081,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
             </div>
 
             {loadError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                <div className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 p-4 text-sm text-rose-700 dark:text-rose-300">
                     {loadError}
                 </div>
             )}
@@ -1089,16 +1090,16 @@ export const OngoingEnquiriesPage: React.FC = () => {
             <div className="grid gap-6 lg:grid-cols-12">
                 <div className={selectedEnquiryId ? "lg:col-span-5 space-y-3" : "lg:col-span-12 space-y-3"}>
                     {isLoading ? (
-                        <div className="rounded-2xl border border-[#E5DEC9] bg-white p-8 text-center text-sm text-slate-500">
+                        <div className="rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] p-8 text-center text-sm text-[#8C877E] dark:text-[#94A3B8]">
                             Loading ongoing enquiries...
                         </div>
                     ) : filteredEnquiries.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-[#D8CFC0] bg-white p-10 text-center">
-                            <Repeat className="mx-auto h-10 w-10 text-[#C6A56B]" />
-                            <h3 className="mt-3 text-base font-bold text-[#0A1420]">
+                        <div className="rounded-2xl border border-dashed border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] p-10 text-center">
+                            <Repeat className="mx-auto h-10 w-10 text-[#9E7F46] dark:text-[#E2B94B]" />
+                            <h3 className="mt-3 text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 No ongoing enquiries found
                             </h3>
-                            <p className="mt-1 text-sm text-slate-500">
+                            <p className="mt-1 text-sm text-[#8C877E] dark:text-[#94A3B8]">
                                 Create a recurring or indefinite enquiry to invite verified providers and compare proposals.
                             </p>
                         </div>
@@ -1106,10 +1107,10 @@ export const OngoingEnquiriesPage: React.FC = () => {
                         filteredEnquiries.map((item) => (
                             <div
                                 key={item._id}
-                                className={`cursor-pointer rounded-2xl border bg-white p-5 shadow-sm transition hover:border-[#C6A56B] ${
+                                className={`cursor-pointer rounded-2xl border bg-white dark:bg-[#131B29] p-5 shadow-sm transition hover:border-[#C6A56B] ${
                                     selectedEnquiryId === item.enquiryId
                                         ? "border-[#0A1420] ring-1 ring-[#0A1420]"
-                                        : "border-[#E5DEC9]"
+                                        : "border-[#EAE6DC] dark:border-[#1E293B]"
                                 }`}
                                 onClick={() => {
                                     setSelectedEnquiryId(item.enquiryId);
@@ -1120,16 +1121,16 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <span className="rounded-md bg-[#0A1420] px-2 py-0.5 text-xs font-bold text-[#E0C797]">
+                                            <span className="rounded-md bg-[#1C1B18] dark:bg-[#D4AF37] px-2 py-0.5 text-xs font-bold text-[#E0C797]">
                                                 {item.enquiryId}
                                             </span>
                                             {item.repostedFromEnquiryObjectId && (
-                                                <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 border border-amber-200">
+                                                <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300 border border-amber-200">
                                                     Reposted
                                                 </span>
                                             )}
                                         </div>
-                                        <h3 className="mt-2 text-base font-bold text-[#0A1420]">
+                                        <h3 className="mt-2 text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {item.serviceName}
                                         </h3>
                                     </div>
@@ -1142,30 +1143,30 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                     </span>
                                 </div>
 
-                                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                     <span className="inline-flex items-center gap-1">
-                                        <Repeat className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                        <Repeat className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                         {item.frequency} • {item.durationType}
                                     </span>
                                     <span className="inline-flex items-center gap-1">
-                                        <MapPin className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                        <MapPin className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                         {item.location.locality}, {item.location.pinCode}
                                     </span>
                                     <span className="inline-flex items-center gap-1">
-                                        <Calendar className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                        <Calendar className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                         Created {formatDisplayDate(item.createdAt)}
                                     </span>
                                     <span className="inline-flex items-center gap-1">
-                                        <Clock className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                        <Clock className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                         Expires {formatDisplayDate(item.expiresAt)}
                                     </span>
                                 </div>
 
-                                <div className="mt-3 flex items-center justify-between border-t border-[#F4EFE6] pt-3 text-xs">
-                                    <span className="font-semibold text-[#0A1420]">
+                                <div className="mt-3 flex items-center justify-between border-t border-[#EAE6DC] dark:border-[#1E293B] pt-3 text-xs">
+                                    <span className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                         {item.responseSummary?.proposalCount ?? 0} proposal(s) received
                                     </span>
-                                    <span className="font-semibold text-[#8A6D3B]">
+                                    <span className="font-semibold text-[#9E7F46] dark:text-[#E2B94B]">
                                         View Proposals →
                                     </span>
                                 </div>
@@ -1176,14 +1177,14 @@ export const OngoingEnquiriesPage: React.FC = () => {
 
                 {/* Enquiry Detail & Proposal Comparison */}
                 {selectedEnquiryId && (
-                    <div className="lg:col-span-7 space-y-4 rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-sm">
-                        <div className="flex items-start justify-between border-b border-[#F0EAE0] pb-4">
+                    <div className="lg:col-span-7 space-y-4 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] p-6 shadow-sm">
+                        <div className="flex items-start justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-4">
                             <div>
-                                <h2 className="text-lg font-bold text-[#0A1420]">
+                                <h2 className="text-lg font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     Enquiry Details & Proposals ({selectedEnquiryId})
                                 </h2>
                                 {detailData && (
-                                    <p className="text-xs text-slate-500">
+                                    <p className="text-xs text-[#8C877E] dark:text-[#94A3B8]">
                                         {detailData.enquiry.serviceName} • Expires{" "}
                                         {formatDisplayDate(detailData.enquiry.expiresAt)} • Extensions used:{" "}
                                         {detailData.enquiry.extensionCount}
@@ -1203,13 +1204,13 @@ export const OngoingEnquiriesPage: React.FC = () => {
                         </div>
 
                         {actionError && (
-                            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+                            <div className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 p-3 text-xs text-rose-700 dark:text-rose-300">
                                 {actionError}
                             </div>
                         )}
 
                         {confirmedEngagement && (
-                            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                            <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 p-4 text-sm text-emerald-900">
                                 <div className="font-bold">
                                     Engagement Confirmed: {confirmedEngagement.engagementId}
                                 </div>
@@ -1228,14 +1229,14 @@ export const OngoingEnquiriesPage: React.FC = () => {
                         )}
 
                         {isDetailLoading || !detailData ? (
-                            <div className="py-8 text-center text-sm text-slate-500">
+                            <div className="py-8 text-center text-sm text-[#8C877E] dark:text-[#94A3B8]">
                                 Loading enquiry details...
                             </div>
                         ) : (
                             <>
                                 {/* Requirements Summary & Controls */}
-                                <div className="rounded-xl bg-[#FAF7F2] p-4 text-xs space-y-2">
-                                    <p className="text-sm text-[#0A1420]">
+                                <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] p-4 text-xs space-y-2">
+                                    <p className="text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                         {detailData.enquiry.description}
                                     </p>
                                     {detailData.enquiry.attachments &&
@@ -1265,15 +1266,15 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                                                 );
                                                             }
                                                         }}
-                                                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5DEC9] bg-white px-2.5 py-1 text-xs font-medium text-[#0A1420] hover:border-[#C6A56B]"
+                                                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] px-2.5 py-1 text-xs font-medium text-[#1C1B18] dark:text-[#F8FAFC] hover:border-[#C6A56B]"
                                                     >
-                                                        <FileText className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                                        <FileText className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                                         {att.originalName || `Attachment ${idx + 1}`}
                                                     </button>
                                                 ))}
                                             </div>
                                         )}
-                                    <div className="flex flex-wrap gap-3 text-slate-600">
+                                    <div className="flex flex-wrap gap-3 text-[#6B675E] dark:text-[#94A3B8]">
                                         <span>
                                             <strong>Frequency:</strong> {detailData.enquiry.frequency}
                                         </span>
@@ -1304,7 +1305,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                                     onClick={() =>
                                                         void handleExtend(detailData.enquiry.enquiryId)
                                                     }
-                                                    className="rounded-lg border border-[#D8CFC0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0A1420] hover:bg-slate-50"
+                                                    className="rounded-lg border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] px-3 py-1.5 text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-slate-50"
                                                 >
                                                     Extend Deadline (+7 Days)
                                                 </button>
@@ -1312,7 +1313,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                                     type="button"
                                                     disabled={isMutating}
                                                     onClick={() => setCancelConfirmOpen(true)}
-                                                    className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700"
+                                                    className="rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300"
                                                 >
                                                     Cancel Enquiry
                                                 </button>
@@ -1327,7 +1328,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                                 onClick={() =>
                                                     void handleRepost(detailData.enquiry.enquiryId)
                                                 }
-                                                className="rounded-lg bg-[#0A1420] px-3 py-1.5 text-xs font-semibold text-white"
+                                                className="rounded-lg bg-[#1C1B18] dark:bg-[#D4AF37] px-3 py-1.5 text-xs font-semibold text-white"
                                             >
                                                 Repost Enquiry
                                             </button>
@@ -1335,7 +1336,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                     </div>
 
                                     {cancelConfirmOpen && (
-                                        <div className="mt-3 space-y-2 rounded-lg border border-rose-200 bg-white p-3">
+                                        <div className="mt-3 space-y-2 rounded-lg border border-rose-200 bg-white dark:bg-[#131B29] p-3">
                                             <input
                                                 type="text"
                                                 placeholder="Reason for cancelling enquiry *"
@@ -1368,12 +1369,12 @@ export const OngoingEnquiriesPage: React.FC = () => {
 
                                 {/* Provider Responses & Proposal Comparison */}
                                 <div className="space-y-3">
-                                    <h3 className="text-sm font-bold text-[#0A1420]">
+                                    <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                         Provider Responses ({detailData.responses.length})
                                     </h3>
 
                                     {detailData.responses.length === 0 ? (
-                                        <p className="text-xs text-slate-500">
+                                        <p className="text-xs text-[#8C877E] dark:text-[#94A3B8]">
                                             No provider invitations or proposals recorded yet.
                                         </p>
                                     ) : (
@@ -1391,7 +1392,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                             return (
                                                 <div
                                                     key={resp._id}
-                                                    className="rounded-xl border border-[#E5DEC9] p-4 space-y-2"
+                                                    className="rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] p-4 space-y-2"
                                                 >
                                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                                         <div className="flex items-center gap-3">
@@ -1399,21 +1400,21 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                                                 <img
                                                                     src={prov.profilePhoto.secureUrl}
                                                                     alt={prov.fullName}
-                                                                    className="h-10 w-10 rounded-full object-cover border border-[#E5DEC9]"
+                                                                    className="h-10 w-10 rounded-full object-cover border border-[#EAE6DC] dark:border-[#1E293B]"
                                                                 />
                                                             ) : (
-                                                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0A1420] text-xs font-bold text-[#E0C797]">
+                                                                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1C1B18] dark:bg-[#D4AF37] text-xs font-bold text-[#E0C797]">
                                                                     {(prov?.fullName || "PR").slice(0, 2).toUpperCase()}
                                                                 </div>
                                                             )}
                                                             <div>
-                                                                <div className="flex items-center gap-1.5 font-bold text-sm text-[#0A1420]">
+                                                                <div className="flex items-center gap-1.5 font-bold text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                                                                     {prov?.fullName || "Provider"}
                                                                     {prov?.providerProfile?.kycStatus === "verified" && (
                                                                         <ShieldCheck className="h-4 w-4 text-emerald-600" />
                                                                     )}
                                                                 </div>
-                                                                <div className="flex items-center gap-2 text-xs text-slate-500">
+                                                                <div className="flex items-center gap-2 text-xs text-[#8C877E] dark:text-[#94A3B8]">
                                                                     <span>
                                                                         {prov?.providerProfile?.mainCategory || "Service Provider"}
                                                                     </span>
@@ -1442,11 +1443,11 @@ export const OngoingEnquiriesPage: React.FC = () => {
 
                                                     {resp.status === "PROPOSAL_SUBMITTED" ||
                                                     resp.status === "SELECTED" ? (
-                                                        <div className="rounded-lg bg-[#FAF7F2] p-3 text-xs space-y-1.5">
+                                                        <div className="rounded-lg bg-[#FAF8F4] dark:bg-[#0B111A] p-3 text-xs space-y-1.5">
                                                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                                                <span className="text-sm font-bold text-[#0A1420]">
+                                                                <span className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                                     ₹{resp.proposedRate}{" "}
-                                                                    <span className="text-xs font-normal text-slate-600">
+                                                                    <span className="text-xs font-normal text-[#6B675E] dark:text-[#94A3B8]">
                                                                         (
                                                                         {resp.pricingBasis
                                                                             ? PRICING_LABELS[resp.pricingBasis]
@@ -1454,7 +1455,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                                                         )
                                                                     </span>
                                                                 </span>
-                                                                <span className="text-slate-600">
+                                                                <span className="text-[#6B675E] dark:text-[#94A3B8]">
                                                                     Start: <strong>{resp.proposedStartDate}</strong>
                                                                 </span>
                                                             </div>
@@ -1481,14 +1482,14 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                                                 </p>
                                                             )}
                                                             {resp.message && (
-                                                                <p className="italic text-slate-600">
+                                                                <p className="italic text-[#6B675E] dark:text-[#94A3B8]">
                                                                     "{resp.message}"
                                                                 </p>
                                                             )}
                                                         </div>
                                                     ) : (
                                                         resp.message && (
-                                                            <p className="text-xs italic text-slate-600">
+                                                            <p className="text-xs italic text-[#6B675E] dark:text-[#94A3B8]">
                                                                 "{resp.message}"
                                                             </p>
                                                         )
@@ -1499,7 +1500,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setProposalToSelect(resp)}
-                                                                className="rounded-xl bg-[#0A1420] px-4 py-2 text-xs font-semibold text-white hover:bg-[#16283D]"
+                                                                className="rounded-xl bg-[#1C1B18] dark:bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2E2C27] dark:hover:bg-[#E2B94B]"
                                                             >
                                                                 Select Provider
                                                             </button>
@@ -1519,20 +1520,20 @@ export const OngoingEnquiriesPage: React.FC = () => {
             {/* Selection Confirmation Modal */}
             {proposalToSelect && detailData && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="w-full max-w-md rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-xl space-y-4">
+                    <div className="w-full max-w-md rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] p-6 shadow-xl space-y-4">
                         <div className="flex items-start justify-between">
-                            <h3 className="text-lg font-bold text-[#0A1420]">
+                            <h3 className="text-lg font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Confirm Provider Selection
                             </h3>
                             <button
                                 type="button"
                                 onClick={() => setProposalToSelect(null)}
-                                className="text-slate-400 hover:text-slate-600"
+                                className="text-slate-400 hover:text-[#6B675E] dark:text-[#94A3B8]"
                             >
                                 <XCircle className="h-5 w-5" />
                             </button>
                         </div>
-                        <div className="rounded-xl bg-[#FAF7F2] p-4 text-xs space-y-1.5">
+                        <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] p-4 text-xs space-y-1.5">
                             <p>
                                 <strong>Provider:</strong>{" "}
                                 {typeof proposalToSelect.providerId === "object"
@@ -1553,7 +1554,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 <strong>Terms:</strong> {proposalToSelect.termsAndConditions}
                             </p>
                         </div>
-                        <p className="text-xs text-slate-600">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             Selecting this proposal will create an active Ongoing Engagement and automatically close all competing proposals for{" "}
                             <strong>{detailData.enquiry.enquiryId}</strong>.
                         </p>
@@ -1562,7 +1563,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 type="button"
                                 disabled={isSelectingProposal}
                                 onClick={() => setProposalToSelect(null)}
-                                className="rounded-xl border border-[#D8CFC0] px-4 py-2 text-xs font-semibold"
+                                className="rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] px-4 py-2 text-xs font-semibold"
                             >
                                 Cancel
                             </button>
@@ -1570,7 +1571,7 @@ export const OngoingEnquiriesPage: React.FC = () => {
                                 type="button"
                                 disabled={isSelectingProposal}
                                 onClick={() => void handleConfirmSelectProposal()}
-                                className="rounded-xl bg-[#0A1420] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                                className="rounded-xl bg-[#1C1B18] dark:bg-[#D4AF37] px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
                             >
                                 {isSelectingProposal ? "Confirming..." : "Confirm & Create Engagement"}
                             </button>

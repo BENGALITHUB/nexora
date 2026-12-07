@@ -110,7 +110,7 @@ export const KYCPage: React.FC = () => {
     }, [loadData]);
 
     const columns = [
-        { key: "id", label: "Dossier ID", isMono: true },
+        { key: "id", label: "Application ID", isMono: true },
         { key: "providerName", label: "Provider Name" },
         { key: "category", label: "Trade / Service" },
         { key: "docType", label: "ID Documents" },
@@ -477,13 +477,13 @@ export const KYCPage: React.FC = () => {
                 }}
                 onInspect={handleInspect}
                 onExport={handleExportLedger}
-                actionLabel="Review Dossier"
+                actionLabel="Review Details"
             />
 
             {/* Verification Drawer */}
             <DetailDrawer
                 isOpen={isDrawerOpen}
-                title="Provider Identity Dossier"
+                title="Provider Identity Details"
                 subtitle="Aadhaar ID and Government Trade License Verification"
                 data={drawerData}
                 type="kyc"

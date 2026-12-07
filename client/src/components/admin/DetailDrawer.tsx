@@ -392,7 +392,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
                             <div className="p-3.5 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] space-y-2.5">
                                 <div className="flex items-center gap-2 font-bold text-[11px] uppercase tracking-wider text-[#1C1B18] dark:text-[#F8FAFC] border-b border-[#EAE6DC] dark:border-[#1E293B] pb-2">
                                     <ShieldCheck className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80]" />
-                                    <span>Government ID Verification Dossier</span>
+                                    <span>Government ID Verification Details</span>
                                 </div>
                                 <div className="p-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] space-y-1.5">
                                     <div className="flex justify-between items-center text-[11px]">
