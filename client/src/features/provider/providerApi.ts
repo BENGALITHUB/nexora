@@ -356,6 +356,53 @@ export function formatDisplayDate(value?: string): string {
     }).format(parsed);
 }
 
+export const EMPTY_PROVIDER_PROFILE: ProviderProfileData = {
+    id: "",
+    fullName: "Loading...",
+    email: "",
+    mobile: "",
+    role: "provider",
+    status: "pending",
+    bio: "",
+    profilePhoto: "",
+    location: {
+        address: "",
+        city: "",
+        district: "",
+        state: "",
+        pinCode: "",
+    },
+    providerProfile: {
+        mainCategory: "",
+        additionalCategories: [],
+        skills: [],
+        yearsExperience: 0,
+        expectedCharges: 0,
+        serviceArea: "",
+        travelRadiusKm: 0,
+        isAvailable: false,
+        availabilityStatus: "unavailable",
+        workingStart: "08:00",
+        workingEnd: "20:00",
+        serviceDays: [],
+        emergencyJobsEnabled: false,
+        temporaryOffDate: null,
+        kycStatus: "pending",
+        kycRemarks: "",
+        kycSubmittedAt: "",
+        identityDocumentType: "",
+        bankAccountName: "",
+        bankAccountLast4: "",
+        bankIfsc: "",
+        bankName: "",
+        todayBookingsCount: 0,
+        completedJobsCount: 0,
+        averageRating: 0,
+        totalEarnings: 0,
+        pendingSettlements: 0,
+    },
+};
+
 // 1. Fetch Profile (Live MongoDB data)
 export function getProviderProfile(): Promise<ProviderProfileData> {
     return providerRequest<ProviderProfileData>("/providers/profile");

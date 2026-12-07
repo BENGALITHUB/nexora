@@ -2748,6 +2748,22 @@ export class ProviderService {
             updatedAt: new Date().toISOString(),
         });
 
+        if (nextStatus === "PROVIDER_ARRIVED") {
+            emitChatEnded({
+                conversationId: `CONV-${booking.bookingId}`,
+                bookingId: booking.bookingId,
+                reason: "Chat ended when the provider arrived at the customer's location.",
+                customerId: booking.customerId ? String(booking.customerId) : undefined,
+                providerId: booking.providerId ? String(booking.providerId) : undefined,
+            });
+            await archiveBookingChatProof(booking).catch((err) => {
+                console.warn(
+                    `[ChatProof] Failed to archive chat photo for ${booking.bookingId}:`,
+                    err instanceof Error ? err.message : err
+                );
+            });
+        }
+
         if (booking.customerId) {
             const eventMap: Record<
                 string,
