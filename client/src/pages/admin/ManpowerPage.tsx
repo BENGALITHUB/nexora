@@ -145,7 +145,7 @@ export const ManpowerPage: React.FC = () => {
             setDossier(data);
         } catch (err) {
             showToast(
-                err instanceof Error ? err.message : "Failed to load dossier.",
+                err instanceof Error ? err.message : "Failed to load details.",
                 "error"
             );
             setIsDrawerOpen(false);
@@ -588,7 +588,7 @@ export const ManpowerPage: React.FC = () => {
                 ]}
                 onInspect={(row) => openDossier(String(row.id))}
                 onExport={handleExportCsv}
-                actionLabel="View Dossier"
+                actionLabel="View Details"
             />
 
             {/* CLIENT DOSSIER DRAWER */}
@@ -604,7 +604,7 @@ export const ManpowerPage: React.FC = () => {
                             <div className="p-5 border-b border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between bg-[#FAF8F4] dark:bg-[#0B111A]">
                                 <div>
                                     <h3 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC]">
-                                        Client Dossier &amp; Manpower Dispatch
+                                        Client Details &amp; Manpower Dispatch
                                     </h3>
                                     <p className="text-xs font-mono text-[#8C877E] dark:text-[#94A3B8]">
                                         {activeReq?.requirementId || "Loading..."}
@@ -623,7 +623,7 @@ export const ManpowerPage: React.FC = () => {
                                 {dossierLoading || !activeReq ? (
                                     <div className="flex items-center justify-center py-20 gap-2 text-[#8C877E] dark:text-[#94A3B8]">
                                         <Loader2 className="w-5 h-5 animate-spin text-[#B69348]" />
-                                        <span>Loading complete dossier…</span>
+                                        <span>Loading complete details…</span>
                                     </div>
                                 ) : (
                                     <>
@@ -649,7 +649,7 @@ export const ManpowerPage: React.FC = () => {
                                         {["PENDING_REVIEW", "SUBMITTED", "UNDER_REVIEW", "NEEDS_CLARIFICATION"].includes(
                                             activeReq.status
                                         ) && (
-                                            <div className="p-4 rounded-2xl border border-[#EDE0C2] dark:border-[#D4AF37]/35 bg-[#FAF1DA]/70 dark:bg-[#FAF1DA]/70 space-y-3">
+                                            <div className="p-4 rounded-2xl border border-[#EDE0C2] dark:border-[#D4AF37]/35 bg-[#FAF1DA]/70 dark:bg-[#162032] space-y-3">
                                                 <div className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                     Administrative Review Decision
                                                 </div>
@@ -667,7 +667,7 @@ export const ManpowerPage: React.FC = () => {
                                                         type="button"
                                                         disabled={actionBusy}
                                                         onClick={() => setIsClarifyOpen(true)}
-                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/40 text-amber-600 dark:text-amber-400 font-semibold hover:bg-amber-500/10 transition-colors"
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-600/40 dark:border-[#D4AF37]/40 text-amber-700 dark:text-[#E2B94B] font-semibold hover:bg-amber-500/10 dark:hover:bg-[#D4AF37]/15 transition-colors"
                                                     >
                                                         <MessageSquareWarning className="w-4 h-4" />
                                                         <span>Request Clarification</span>
@@ -676,7 +676,7 @@ export const ManpowerPage: React.FC = () => {
                                                         type="button"
                                                         disabled={actionBusy}
                                                         onClick={() => setIsRejectOpen(true)}
-                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-500/40 text-red-600 font-semibold hover:bg-red-500/10 transition-colors"
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-500/40 text-red-600 dark:text-rose-400 font-semibold hover:bg-red-500/10 transition-colors"
                                                     >
                                                         <XCircle className="w-4 h-4" />
                                                         <span>Reject</span>
@@ -897,7 +897,7 @@ export const ManpowerPage: React.FC = () => {
                             </button>
                         </div>
 
-                        <div className="px-4 py-2.5 border-b border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="px-4 py-2.5 border-b border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#1C1B18] dark:bg-[#D4AF37] flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span className="text-[11px] font-semibold text-[#576561] dark:text-[#B3C1BD]">
                                 Geographic Search Band ({activeReq.formattedAddress || activeReq.address}):
                             </span>
@@ -917,8 +917,8 @@ export const ManpowerPage: React.FC = () => {
                                         }}
                                         className={`px-2.5 py-1 rounded text-[10px] font-bold border transition-colors ${
                                             crewRoundFilter === b.round
-                                                ? "bg-[#C6A56B] text-[#101F30] border-[#C6A56B]"
-                                                : "bg-white dark:bg-[#101F30] text-[#576561] dark:text-[#B3C1BD] border-[#E9E5DD] dark:border-[#1E344F]"
+                                                ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] border-[#1C1B18] dark:border-[#D4AF37]"
+                                                : "bg-white dark:bg-[#131B29] text-[#6B675E] dark:text-[#94A3B8] border-[#EAE6DC] dark:border-[#1E293B]"
                                         }`}
                                     >
                                         {b.label}

@@ -46,7 +46,7 @@ export const KycVerificationPage: React.FC = () => {
                 bankAccountNumber,
                 bankIfsc,
                 bankName,
-                remarks: remarks || "Updated document dossier for verification",
+                remarks: remarks || "Updated documents for verification",
             });
             showToast(res.message);
             await refreshData();
@@ -61,7 +61,7 @@ export const KycVerificationPage: React.FC = () => {
             <PortalHeaderBanner>
                 <div>
                     <h2 className="text-xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
-                        KYC Verification & Identity Dossier
+                        KYC Verification & Identity Details
                     </h2>
                     <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Government ID audit and registered bank account credentials for automated IMPS disbursements
@@ -91,8 +91,8 @@ export const KycVerificationPage: React.FC = () => {
                         </div>
                         <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] max-w-xl">
                             {isVerified
-                                ? "Your KYC dossier is fully authenticated by the Cooch Behar regional desk. You are cleared for live customer dispatches."
-                                : "Your submitted dossier is in the regional verification queue. Confirmation email sent via Google SMTP."}
+                                ? "Your KYC profile is fully authenticated by the Cooch Behar regional desk. You are cleared for live customer dispatches."
+                                : "Your submitted documents are in the regional verification queue. Confirmation email sent via Google SMTP."}
                         </p>
                         {pp.kycRemarks && (
                             <p className="text-xs text-[#9E7F46] font-semibold mt-1">
@@ -102,7 +102,7 @@ export const KycVerificationPage: React.FC = () => {
                     </div>
 
                     <div className="shrink-0 text-xs font-semibold text-[#6B675E] dark:text-[#94A3B8]">
-                        Dossier ID: <span className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">KYC-DIN-2026</span>
+                        Verification ID: <span className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">KYC-DIN-2026</span>
                     </div>
                 </div>
             </div>
@@ -242,7 +242,7 @@ export const KycVerificationPage: React.FC = () => {
                     className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs font-bold transition-all shadow-sm"
                 >
                     <Send className="w-4 h-4" />
-                    <span>{submitting ? "Submitting Dossier…" : "Submit Updated KYC Dossier"}</span>
+                    <span>{submitting ? "Submitting Details…" : "Submit Updated KYC Details"}</span>
                 </button>
             </div>
         </form>

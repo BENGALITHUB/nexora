@@ -135,11 +135,11 @@ export const CustomerSettingsPage: React.FC = () => {
                         }}
                         className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition ${
                             theme === "light"
-                                ? "bg-[#FAF1DA]/70 border-[#B89A56] ring-2 ring-[#E06236]/20"
+                                ? "bg-[#FAF1DA]/70 border-[#B89A56] ring-2 ring-[#B89A56]/20"
                                 : "bg-[#FAF8F4] dark:bg-[#0B111A] border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56]/50"
                         }`}
                     >
-                        <div className="p-2.5 rounded-xl bg-[#FAF1DA] text-[#9E7F46]">
+                        <div className="p-2.5 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B]">
                             <Sun className="w-5 h-5" />
                         </div>
                         <div className="flex-1">
@@ -147,10 +147,10 @@ export const CustomerSettingsPage: React.FC = () => {
                                 <span className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                     Light Theme
                                 </span>
-                                {theme === "light" && <Check className="w-4 h-4 text-[#9E7F46]" />}
+                                {theme === "light" && <Check className="w-4 h-4 text-[#9E7F46] dark:text-[#E2B94B]" />}
                             </div>
-                            <p className="text-xs text-[#8C877E] mt-1">
-                                Warm Ivory background (#FAF9F5) with deep forest green & terracotta accents.
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-1">
+                                Warm Ivory background (#FAF8F4) with deep charcoal &amp; champagne-gold accents.
                             </p>
                         </div>
                     </button>
@@ -159,26 +159,26 @@ export const CustomerSettingsPage: React.FC = () => {
                         type="button"
                         onClick={() => {
                             setTheme("dark");
-                            showToast("Dark mode activated (Deep Pine).");
+                            showToast("Dark mode activated (Midnight Slate).");
                         }}
                         className={`p-4 rounded-2xl border text-left flex items-start gap-3 transition ${
                             theme === "dark"
-                                ? "bg-[#19402D]/60 border-[#B89A56] ring-2 ring-[#E06236]/20"
+                                ? "bg-[#1C273A] border-[#D4AF37] ring-2 ring-[#D4AF37]/20"
                                 : "bg-[#FAF8F4] dark:bg-[#0B111A] border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56]/50"
                         }`}
                     >
-                        <div className="p-2.5 rounded-xl bg-[#1C1B18] text-[#84B89B]">
+                        <div className="p-2.5 rounded-xl bg-[#151E2E] border border-[#D4AF37]/30 text-[#E2B94B]">
                             <Moon className="w-5 h-5" />
                         </div>
                         <div className="flex-1">
                             <div className="flex items-center justify-between">
-                                <span className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
+                                <span className={`text-sm font-bold ${theme === "dark" ? "text-[#F8FAFC]" : "text-[#1C1B18] dark:text-[#F8FAFC]"}`}>
                                     Dark Theme
                                 </span>
-                                {theme === "dark" && <Check className="w-4 h-4 text-[#9E7F46]" />}
+                                {theme === "dark" && <Check className="w-4 h-4 text-[#E2B94B]" />}
                             </div>
-                            <p className="text-xs text-[#8C877E] mt-1">
-                                Deep Pine (#0B1D14) & Forest Green surfaces with muted sage tones for night use.
+                            <p className={`text-xs mt-1 ${theme === "dark" ? "text-[#94A3B8]" : "text-[#6B675E] dark:text-[#94A3B8]"}`}>
+                                Midnight Slate (#0B111A) &amp; Deep Navy surfaces with warm gold accents for night use.
                             </p>
                         </div>
                     </button>
@@ -226,7 +226,7 @@ export const CustomerSettingsPage: React.FC = () => {
                                 }}
                                 className="sr-only peer"
                             />
-                            <div className="w-11 h-6 bg-[#E5E3DC] peer-focus:outline-none rounded-full peer dark:bg-[#1F4231] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B89A56]"></div>
+                            <div className="w-11 h-6 bg-[#EAE6DC] peer-focus:outline-none rounded-full peer dark:bg-[#1C273A] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B89A56] dark:peer-checked:bg-[#D4AF37]"></div>
                         </label>
                     </div>
 
@@ -254,7 +254,7 @@ export const CustomerSettingsPage: React.FC = () => {
                                 }}
                                 className="sr-only peer"
                             />
-                            <div className="w-11 h-6 bg-[#E5E3DC] peer-focus:outline-none rounded-full peer dark:bg-[#1F4231] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B89A56]"></div>
+                            <div className="w-11 h-6 bg-[#EAE6DC] peer-focus:outline-none rounded-full peer dark:bg-[#1C273A] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B89A56] dark:peer-checked:bg-[#D4AF37]"></div>
                         </label>
                     </div>
 
@@ -282,7 +282,7 @@ export const CustomerSettingsPage: React.FC = () => {
                                 }}
                                 className="sr-only peer"
                             />
-                            <div className="w-11 h-6 bg-[#E5E3DC] peer-focus:outline-none rounded-full peer dark:bg-[#1F4231] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B89A56]"></div>
+                            <div className="w-11 h-6 bg-[#EAE6DC] peer-focus:outline-none rounded-full peer dark:bg-[#1C273A] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#B89A56] dark:peer-checked:bg-[#D4AF37]"></div>
                         </label>
                     </div>
                 </div>
@@ -309,7 +309,7 @@ export const CustomerSettingsPage: React.FC = () => {
                         <label className="block text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider mb-2">
                             Interface Language
                         </label>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="flex items-center gap-3">
                             <button
                                 type="button"
                                 disabled={savingPref}
@@ -320,31 +320,13 @@ export const CustomerSettingsPage: React.FC = () => {
                                         "Display language set to English."
                                     );
                                 }}
-                                className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
-                                    language === "en"
-                                        ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] border-[#B89A56]"
+                                className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold border transition ${
+                                    language === "en" || language === "bn"
+                                        ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] border-[#B89A56] dark:border-[#D4AF37]"
                                         : "bg-[#FAF8F4] dark:bg-[#0B111A] text-[#6B675E] dark:text-[#94A3B8] border-[#EAE6DC] dark:border-[#1E293B]"
                                 }`}
                             >
-                                English (EN)
-                            </button>
-                            <button
-                                type="button"
-                                disabled={savingPref}
-                                onClick={() => {
-                                    setLanguage("bn");
-                                    void persistPreferences(
-                                        { language: "bn" },
-                                        "ভাষা পরিবর্তন করা হয়েছে: বাংলা"
-                                    );
-                                }}
-                                className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
-                                    language === "bn"
-                                        ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] border-[#B89A56]"
-                                        : "bg-[#FAF8F4] dark:bg-[#0B111A] text-[#6B675E] dark:text-[#94A3B8] border-[#EAE6DC] dark:border-[#1E293B]"
-                                }`}
-                            >
-                                বাংলা (Bengali)
+                                English (EN) — Primary Language
                             </button>
                         </div>
                     </div>

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { PortalHeaderBanner } from "../../components/common/PortalHeaderBanner";
 import { Link, useOutletContext } from "react-router-dom";
 import {
     Calendar,
@@ -36,14 +37,14 @@ const ENGAGEMENT_TABS = [
 function getStatusBadge(status: OngoingEngagementStatus): string {
     switch (status) {
         case "ACTIVE":
-            return "bg-emerald-50 text-emerald-700 border-emerald-200";
+            return "bg-emerald-50 text-emerald-700 dark:text-emerald-300 border-emerald-200";
         case "PAUSED":
-            return "bg-amber-50 text-amber-800 border-amber-200";
+            return "bg-amber-50 text-amber-800 dark:text-amber-300 border-amber-200";
         case "COMPLETED":
             return "bg-sky-50 text-sky-700 border-sky-200";
         case "TERMINATED":
         case "CANCELLED":
-            return "bg-rose-50 text-rose-700 border-rose-200";
+            return "bg-rose-50 text-rose-700 dark:text-rose-300 border-rose-200";
     }
 }
 
@@ -125,29 +126,29 @@ export const OngoingEngagementsPage: React.FC = () => {
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-col gap-4 rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <PortalHeaderBanner>
                 <div>
-                    <div className="inline-flex items-center gap-2 rounded-full bg-[#FAF7F2] px-3 py-1 text-xs font-semibold text-[#8A6D3B] border border-[#E5DEC9]">
+                    <div className="inline-flex items-center gap-2 rounded-full bg-[#FAF1DA] dark:bg-[#D4AF37]/15 px-3 py-1 text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/30">
                         <Repeat className="h-3.5 w-3.5" />
                         Active Long-Term Contracts
                     </div>
-                    <h1 className="mt-2 font-['Cormorant_Garamond',Georgia,serif] text-3xl font-semibold text-[#0A1420]">
+                    <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         My Ongoing Engagements
                     </h1>
-                    <p className="mt-1 text-sm text-[#4A5568]">
+                    <p className="mt-1 text-xs sm:text-sm text-[#6B675E] dark:text-[#94A3B8]">
                         Track agreed recurring terms, status history, and lifecycle controls for selected ongoing services.
                     </p>
                 </div>
                 <Link
                     to="/customer/ongoing-enquiries"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#D8CFC0] bg-[#FAF7F2] px-4 py-2.5 text-sm font-semibold text-[#0A1420] hover:bg-[#F2ECE0]"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#1C273A] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#243044] transition-colors"
                 >
                     ← Back to Ongoing Enquiries
                 </Link>
-            </div>
+            </PortalHeaderBanner>
 
-            <div className="flex items-center gap-2 rounded-xl border border-[#E5DEC9] bg-[#FAF7F2] px-4 py-2.5 text-xs text-[#4A5568]">
-                <CreditCard className="h-4 w-4 text-[#8A6D3B]" />
+            <div className="flex items-center gap-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#131B29] px-4 py-2.5 text-xs text-[#6B675E] dark:text-[#94A3B8]">
+                <CreditCard className="h-4 w-4 text-[#9E7F46] dark:text-[#E2B94B]" />
                 <span>
                     Online payment automation is <strong>Coming Soon</strong>; agreed rates are tracked for transparent engagement records.
                 </span>
@@ -162,8 +163,8 @@ export const OngoingEngagementsPage: React.FC = () => {
                             onClick={() => setFilter(tab.value)}
                             className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                                 filter === tab.value
-                                    ? "border-[#0A1420] bg-[#0A1420] text-white"
-                                    : "border-[#E5DEC9] bg-white text-[#4A5568]"
+                                    ? "border-[#1C1B18] dark:border-[#D4AF37] bg-[#1C1B18] dark:bg-[#D4AF37] text-white"
+                                    : "border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-[#6B675E] dark:text-[#94A3B8]"
                             }`}
                         >
                             {tab.label}
@@ -173,7 +174,7 @@ export const OngoingEngagementsPage: React.FC = () => {
                 <button
                     type="button"
                     onClick={() => void loadEngagements()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5DEC9] bg-white px-3 py-1.5 text-xs font-semibold text-[#0A1420]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] px-3 py-1.5 text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                 >
                     <RefreshCw className="h-3.5 w-3.5" />
                     Refresh
@@ -181,22 +182,22 @@ export const OngoingEngagementsPage: React.FC = () => {
             </div>
 
             {error && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                <div className="rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 p-4 text-sm text-rose-700 dark:text-rose-300">
                     {error}
                 </div>
             )}
 
             {isLoading ? (
-                <div className="rounded-2xl border border-[#E5DEC9] bg-white p-8 text-center text-sm text-slate-500">
+                <div className="rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] p-8 text-center text-sm text-[#8C877E] dark:text-[#94A3B8]">
                     Loading ongoing engagements...
                 </div>
             ) : filtered.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#D8CFC0] bg-white p-10 text-center">
-                    <CheckCircle2 className="mx-auto h-10 w-10 text-[#C6A56B]" />
-                    <h3 className="mt-3 text-base font-bold text-[#0A1420]">
+                <div className="rounded-2xl border border-dashed border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] p-10 text-center">
+                    <CheckCircle2 className="mx-auto h-10 w-10 text-[#9E7F46] dark:text-[#E2B94B]" />
+                    <h3 className="mt-3 text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         No ongoing engagements yet
                     </h3>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-[#8C877E] dark:text-[#94A3B8]">
                         Select a provider proposal from your Ongoing Enquiries to create an active engagement.
                     </p>
                 </div>
@@ -205,17 +206,17 @@ export const OngoingEngagementsPage: React.FC = () => {
                     {filtered.map((eng) => (
                         <div
                             key={eng._id}
-                            className="rounded-2xl border border-[#E5DEC9] bg-white p-6 shadow-sm space-y-4"
+                            className="rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] p-6 shadow-sm space-y-4"
                         >
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div>
-                                    <span className="rounded-md bg-[#0A1420] px-2.5 py-0.5 text-xs font-bold text-[#E0C797]">
+                                    <span className="rounded-md bg-[#1C1B18] dark:bg-[#D4AF37] px-2.5 py-0.5 text-xs font-bold text-[#E0C797]">
                                         {eng.engagementId}
                                     </span>
-                                    <h3 className="mt-2 text-lg font-bold text-[#0A1420]">
+                                    <h3 className="mt-2 text-lg font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                         {eng.serviceSnapshot.serviceName}
                                     </h3>
-                                    <p className="text-xs text-slate-600">
+                                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                         {eng.serviceSnapshot.description}
                                     </p>
                                 </div>
@@ -227,31 +228,31 @@ export const OngoingEngagementsPage: React.FC = () => {
                                     >
                                         {eng.status}
                                     </span>
-                                    <div className="mt-2 text-base font-bold text-[#0A1420]">
+                                    <div className="mt-2 text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                         ₹{eng.agreedPrice}{" "}
-                                        <span className="text-xs font-normal text-slate-600">
+                                        <span className="text-xs font-normal text-[#6B675E] dark:text-[#94A3B8]">
                                             ({eng.pricingBasis.replace(/_/g, " ")})
                                         </span>
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="flex flex-wrap gap-4 text-xs text-slate-600">
+                            <div className="flex flex-wrap gap-4 text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                 <span className="inline-flex items-center gap-1">
-                                    <Repeat className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                    <Repeat className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                     {eng.agreedFrequency} • {eng.durationType}
                                 </span>
                                 <span className="inline-flex items-center gap-1">
-                                    <Clock className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                    <Clock className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                     {eng.recurringSchedule.preferredTimeWindow}
                                 </span>
                                 <span className="inline-flex items-center gap-1">
-                                    <Calendar className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                    <Calendar className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                     Start: {eng.startDate}
                                     {eng.endDate ? ` → End: ${eng.endDate}` : " (Indefinite)"}
                                 </span>
                                 <span className="inline-flex items-center gap-1">
-                                    <MapPin className="h-3.5 w-3.5 text-[#8A6D3B]" />
+                                    <MapPin className="h-3.5 w-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                     {eng.serviceSnapshot.location.address},{" "}
                                     {eng.serviceSnapshot.location.locality} (
                                     {eng.serviceSnapshot.location.pinCode})
@@ -259,7 +260,7 @@ export const OngoingEngagementsPage: React.FC = () => {
                             </div>
 
                             {eng.termsAndConditions && (
-                                <div className="rounded-xl bg-[#FAF7F2] p-3 text-xs text-slate-700">
+                                <div className="rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] p-3 text-xs text-[#1C1B18] dark:text-[#F8FAFC]">
                                     <strong>Agreed Terms:</strong> {eng.termsAndConditions}
                                 </div>
                             )}
@@ -273,7 +274,7 @@ export const OngoingEngagementsPage: React.FC = () => {
                                             onClick={() =>
                                                 void handleTransition(eng.engagementId, "PAUSED")
                                             }
-                                            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800"
+                                            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300"
                                         >
                                             <PauseCircle className="h-3.5 w-3.5" />
                                             Pause
@@ -286,7 +287,7 @@ export const OngoingEngagementsPage: React.FC = () => {
                                             onClick={() =>
                                                 void handleTransition(eng.engagementId, "ACTIVE")
                                             }
-                                            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800"
+                                            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 px-3 py-1.5 text-xs font-semibold text-emerald-800"
                                         >
                                             <PlayCircle className="h-3.5 w-3.5" />
                                             Resume
@@ -312,7 +313,7 @@ export const OngoingEngagementsPage: React.FC = () => {
                                                 status: "TERMINATED",
                                             })
                                         }
-                                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700"
+                                        className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300"
                                     >
                                         <XCircle className="h-3.5 w-3.5" />
                                         Terminate
@@ -321,13 +322,13 @@ export const OngoingEngagementsPage: React.FC = () => {
                             )}
 
                             {reasonTarget?.engagementId === eng.engagementId && (
-                                <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/50 p-3">
+                                <div className="space-y-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30/50 p-3">
                                     <input
                                         type="text"
                                         placeholder="Enter reason (minimum 3 characters) *"
                                         value={reasonText}
                                         onChange={(e) => setReasonText(e.target.value)}
-                                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                                        className="w-full rounded-lg border border-slate-300 bg-white dark:bg-[#131B29] px-3 py-1.5 text-xs"
                                     />
                                     <div className="flex gap-2">
                                         <button
@@ -350,7 +351,7 @@ export const OngoingEngagementsPage: React.FC = () => {
                                                 setReasonTarget(null);
                                                 setReasonText("");
                                             }}
-                                            className="rounded-lg border bg-white px-3 py-1 text-xs"
+                                            className="rounded-lg border bg-white dark:bg-[#131B29] px-3 py-1 text-xs"
                                         >
                                             Cancel
                                         </button>
@@ -359,8 +360,8 @@ export const OngoingEngagementsPage: React.FC = () => {
                             )}
 
                             {eng.statusHistory && eng.statusHistory.length > 0 && (
-                                <div className="border-t border-[#F0EAE0] pt-3 text-xs text-slate-600">
-                                    <div className="font-semibold text-[#0A1420]">
+                                <div className="border-t border-[#EAE6DC] dark:border-[#1E293B] pt-3 text-xs text-[#6B675E] dark:text-[#94A3B8]">
+                                    <div className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                         Status History
                                     </div>
                                     <ul className="mt-1 space-y-1">
