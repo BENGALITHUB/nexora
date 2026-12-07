@@ -35,6 +35,7 @@ import {
 } from "../ongoingEnquiries/recurringSchedule.service.js";
 import {
     haversineDistanceKm,
+    validateProviderServiceArea,
     locationService,
     resolveKnownCoordinates,
 } from "../locations/location.service.js";
@@ -1116,6 +1117,62 @@ export class CustomerService {
         };
     }
 
+    async checkProviderServiceability(
+        providerId: string,
+        location: { latitude?: number; longitude?: number }
+    ): Promise<{
+        serviceable: boolean;
+        distanceKm?: number;
+        travelRadiusKm?: number;
+        code?: string;
+        message?: string;
+    }> {
+        if (!Types.ObjectId.isValid(providerId)) {
+            throw new ApiError(400, "INVALID_PROVIDER_ID", "Selected provider ID is invalid.");
+        }
+        const provider = await UserModel.findOne({
+            _id: providerId,
+            role: "provider",
+            status: "active",
+            accountStatus: { $in: ["active", null] },
+            approvalStatus: { $in: ["approved", null] },
+            "providerProfile.kycStatus": "verified",
+        })
+            .select("location.latitude location.longitude providerProfile.coordinates providerProfile.workingLocation providerProfile.travelRadiusKm")
+            .lean();
+
+        if (!provider) {
+            throw new ApiError(
+                404,
+                "PREFERRED_PROVIDER_NOT_FOUND",
+                "The requested provider is not active or KYC-verified."
+            );
+        }
+
+        try {
+            const result = validateProviderServiceArea(provider as any, location);
+            return {
+                serviceable: true,
+                distanceKm: result.distanceKm,
+                travelRadiusKm: result.travelRadiusKm,
+            };
+        } catch (err: any) {
+            if (
+                err instanceof ApiError &&
+                (err.code === "SERVICE_AREA_NOT_COVERED" ||
+                    err.code === "PROVIDER_LOCATION_NOT_CONFIGURED" ||
+                    err.code === "PROVIDER_RADIUS_NOT_CONFIGURED")
+            ) {
+                return {
+                    serviceable: false,
+                    code: err.code,
+                    message: err.message,
+                };
+            }
+            throw err;
+        }
+    }
+
     /**
      * Create a new on-demand service request, linked REQUESTED booking, media attachments & matching workflow
      */
@@ -1331,23 +1388,16 @@ export class CustomerService {
                 }
             }
 
-            const provCoords = resolveKnownCoordinates({
-                latitude: (prefProvider.location as any)?.latitude,
-                longitude: (prefProvider.location as any)?.longitude,
-                pinCode: prefProvider.location?.pinCode,
-                city: prefProvider.location?.city,
-                district: prefProvider.location?.district,
-                area: pp.serviceArea,
+            const customerLat =
+                typeof data.latitude === "number" ? data.latitude : requestCoords?.lat;
+            const customerLng =
+                typeof data.longitude === "number" ? data.longitude : requestCoords?.lng;
+            const areaCheck = validateProviderServiceArea(prefProvider, {
+                latitude: customerLat,
+                longitude: customerLng,
             });
-            matchedDist =
-                requestCoords && provCoords
-                    ? haversineDistanceKm(
-                          requestCoords.lat,
-                          requestCoords.lng,
-                          provCoords.lat,
-                          provCoords.lng
-                      )
-                    : null;
+            matchedDist = areaCheck.distanceKm;
+
             provider = prefProvider;
             evaluated = [{ cand: prefProvider, dist: matchedDist, withinRadius: true, score: 100 }];
         } else {

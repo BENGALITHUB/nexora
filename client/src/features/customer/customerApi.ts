@@ -1229,3 +1229,25 @@ export function sendCustomerTicketMessage(
         }
     );
 }
+
+export interface ProviderServiceabilityResult {
+    serviceable: boolean;
+    distanceKm?: number;
+    travelRadiusKm?: number;
+    code?: string;
+    message?: string;
+}
+
+export async function checkProviderServiceability(
+    providerId: string,
+    latitude: number,
+    longitude: number
+): Promise<ProviderServiceabilityResult> {
+    return customerApi<ProviderServiceabilityResult>(
+        `/customers/providers/${encodeURIComponent(providerId)}/check-serviceability`,
+        {
+            method: "POST",
+            body: JSON.stringify({ latitude, longitude }),
+        }
+    );
+}

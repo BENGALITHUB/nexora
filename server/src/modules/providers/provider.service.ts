@@ -22,8 +22,6 @@ import {
 import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
 import { matchingService } from "../matching/matching.service.js";
 import { supportTicketService } from "../support/supportTicket.service.js";
-import { archiveBookingChatProof } from "../chat/chatProof.service.js";
-import { emitChatEnded } from "../../socket/chatEmitter.js";
 import {
     sendKycStatusEmail,
     sendAccountActivation,
@@ -1849,6 +1847,121 @@ export class ProviderService {
     }
 
     /**
+     * Admin confirmation that booking payment has been completed/verified
+     */
+    async adminConfirmBookingPayment(
+        adminActor: { id: string; fullName: string; email: string; ip?: string },
+        bookingId: string,
+        data?: { transactionRef?: string; note?: string }
+    ) {
+        const booking = await BookingModel.findOne({ bookingId });
+        if (!booking) {
+            throw new ApiError(404, "BOOKING_NOT_FOUND", "Booking not found.");
+        }
+
+        const currentStatus = String(booking.status || "");
+        if (currentStatus === "CANCELLED") {
+            throw new ApiError(
+                409,
+                "INVALID_BOOKING_STATE",
+                "Cannot confirm payment for a cancelled booking."
+            );
+        }
+        if (currentStatus === "PAYMENT_COMPLETED" || currentStatus === "RATING_COMPLETED") {
+            throw new ApiError(
+                409,
+                "PAYMENT_ALREADY_CONFIRMED",
+                "Payment for this booking has already been confirmed by Admin."
+            );
+        }
+        if (!["SERVICE_COMPLETED", "CUSTOMER_CONFIRMED"].includes(currentStatus)) {
+            throw new ApiError(
+                409,
+                "INVALID_BOOKING_STATE",
+                `Payment can only be confirmed after service completion (current status: ${currentStatus}).`
+            );
+        }
+
+        const now = new Date();
+        const trimmedRef = typeof data?.transactionRef === "string" ? data.transactionRef.trim() : "";
+        const trimmedNote = typeof data?.note === "string" ? data.note.trim() : "";
+
+        booking.status = "PAYMENT_COMPLETED";
+        booking.paymentStatus = "PAID";
+        booking.paidAt = booking.paidAt || now;
+        if (trimmedRef) {
+            booking.transactionRef = trimmedRef;
+        }
+        booking.timeline.push({
+            status: "PAYMENT_COMPLETED",
+            timestamp: now,
+            note:
+                trimmedNote ||
+                `Payment verified & confirmed by Admin (${adminActor.fullName})${trimmedRef ? ` [Ref: ${trimmedRef}]` : ""}.`,
+        });
+
+        await booking.save();
+
+        if (booking.offerId) {
+            await ServiceOfferModel.updateOne(
+                { offerId: booking.offerId },
+                { $set: { dispatchStatus: "COMPLETED" } }
+            ).catch(() => {});
+        }
+
+        await recordAuditLog({
+            admin: {
+                id: adminActor.id,
+                fullName: adminActor.fullName,
+                email: adminActor.email,
+            },
+            action: "BOOKING_PAYMENT_CONFIRMED",
+            module: "Bookings",
+            recordId: booking.bookingId,
+            reason:
+                trimmedNote ||
+                `Admin confirmed ${booking.paymentMethod || "CASH"} payment of INR ${booking.amount}.`,
+            details: {
+                previousStatus: currentStatus,
+                nextStatus: "PAYMENT_COMPLETED",
+                amount: booking.amount,
+                paymentMethod: booking.paymentMethod,
+                transactionRef: trimmedRef || undefined,
+            },
+            ip: adminActor.ip,
+        });
+
+        if (booking.customerId) {
+            await createCustomerNotification(
+                booking.customerId,
+                "PAYMENT",
+                `Payment Confirmed: ${booking.bookingId}`,
+                `Admin confirmed your payment of ₹${booking.amount} for ${booking.serviceName}. You can now rate your experience.`,
+                `/customer/bookings/${booking.bookingId}`
+            ).catch(() => {});
+        }
+
+        if (booking.providerId) {
+            emitProviderScheduleUpdated(String(booking.providerId), {
+                reason: "BOOKING_STATUS_CHANGED",
+                bookingId: booking.bookingId,
+                scheduledDate: booking.scheduledDate,
+                updatedAt: now.toISOString(),
+            });
+            await ProviderNotificationModel.create({
+                recipientId: booking.providerId,
+                type: "PAYMENT",
+                title: `Payment Confirmed: ${booking.bookingId}`,
+                message: `Admin confirmed payment of ₹${booking.amount} for ${booking.serviceName}.`,
+                link: "/provider/bookings",
+                read: false,
+            }).catch(() => {});
+        }
+
+        return booking.toObject();
+    }
+
+    /**
      * Get provider's dynamic daily or weekly schedule from MongoDB
      */
     async getSchedule(
@@ -2737,8 +2850,9 @@ export class ProviderService {
             note: note || `Status updated to ${nextStatus}`,
         });
 
-        if (nextStatus === "PAYMENT_COMPLETED" || nextStatus === "SERVICE_COMPLETED") {
+        if (nextStatus === "PAYMENT_COMPLETED") {
             booking.paymentStatus = "PAID";
+            booking.paidAt = booking.paidAt || new Date();
         }
 
         await booking.save();

@@ -152,6 +152,110 @@ export function haversineDistanceKm(
     return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
 }
 
+export function isValidLatLng(lat: unknown, lng: unknown): lat is number {
+    return (
+        typeof lat === "number" &&
+        typeof lng === "number" &&
+        Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lng >= -180 &&
+        lng <= 180 &&
+        !(lat === 0 && lng === 0)
+    );
+}
+
+export interface ProviderServiceAreaValidationResult {
+    serviceable: boolean;
+    distanceKm: number;
+    travelRadiusKm: number;
+}
+
+export function validateProviderServiceArea(
+    provider: {
+        location?: { latitude?: number | null; longitude?: number | null } | null;
+        providerProfile?: {
+            coordinates?: { coordinates?: unknown } | null;
+            workingLocation?: { coordinates?: unknown } | null;
+            travelRadiusKm?: number | null;
+        } | null;
+    },
+    customerLocation: {
+        latitude?: number | null;
+        longitude?: number | null;
+    }
+): ProviderServiceAreaValidationResult {
+    const pp = provider.providerProfile || {};
+    const workingCoordsRaw = pp.coordinates?.coordinates ?? pp.workingLocation?.coordinates;
+
+    let provCoords: GeoCoordinates | null = null;
+    if (Array.isArray(workingCoordsRaw) && workingCoordsRaw.length >= 2) {
+        const [lng, lat] = workingCoordsRaw;
+        if (isValidLatLng(lat, lng)) {
+            provCoords = { lat, lng };
+        }
+    }
+    if (!provCoords && provider.location) {
+        const { latitude, longitude } = provider.location;
+        if (isValidLatLng(latitude, longitude) && typeof latitude === "number" && typeof longitude === "number") {
+            provCoords = { lat: latitude, lng: longitude };
+        }
+    }
+    if (!provCoords) {
+        throw new ApiError(
+            422,
+            "PROVIDER_LOCATION_NOT_CONFIGURED",
+            "Selected provider has not configured a valid working location."
+        );
+    }
+
+    const travelRadiusKm = pp.travelRadiusKm;
+    if (
+        typeof travelRadiusKm !== "number" ||
+        !Number.isFinite(travelRadiusKm) ||
+        travelRadiusKm <= 0
+    ) {
+        throw new ApiError(
+            422,
+            "PROVIDER_RADIUS_NOT_CONFIGURED",
+            "Selected provider has not configured a valid service radius."
+        );
+    }
+
+    const custLat = customerLocation.latitude;
+    const custLng = customerLocation.longitude;
+    if (custLat === undefined || custLat === null || custLng === undefined || custLng === null) {
+        throw new ApiError(
+            400,
+            "INCOMPLETE_LOCATION",
+            "Please select a valid service location with coordinates."
+        );
+    }
+    if (!isValidLatLng(custLat, custLng)) {
+        throw new ApiError(
+            400,
+            "INVALID_COORDINATES",
+            "Invalid customer location coordinates."
+        );
+    }
+
+    const distanceKm = haversineDistanceKm(provCoords.lat, provCoords.lng, custLat, custLng);
+    if (distanceKm > travelRadiusKm) {
+        throw new ApiError(
+            422,
+            "SERVICE_AREA_NOT_COVERED",
+            "This area is not serviceable, try another location."
+        );
+    }
+
+    return {
+        serviceable: true,
+        distanceKm,
+        travelRadiusKm,
+    };
+}
+
 async function reverseGeocodeWithGoogle(
     latitude: number,
     longitude: number

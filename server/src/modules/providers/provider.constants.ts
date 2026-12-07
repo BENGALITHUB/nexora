@@ -10,16 +10,6 @@ export const SERVICE_CATEGORIES = [
 
 export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
 
-export const SERVICE_AREAS = [
-    "Dinhata Town (Ward 1-16)",
-    "Cooch Behar Sadar (736101)",
-    "Bamanhat Border Zone",
-    "Sitai Block Suburbs",
-    "Gitaldaha Railway Corridor",
-    "Tufanganj Bypass",
-    "Mathabhanga Link Highway",
-] as const;
-
 export const BOOKING_STATUSES = [
     "REQUESTED",
     "PROVIDER_ASSIGNED",

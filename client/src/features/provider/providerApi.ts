@@ -942,7 +942,6 @@ export function sendProviderTicketMessage(
     );
 }
 
-// 12. Booking-Linked Customer Chat
 export interface ProviderConversationItem {
     conversationId: string;
     bookingId: string;

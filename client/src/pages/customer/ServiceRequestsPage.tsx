@@ -31,6 +31,7 @@ import {
     getSavedAddresses,
     getServiceCategories,
     getServiceLocations,
+    checkProviderServiceability,
     type CustomerServiceRequestItem,
     type CustomerSavedAddressItem,
     type ResolvedLocationResult,
@@ -170,6 +171,55 @@ export const ServiceRequestsPage: React.FC = () => {
 
     const [submitting, setSubmitting] = useState(false);
     const [cancellingId, setCancellingId] = useState<string | null>(null);
+    const [checkingServiceability, setCheckingServiceability] = useState(false);
+    const [serviceabilityError, setServiceabilityError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!queryProviderId || latitude === undefined || longitude === undefined) {
+            setCheckingServiceability(false);
+            setServiceabilityError(null);
+            return;
+        }
+        let cancelled = false;
+        const timer = setTimeout(async () => {
+            setCheckingServiceability(true);
+            try {
+                const res = await checkProviderServiceability(queryProviderId, latitude, longitude);
+                if (cancelled) return;
+                if (!res.serviceable) {
+                    setServiceabilityError(
+                        res.message || "This area is not serviceable, try another location."
+                    );
+                } else {
+                    setServiceabilityError(null);
+                }
+            } catch {
+                if (cancelled) return;
+                setServiceabilityError(
+                    "Unable to verify service area coverage. Please try another location."
+                );
+            } finally {
+                if (!cancelled) {
+                    setCheckingServiceability(false);
+                }
+            }
+        }, 250);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [queryProviderId, latitude, longitude]);
+
+const ACCEPTED_OR_BEYOND_BOOKING_STATUSES = new Set([
+    "PROVIDER_ACCEPTED",
+    "PROVIDER_EN_ROUTE",
+    "PROVIDER_ARRIVED",
+    "SERVICE_STARTED",
+    "SERVICE_COMPLETED",
+    "CUSTOMER_CONFIRMED",
+    "PAYMENT_COMPLETED",
+    "RATING_COMPLETED",
+]);
 
     const loadRequestsData = useCallback(async () => {
         setLoading(true);
@@ -183,7 +233,11 @@ export const ServiceRequestsPage: React.FC = () => {
                     ? Promise.resolve(outlet.locations)
                     : getServiceLocations().catch(() => [] as ServiceLocationRegion[]),
             ]);
-            setRequests(reqs);
+            setRequests(
+                reqs.filter(
+                    (req) => !ACCEPTED_OR_BEYOND_BOOKING_STATUSES.has(req.bookingStatus || "")
+                )
+            );
             setAddresses(addrs);
             setCategories(cats);
             setRegions(locs);
@@ -1104,6 +1158,12 @@ export const ServiceRequestsPage: React.FC = () => {
                         )}
                     </div>
 
+                    {serviceabilityError && (
+                        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-semibold">
+                            {serviceabilityError}
+                        </div>
+                    )}
+
                     <div className="flex items-center justify-between gap-3 pt-2">
                         <button
                             type="button"
@@ -1114,7 +1174,7 @@ export const ServiceRequestsPage: React.FC = () => {
                         </button>
                         <button
                             type="button"
-                            disabled={submitting}
+                            disabled={submitting || checkingServiceability || Boolean(serviceabilityError)}
                             onClick={() => void handleConfirmSubmit()}
                             className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs font-bold transition-all shadow-xs disabled:opacity-50"
                         >
@@ -1122,7 +1182,9 @@ export const ServiceRequestsPage: React.FC = () => {
                             <span>
                                 {submitting
                                     ? "Submitting & Matching…"
-                                    : "Confirm & Submit Request"}
+                                    : checkingServiceability
+                                      ? "Checking Service Area…"
+                                      : "Confirm & Submit Request"}
                             </span>
                         </button>
                     </div>
