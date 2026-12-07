@@ -158,6 +158,9 @@ describe("Batch 5: Booking Management, Filters, Timeline, Confirmation & SRS Can
         expect(saveMock).toHaveBeenCalledTimes(1);
         expect(confirmed.status).toBe("CUSTOMER_CONFIRMED");
         expect(confirmed.confirmedAt).toBeTruthy();
+        expect(confirmed.timeline.map((t: any) => t.status)).toEqual(
+            expect.arrayContaining(["CUSTOMER_CONFIRMED"])
+        );
 
         vi.spyOn(BookingModel, "findOne").mockReturnValueOnce(
             mockQuery({

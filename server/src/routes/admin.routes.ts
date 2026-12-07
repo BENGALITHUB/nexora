@@ -167,6 +167,33 @@ adminRouter.get(
 );
 
 adminRouter.post(
+    "/bookings/:bookingId/confirm-payment",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(async (req, res) => {
+        const authUser = (req as any).auth?.user;
+        const bookingId = String(req.params?.bookingId || "");
+        const { transactionRef, note } = req.body || {};
+        const data = await providerService.adminConfirmBookingPayment(
+            {
+                id: authUser?.id || String(authUser?._id || ""),
+                fullName: authUser?.fullName || "Admin",
+                email: authUser?.email || "",
+                ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+            },
+            bookingId,
+            {
+                transactionRef:
+                    typeof transactionRef === "string" ? transactionRef : undefined,
+                note: typeof note === "string" ? note : undefined,
+            }
+        );
+        res.status(200).json({ success: true, data });
+    })
+);
+
+adminRouter.post(
     "/bookings/:bookingId/assign",
     requireTrustedOrigin,
     authenticate,
@@ -187,6 +214,33 @@ adminRouter.post(
                 providerId: String(providerId || ""),
                 overrideScheduleConflict: Boolean(overrideScheduleConflict),
                 reason: typeof reason === "string" ? reason : undefined,
+            }
+        );
+        res.status(200).json({ success: true, data });
+    })
+);
+
+adminRouter.post(
+    "/bookings/:bookingId/confirm-payment",
+    requireTrustedOrigin,
+    authenticate,
+    authorize("admin"),
+    asyncHandler(async (req, res) => {
+        const authUser = (req as any).auth?.user;
+        const bookingId = String(req.params?.bookingId || "");
+        const { transactionRef, note } = req.body || {};
+        const data = await providerService.adminConfirmBookingPayment(
+            {
+                id: authUser?.id || String(authUser?._id || ""),
+                fullName: authUser?.fullName || "Admin",
+                email: authUser?.email || "",
+                ip: req.ip || req.socket?.remoteAddress || "127.0.0.1",
+            },
+            bookingId,
+            {
+                transactionRef:
+                    typeof transactionRef === "string" ? transactionRef : undefined,
+                note: typeof note === "string" ? note : undefined,
             }
         );
         res.status(200).json({ success: true, data });
