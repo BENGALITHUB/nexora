@@ -283,7 +283,10 @@ export const RequestsPage: React.FC = () => {
         setActionBusy(true);
         try {
             await adminConfirmBookingPayment(bookingId);
-            showToast(`Payment confirmed for booking ${bookingId}.`, "success");
+            showToast(
+                `Payment verified for booking ${bookingId}. Provider can now finalize completion.`,
+                "success"
+            );
             await refreshAll(selectedRequest.offerId);
         } catch (err) {
             showToast(
@@ -375,7 +378,8 @@ export const RequestsPage: React.FC = () => {
         Boolean(details?.booking?.bookingId) &&
         ["SERVICE_COMPLETED", "CUSTOMER_CONFIRMED"].includes(
             String(details?.booking?.status || "").toUpperCase()
-        );
+        ) &&
+        !details?.booking?.adminPaymentVerified;
 
     return (
         <div className="space-y-6">
@@ -487,7 +491,7 @@ export const RequestsPage: React.FC = () => {
                 onClose={() => setIsDrawerOpen(false)}
                 topActionLabel={
                     canConfirmBookingPayment
-                        ? "Confirm Payment Done"
+                        ? "Verify Payment"
                         : currentStatus === "PENDING_REVIEW" ||
                             currentStatus === "NEEDS_CLARIFICATION"
                           ? "Approve Request"

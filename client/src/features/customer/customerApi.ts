@@ -347,7 +347,12 @@ export interface CustomerBookingItem {
     paidAt?: string;
     transactionRef?: string;
     confirmedAt?: string;
-    serviceOtp: string;
+    serviceOtp?: string;
+    startJobOtp?: {
+        expiresAt: string;
+        generatedAt: string;
+        attemptsRemaining: number;
+    };
     hasReview?: boolean;
     canCancel?: boolean;
     requiresAdminCancellation?: boolean;
