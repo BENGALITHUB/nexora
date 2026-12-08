@@ -687,34 +687,34 @@ const ACCEPTED_OR_BEYOND_BOOKING_STATUSES = new Set([
         <div className="w-full space-y-6">
             {/* Workflow Selector: One-Time vs Ongoing */}
             <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl border-2 border-[#0A1420] bg-white p-4 shadow-sm">
+                <div className="rounded-2xl border-2 border-[#1C1B18] dark:border-[#D4AF37]/70 bg-white dark:bg-[#162032] p-4 shadow-sm transition-colors">
                     <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0A1420]">
-                            <Zap className="h-4 w-4 text-[#C6A56B]" />
+                        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1C1B18] dark:text-[#F8FAFC]">
+                            <Zap className="h-4 w-4 text-[#9E7F46] dark:text-[#E2B94B]" />
                             One-Time / Immediate Service
                         </span>
-                        <span className="rounded-full bg-[#0A1420] px-2.5 py-0.5 text-[10px] font-bold text-[#E0C797]">
+                        <span className="rounded-full bg-[#1C1B18] dark:bg-[#D4AF37] px-2.5 py-0.5 text-[10px] font-bold text-[#E0C797] dark:text-[#0B111A]">
                             Active
                         </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#64748B]">
+                    <p className="mt-1 text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Instant or scheduled single-visit service with sequential provider matching.
                     </p>
                 </div>
                 <Link
                     to="/customer/ongoing-enquiries?create=1"
-                    className="rounded-2xl border border-[#E5DEC9] bg-[#FAF7F2] p-4 shadow-sm transition hover:border-[#C6A56B]"
+                    className="rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#131B29] p-4 shadow-sm transition hover:border-[#B89A56] dark:hover:border-[#D4AF37]/50"
                 >
                     <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0A1420]">
-                            <RefreshCw className="h-4 w-4 text-[#8A6D3B]" />
+                        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1C1B18] dark:text-[#F8FAFC]">
+                            <RefreshCw className="h-4 w-4 text-[#9E7F46] dark:text-[#E2B94B]" />
                             Ongoing / Long-Term Service
                         </span>
-                        <span className="text-xs font-bold text-[#8A6D3B]">
+                        <span className="text-xs font-bold text-[#9E7F46] dark:text-[#E2B94B]">
                             Open Flow →
                         </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#64748B]">
+                    <p className="mt-1 text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Daily, weekly, monthly, or indefinite recurring enquiries with multi-provider proposals.
                     </p>
                 </Link>

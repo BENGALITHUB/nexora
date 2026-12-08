@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useOutletContext } from "react-router-dom";
 import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { DataTable } from "../../components/admin/DataTable";
@@ -145,7 +146,7 @@ export const ManpowerPage: React.FC = () => {
             setDossier(data);
         } catch (err) {
             showToast(
-                err instanceof Error ? err.message : "Failed to load dossier.",
+                err instanceof Error ? err.message : "Failed to load details.",
                 "error"
             );
             setIsDrawerOpen(false);
@@ -588,23 +589,24 @@ export const ManpowerPage: React.FC = () => {
                 ]}
                 onInspect={(row) => openDossier(String(row.id))}
                 onExport={handleExportCsv}
-                actionLabel="View Dossier"
+                actionLabel="View Details"
             />
 
             {/* CLIENT DOSSIER DRAWER */}
-            {isDrawerOpen && (
-                <div className="fixed inset-0 z-50 overflow-hidden">
-                    <div
-                        onClick={() => setIsDrawerOpen(false)}
-                        className="absolute inset-0 bg-[#1C1B18]/55 backdrop-blur-xs"
-                    />
-                    <div className="fixed inset-y-0 right-0 max-w-full flex pl-8">
-                        <div className="w-screen max-w-xl bg-white dark:bg-[#131B29] border-l border-[#EAE6DC] dark:border-[#1E293B] shadow-xl flex flex-col">
-                            {/* Drawer Header */}
-                            <div className="p-5 border-b border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between bg-[#FAF8F4] dark:bg-[#0B111A]">
+            {isDrawerOpen &&
+                createPortal(
+                    <div className="fixed inset-0 z-50 overflow-hidden">
+                        <div
+                            onClick={() => setIsDrawerOpen(false)}
+                            className="absolute inset-0 bg-[#1C1B18]/55 backdrop-blur-xs"
+                        />
+                        <div className="fixed inset-y-0 right-0 max-w-full flex pl-8">
+                            <div className="w-screen max-w-xl h-full bg-white dark:bg-[#131B29] border-l border-[#EAE6DC] dark:border-[#1E293B] shadow-xl flex flex-col">
+                                {/* Drawer Header */}
+                                <div className="shrink-0 p-5 border-b border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between bg-[#FAF8F4] dark:bg-[#0B111A]">
                                 <div>
                                     <h3 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC]">
-                                        Client Dossier &amp; Manpower Dispatch
+                                        Client Details &amp; Manpower Dispatch
                                     </h3>
                                     <p className="text-xs font-mono text-[#8C877E] dark:text-[#94A3B8]">
                                         {activeReq?.requirementId || "Loading..."}
@@ -619,11 +621,11 @@ export const ManpowerPage: React.FC = () => {
                             </div>
 
                             {/* Drawer Body */}
-                            <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+                            <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-5 text-xs">
                                 {dossierLoading || !activeReq ? (
                                     <div className="flex items-center justify-center py-20 gap-2 text-[#8C877E] dark:text-[#94A3B8]">
                                         <Loader2 className="w-5 h-5 animate-spin text-[#B69348]" />
-                                        <span>Loading complete dossier…</span>
+                                        <span>Loading complete details…</span>
                                     </div>
                                 ) : (
                                     <>
@@ -649,7 +651,7 @@ export const ManpowerPage: React.FC = () => {
                                         {["PENDING_REVIEW", "SUBMITTED", "UNDER_REVIEW", "NEEDS_CLARIFICATION"].includes(
                                             activeReq.status
                                         ) && (
-                                            <div className="p-4 rounded-2xl border border-[#EDE0C2] dark:border-[#D4AF37]/35 bg-[#FAF1DA]/70 dark:bg-[#FAF1DA]/70 space-y-3">
+                                            <div className="p-4 rounded-2xl border border-[#EDE0C2] dark:border-[#D4AF37]/35 bg-[#FAF1DA]/70 dark:bg-[#162032] space-y-3">
                                                 <div className="font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                     Administrative Review Decision
                                                 </div>
@@ -667,7 +669,7 @@ export const ManpowerPage: React.FC = () => {
                                                         type="button"
                                                         disabled={actionBusy}
                                                         onClick={() => setIsClarifyOpen(true)}
-                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-500/40 text-amber-600 dark:text-amber-400 font-semibold hover:bg-amber-500/10 transition-colors"
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-600/40 dark:border-[#D4AF37]/40 text-amber-700 dark:text-[#E2B94B] font-semibold hover:bg-amber-500/10 dark:hover:bg-[#D4AF37]/15 transition-colors"
                                                     >
                                                         <MessageSquareWarning className="w-4 h-4" />
                                                         <span>Request Clarification</span>
@@ -676,7 +678,7 @@ export const ManpowerPage: React.FC = () => {
                                                         type="button"
                                                         disabled={actionBusy}
                                                         onClick={() => setIsRejectOpen(true)}
-                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-500/40 text-red-600 font-semibold hover:bg-red-500/10 transition-colors"
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-500/40 text-red-600 dark:text-rose-400 font-semibold hover:bg-red-500/10 transition-colors"
                                                     >
                                                         <XCircle className="w-4 h-4" />
                                                         <span>Reject</span>
@@ -814,7 +816,7 @@ export const ManpowerPage: React.FC = () => {
 
                             {/* Drawer Footer Actions */}
                             {activeReq && (
-                                <div className="p-4 border-t border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] flex flex-wrap items-center justify-between gap-2">
+                                <div className="shrink-0 p-4 border-t border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] flex flex-wrap items-center justify-between gap-2">
                                     <div className="flex flex-wrap gap-2">
                                         <button
                                             type="button"
@@ -876,12 +878,15 @@ export const ManpowerPage: React.FC = () => {
                             )}
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* WORKER SELECTION / CREW SOURCING MODAL */}
-            {isCrewModalOpen && activeReq && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
+            {isCrewModalOpen &&
+                activeReq &&
+                createPortal(
+                    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
                     <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-xl overflow-hidden max-h-[85vh] flex flex-col">
                         <div className="p-4 border-b border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between">
                             <div>
@@ -897,7 +902,7 @@ export const ManpowerPage: React.FC = () => {
                             </button>
                         </div>
 
-                        <div className="px-4 py-2.5 border-b border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="px-4 py-2.5 border-b border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#1C1B18] dark:bg-[#D4AF37] flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span className="text-[11px] font-semibold text-[#576561] dark:text-[#B3C1BD]">
                                 Geographic Search Band ({activeReq.formattedAddress || activeReq.address}):
                             </span>
@@ -917,8 +922,8 @@ export const ManpowerPage: React.FC = () => {
                                         }}
                                         className={`px-2.5 py-1 rounded text-[10px] font-bold border transition-colors ${
                                             crewRoundFilter === b.round
-                                                ? "bg-[#C6A56B] text-[#101F30] border-[#C6A56B]"
-                                                : "bg-white dark:bg-[#101F30] text-[#576561] dark:text-[#B3C1BD] border-[#E9E5DD] dark:border-[#1E344F]"
+                                                ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] border-[#1C1B18] dark:border-[#D4AF37]"
+                                                : "bg-white dark:bg-[#131B29] text-[#6B675E] dark:text-[#94A3B8] border-[#EAE6DC] dark:border-[#1E293B]"
                                         }`}
                                     >
                                         {b.label}
@@ -1008,12 +1013,15 @@ export const ManpowerPage: React.FC = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* ASSIGN SUPERVISOR MODAL */}
-            {isSupervisorModalOpen && activeReq && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
+            {isSupervisorModalOpen &&
+                activeReq &&
+                createPortal(
+                    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
                     <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-5 space-y-4 text-xs shadow-xl">
                         <div className="flex items-center justify-between">
                             <h3 className="text-sm font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">Assign Field Supervisor</h3>
@@ -1069,12 +1077,14 @@ export const ManpowerPage: React.FC = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* REJECT MODAL */}
-            {isRejectOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
+            {isRejectOpen &&
+                createPortal(
+                    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
                     <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-5 space-y-4 text-xs shadow-xl">
                         <h3 className="text-sm font-bold tracking-tight text-red-600">Reject Manpower Requirement</h3>
                         <textarea
@@ -1100,12 +1110,14 @@ export const ManpowerPage: React.FC = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
 
             {/* CLARIFICATION MODAL */}
-            {isClarifyOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
+            {isClarifyOpen &&
+                createPortal(
+                    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
                     <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-5 space-y-4 text-xs shadow-xl">
                         <h3 className="text-sm font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">Request Clarification from Customer</h3>
                         <textarea
@@ -1131,7 +1143,8 @@ export const ManpowerPage: React.FC = () => {
                             </button>
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );

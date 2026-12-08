@@ -662,11 +662,11 @@ export const ManpowerRequirementsPage: React.FC = () => {
                     </div>
 
                     {/* Google Maps Work-Site Picker */}
-                    <div className="p-4 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#C6A56B]/30 space-y-3">
+                    <div className="p-4 rounded-xl bg-[#F8F6F1] dark:bg-[#1C1B18] dark:bg-[#D4AF37] border border-[#C6A56B]/30 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h4 className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-1.5">
-                                    <MapPin className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                    <MapPin className="w-3.5 h-3.5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                     <span>Work-Site Google Map Pin</span>
                                 </h4>
                                 <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">

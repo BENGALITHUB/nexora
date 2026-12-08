@@ -3,7 +3,7 @@ import { changeAccountPassword } from "./authApi";
 import { PasswordField, validateNewPassword } from "./PasswordField";
 
 const customerInputClass =
-    "block min-h-12 w-full rounded-xl border border-[#E7E5DE] bg-[#FAF9F5] px-4 text-sm font-medium text-[#14231C] outline-none focus:border-[#E06236] focus:ring-2 focus:ring-[#E06236]/25 dark:border-[#1F4231] dark:bg-[#0D2117] dark:text-[#F5F4EE]";
+    "block min-h-12 w-full rounded-xl border border-[#EAE6DC] bg-[#FAF8F4] px-4 text-sm font-medium text-[#1C1B18] outline-none focus:border-[#B89A56] focus:ring-2 focus:ring-[#B89A56]/25 dark:border-[#1E293B] dark:bg-[#0B111A] dark:text-[#F8FAFC] dark:focus:border-[#D4AF37]";
 
 export function ChangePasswordForm({
     variant = "default",
@@ -49,8 +49,8 @@ export function ChangePasswordForm({
         <section
             className={
                 isCustomer
-                    ? "space-y-4 rounded-[20px] border border-[#E7E5DE] bg-white p-6 text-[#14231C] shadow-[0_2px_8px_rgba(17,49,34,0.03)] dark:border-[#1F4231] dark:bg-[#11291E] dark:text-[#F5F4EE]"
-                    : "space-y-4 rounded-2xl border border-[#E9E5DD] bg-white p-6 text-[#101F30] shadow-sm dark:border-[#1E344F] dark:bg-[#101F30] dark:text-[#F8F6F1]"
+                    ? "space-y-4 rounded-[20px] border border-[#EAE6DC] bg-white p-6 text-[#1C1B18] shadow-[0_2px_8px_rgba(17,49,34,0.03)] dark:border-[#1E293B] dark:bg-[#131B29] dark:text-[#F8FAFC]"
+                    : "space-y-4 rounded-2xl border border-[#EAE6DC] bg-white p-6 text-[#1C1B18] shadow-sm dark:border-[#1E293B] dark:bg-[#131B29] dark:text-[#F8FAFC]"
             }
         >
             <div>
@@ -58,8 +58,8 @@ export function ChangePasswordForm({
                 <p
                     className={`mt-1 text-sm ${
                         isCustomer
-                            ? "text-[#64706A] dark:text-[#9FB0A7]"
-                            : "text-[#576561] dark:text-[#B3C1BD]"
+                            ? "text-[#6B675E] dark:text-[#94A3B8]"
+                            : "text-[#6B675E] dark:text-[#94A3B8]"
                     }`}
                 >
                     Use at least 15 characters. Changing your password signs you
@@ -106,8 +106,8 @@ export function ChangePasswordForm({
                     disabled={busy}
                     className={
                         isCustomer
-                            ? "min-h-11 rounded-xl bg-[#113122] px-5 py-2 text-sm font-bold text-white hover:bg-[#194530] disabled:opacity-60 dark:bg-[#E06236] dark:hover:bg-[#CA5329]"
-                            : "min-h-11 rounded-xl bg-[#101F30] px-5 py-2 text-sm font-bold text-white hover:bg-[#182C43] disabled:opacity-60 dark:bg-[#C6A56B] dark:text-[#101F30]"
+                            ? "min-h-11 rounded-xl bg-[#1C1B18] px-5 py-2 text-sm font-bold text-white hover:bg-[#2E2C27] disabled:opacity-60 dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A]"
+                            : "min-h-11 rounded-xl bg-[#1C1B18] px-5 py-2 text-sm font-bold text-white hover:bg-[#2E2C27] disabled:opacity-60 dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A]"
                     }
                 >
                     {busy ? "Saving password…" : "Change password"}

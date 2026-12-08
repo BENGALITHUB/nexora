@@ -272,7 +272,7 @@ export const ProvidersPage: React.FC = () => {
                     value={(
                         stats.kycPending + stats.kycUnderReview
                     ).toLocaleString()}
-                    change="Identity dossiers"
+                    change="Identity records"
                     isPositive={false}
                     icon="ShieldCheck"
                     subtext="Awaiting KYC desk"
@@ -411,14 +411,14 @@ export const ProvidersPage: React.FC = () => {
                     document.body.removeChild(link);
                     showToast("Exported provider ledger to CSV.", "info");
                 }}
-                actionLabel="Review Dossier"
+                actionLabel="Review Details"
             />
 
             {/* Detail Drawer */}
             {selectedProvider && (
                 <DetailDrawer
                     isOpen={isDrawerOpen}
-                    title="Provider Profile Dossier"
+                    title="Provider Profile Details"
                     subtitle={`Artisan credentials and verification status for ${selectedProvider.fullName}`}
                     data={{
                         id: selectedProvider.id,

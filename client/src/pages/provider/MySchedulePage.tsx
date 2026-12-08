@@ -186,7 +186,7 @@ export const MySchedulePage: React.FC = () => {
                                         href={`/provider/bookings?id=${slot.bookingId}`}
                                         className="inline-block px-3.5 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#1C273A] dark:hover:bg-[#245E42] text-white text-xs font-semibold transition-colors"
                                     >
-                                        Open Job Dossier
+                                        View Job Details
                                     </a>
                                 ) : (
                                     <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">

@@ -35,6 +35,8 @@ export const IncomingRequestsPage: React.FC = () => {
     const [decliningId, setDecliningId] = useState<string | null>(null);
     const [declineReason, setDeclineReason] = useState("");
     const [detailReq, setDetailReq] = useState<IncomingRequestItem | null>(null);
+    const [busyOfferId, setBusyOfferId] = useState<string | null>(null);
+    const [requestErrors, setRequestErrors] = useState<Record<string, string>>({});
     const [nowMs, setNowMs] = useState(Date.now());
 
     const loadRequests = async () => {
@@ -67,24 +69,56 @@ export const IncomingRequestsPage: React.FC = () => {
             showToast("Cannot accept customer jobs: Your KYC verification is pending review.");
             return;
         }
+        if (busyOfferId === offerId) return;
 
-        const res = await respondToRequest(offerId, "accept");
-        if (res.success) {
-            showToast(res.message);
-            await refreshData();
+        setBusyOfferId(offerId);
+        setRequestErrors((prev) => {
+            if (!prev[offerId]) return prev;
+            const next = { ...prev };
+            delete next[offerId];
+            return next;
+        });
+
+        try {
+            const res = await respondToRequest(offerId, "accept");
+            if (res.success) {
+                showToast(res.message);
+                await refreshData();
+                await loadRequests();
+            } else {
+                const msg = res.message || "Unable to accept booking.";
+                setRequestErrors((prev) => ({ ...prev, [offerId]: msg }));
+                showToast(msg);
+            }
+        } catch (err) {
+            const msg =
+                err instanceof Error
+                    ? err.message
+                    : "Unable to accept booking due to a schedule or server conflict.";
+            setRequestErrors((prev) => ({ ...prev, [offerId]: msg }));
+            showToast(msg);
             await loadRequests();
-        } else {
-            showToast(res.message);
+        } finally {
+            setBusyOfferId(null);
         }
     };
 
     const handleDeclineConfirm = async () => {
-        if (!decliningId) return;
-        const res = await respondToRequest(decliningId, "reject", declineReason);
-        showToast(res.message);
-        setDecliningId(null);
-        setDeclineReason("");
-        await loadRequests();
+        if (!decliningId || busyOfferId === decliningId) return;
+        setBusyOfferId(decliningId);
+        try {
+            const res = await respondToRequest(decliningId, "reject", declineReason);
+            showToast(res.message);
+            setDecliningId(null);
+            setDeclineReason("");
+            await loadRequests();
+        } catch (err) {
+            const msg =
+                err instanceof Error ? err.message : "Failed to decline request.";
+            showToast(msg);
+        } finally {
+            setBusyOfferId(null);
+        }
     };
 
     return (
@@ -260,6 +294,18 @@ export const IncomingRequestsPage: React.FC = () => {
                                             You Earn: ₹{netEarnings}
                                         </span>
                                     </div>
+
+                                    {(req.scheduleConflict || requestErrors[req.id]) && (
+                                        <div
+                                            role="alert"
+                                            className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-[11px] flex items-start gap-2"
+                                        >
+                                            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+                                            <span>
+                                                {requestErrors[req.id] || req.scheduleConflict?.message}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Action Buttons */}
@@ -267,15 +313,27 @@ export const IncomingRequestsPage: React.FC = () => {
                                     <button
                                         type="button"
                                         onClick={() => handleAccept(req.id)}
-                                        disabled={!isKycVerified}
+                                        disabled={
+                                            !isKycVerified ||
+                                            busyOfferId === req.id ||
+                                            Boolean(req.scheduleConflict)
+                                        }
                                         className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl font-semibold text-xs transition-all shadow-xs ${
-                                            isKycVerified
+                                            isKycVerified &&
+                                            busyOfferId !== req.id &&
+                                            !req.scheduleConflict
                                                 ? "bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A]"
                                                 : "bg-[#F2EFE9] dark:bg-[#1C273A] text-[#8C877E] dark:text-[#6E8579] cursor-not-allowed"
                                         }`}
                                     >
                                         <CheckCircle2 className="w-4 h-4" />
-                                        <span>Accept Booking</span>
+                                        <span>
+                                            {busyOfferId === req.id
+                                                ? "Accepting..."
+                                                : req.scheduleConflict
+                                                ? "Slot Conflict"
+                                                : "Accept Booking"}
+                                        </span>
                                     </button>
 
                                     <button
@@ -302,11 +360,11 @@ export const IncomingRequestsPage: React.FC = () => {
 
             {/* Offer Details Modal */}
             {detailReq && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-sm">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C1B18] dark:bg-[#D4AF37]/70 backdrop-blur-sm">
                     <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
                         <div className="flex items-center justify-between">
                             <div>
-                                <span className="font-mono text-xs font-bold text-[#C6A56B]">
+                                <span className="font-mono text-xs font-bold text-[#9E7F46] dark:text-[#E2B94B]">
                                     {detailReq.id}
                                 </span>
                                 <h3 className="text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">

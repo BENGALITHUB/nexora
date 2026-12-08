@@ -365,7 +365,7 @@ export const CustomersPage: React.FC = () => {
             {selectedCustomer && (
                 <DetailDrawer
                     isOpen={isDrawerOpen}
-                    title="Customer Profile Dossier"
+                    title="Customer Profile Details"
                     subtitle={`Account details and moderation controls for ${selectedCustomer.fullName}`}
                     data={{
                         id: selectedCustomer.id,

@@ -12,6 +12,7 @@ import { CustomerNotificationModel } from "../customers/customer.model.js";
 import { UserModel } from "../users/user.model.js";
 import { categoryService } from "../categories/category.service.js";
 import { isProviderAvailableForSlot } from "../providers/provider.service.js";
+import { sanitizeBookingForNonCustomer } from "../providers/startJobOtp.service.js";
 import { OngoingEngagementModel } from "../ongoingEnquiries/ongoingEngagement.model.js";
 import { acquireProviderScheduleLock } from "../ongoingEnquiries/providerScheduleGuard.model.js";
 import {
@@ -410,7 +411,7 @@ export class AdminServiceRequestService {
                 mediaAttachments: attachments,
                 isAssigned: isActuallyAssigned(offer, linkedBooking),
             },
-            booking: linkedBooking,
+            booking: sanitizeBookingForNonCustomer(linkedBooking),
             eligibleProviders: eligible,
         };
     }
@@ -475,7 +476,11 @@ export class AdminServiceRequestService {
                 await BookingModel.updateOne(
                     { bookingId: offer.bookingId, status: "REQUESTED" },
                     {
-                        $set: { status: "CANCELLED" },
+                        $set: {
+                        status: "CANCELLED",
+                        "startJobOtp.invalidatedAt": new Date(),
+                        "startJobOtp.invalidationReason": "BOOKING_CANCELLED",
+                    },
                         $push: {
                             timeline: {
                                 status: "CANCELLED",
@@ -783,8 +788,14 @@ export class AdminServiceRequestService {
                     existingBooking.commission = commission;
                     existingBooking.providerNet = providerNet;
                     existingBooking.status = "PROVIDER_ASSIGNED";
-                    if (!existingBooking.serviceOtp) {
-                        existingBooking.serviceOtp = `${Math.floor(1000 + Math.random() * 9000)}`;
+                    if (
+                        (existingBooking as any).startJobOtp?.otpId &&
+                        !(existingBooking as any).startJobOtp.usedAt &&
+                        !(existingBooking as any).startJobOtp.invalidatedAt
+                    ) {
+                        (existingBooking as any).startJobOtp.invalidatedAt = now;
+                        (existingBooking as any).startJobOtp.invalidationReason =
+                            "BOOKING_REASSIGNED";
                     }
                     existingBooking.timeline.push({
                         status: "PROVIDER_ASSIGNED",
@@ -814,7 +825,6 @@ export class AdminServiceRequestService {
                                 paymentMethod: "CASH",
                                 paymentStatus: "PENDING",
                                 status: "PROVIDER_ASSIGNED",
-                                serviceOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
                                 timeline: [
                                     {
                                         status: "PROVIDER_ASSIGNED",
@@ -932,7 +942,11 @@ export class AdminServiceRequestService {
             await BookingModel.updateOne(
                 { bookingId: offer.bookingId, status: { $in: ["REQUESTED", "PROVIDER_ASSIGNED"] } },
                 {
-                    $set: { status: "CANCELLED" },
+                    $set: {
+                        status: "CANCELLED",
+                        "startJobOtp.invalidatedAt": new Date(),
+                        "startJobOtp.invalidationReason": "BOOKING_CANCELLED",
+                    },
                     $push: {
                         timeline: {
                             status: "CANCELLED",

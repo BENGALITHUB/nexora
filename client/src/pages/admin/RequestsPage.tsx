@@ -11,6 +11,7 @@ import {
     matchAdminServiceRequest,
     assignAdminServiceRequestProvider,
     cancelAdminServiceRequest,
+    adminConfirmBookingPayment,
     type AdminServiceRequestItem,
     type AdminServiceRequestsResponse,
     type AdminServiceRequestDetailsResponse,
@@ -276,6 +277,27 @@ export const RequestsPage: React.FC = () => {
         }
     };
 
+    const handleConfirmBookingPayment = async () => {
+        const bookingId = details?.booking?.bookingId;
+        if (!bookingId || !selectedRequest) return;
+        setActionBusy(true);
+        try {
+            await adminConfirmBookingPayment(bookingId);
+            showToast(
+                `Payment verified for booking ${bookingId}. Provider can now finalize completion.`,
+                "success"
+            );
+            await refreshAll(selectedRequest.offerId);
+        } catch (err) {
+            showToast(
+                err instanceof Error ? err.message : "Payment confirmation failed.",
+                "error"
+            );
+        } finally {
+            setActionBusy(false);
+        }
+    };
+
     const handleExportCsv = () => {
         if (!requests.length) {
             showToast("No service requests to export.", "info");
@@ -352,6 +374,12 @@ export const RequestsPage: React.FC = () => {
     const isTerminal = ["REJECTED", "CANCELLED", "COMPLETED", "CUSTOMER_CONFIRMED"].includes(
         currentStatus
     );
+    const canConfirmBookingPayment =
+        Boolean(details?.booking?.bookingId) &&
+        ["SERVICE_COMPLETED", "CUSTOMER_CONFIRMED"].includes(
+            String(details?.booking?.status || "").toUpperCase()
+        ) &&
+        !details?.booking?.adminPaymentVerified;
 
     return (
         <div className="space-y-6">
@@ -462,20 +490,24 @@ export const RequestsPage: React.FC = () => {
                 type="request"
                 onClose={() => setIsDrawerOpen(false)}
                 topActionLabel={
-                    currentStatus === "PENDING_REVIEW" ||
-                    currentStatus === "NEEDS_CLARIFICATION"
-                        ? "Approve Request"
-                        : !isTerminal
-                          ? "Start / Retry Provider Matching"
-                          : undefined
+                    canConfirmBookingPayment
+                        ? "Verify Payment"
+                        : currentStatus === "PENDING_REVIEW" ||
+                            currentStatus === "NEEDS_CLARIFICATION"
+                          ? "Approve Request"
+                          : !isTerminal
+                            ? "Start / Retry Provider Matching"
+                            : undefined
                 }
                 onTopAction={
-                    currentStatus === "PENDING_REVIEW" ||
-                    currentStatus === "NEEDS_CLARIFICATION"
-                        ? handleApproveRequest
-                        : !isTerminal
-                          ? () => handleStartMatching()
-                          : undefined
+                    canConfirmBookingPayment
+                        ? () => void handleConfirmBookingPayment()
+                        : currentStatus === "PENDING_REVIEW" ||
+                            currentStatus === "NEEDS_CLARIFICATION"
+                          ? handleApproveRequest
+                          : !isTerminal
+                            ? () => handleStartMatching()
+                            : undefined
                 }
                 primaryActionLabel={!isTerminal ? "Assign Provider" : "View Bookings"}
                 onPrimaryAction={

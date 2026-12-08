@@ -20,6 +20,15 @@ import {
     PLATFORM_COMMISSION_PERCENT,
     type BookingStatus,
 } from "./provider.constants.js";
+import {
+    START_JOB_OTP_MAX_ATTEMPTS,
+    START_JOB_OTP_MAX_GENERATIONS,
+    START_JOB_OTP_RESEND_COOLDOWN_MS,
+    buildStartJobOtpRecord,
+    hashStartJobOtp,
+    safeCompareStartJobOtpHash,
+    sanitizeBookingForNonCustomer,
+} from "./startJobOtp.service.js";
 import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
 import { matchingService } from "../matching/matching.service.js";
 import { supportTicketService } from "../support/supportTicket.service.js";
@@ -980,42 +989,59 @@ export class ProviderService {
             expiresAt: { $gt: now },
         }).sort({ createdAt: -1 });
 
-        return offers.map((offer) => {
-            const myOffer = Array.isArray(offer.dispatchOffers)
-                ? offer.dispatchOffers.find(
-                      (d: any) =>
-                          String(d.providerId) === String(userId) && d.status === "PENDING"
-                  )
-                : null;
-            const distanceVal =
-                typeof myOffer?.distanceKm === "number" ? myOffer.distanceKm : offer.distanceKm;
-            const effectiveExpiry = myOffer?.expiresAt || offer.expiresAt;
+        return Promise.all(
+            offers.map(async (offer) => {
+                const myOffer = Array.isArray(offer.dispatchOffers)
+                    ? offer.dispatchOffers.find(
+                          (d: any) =>
+                              String(d.providerId) === String(userId) && d.status === "PENDING"
+                      )
+                    : null;
+                const distanceVal =
+                    typeof myOffer?.distanceKm === "number" ? myOffer.distanceKm : offer.distanceKm;
+                const effectiveExpiry = myOffer?.expiresAt || offer.expiresAt;
+                const conflict = await findConflictingBooking(
+                    userId,
+                    offer.requestedDate,
+                    offer.preferredTime,
+                    offer.bookingId || undefined
+                );
 
-            return {
-                id: offer.offerId,
-                dispatchId:
-                    offer.matchingMeta?.dispatchId ||
-                    `DSP-${String(offer.offerId || "").replace(/^REQ-/, "")}`,
-                roundBand: myOffer?.roundBand ?? offer.matchingMeta?.currentRound ?? 1,
-                batchNumber: myOffer?.batchNumber ?? offer.matchingMeta?.batchNumber ?? 1,
-                customer: offer.customerName,
-                phone: offer.customerPhone,
-                service: offer.serviceName,
-                category: offer.category,
-                subcategory: offer.subcategory,
-                description: offer.description,
-                location: offer.address,
-                distanceKm: distanceVal ?? null,
-                distance:
-                    typeof distanceVal === "number" ? `${distanceVal} km away` : "Local zone",
-                date: offer.requestedDate,
-                time: offer.preferredTime,
-                urgency: offer.urgency,
-                budget: offer.budget ? `₹${offer.budget}` : "Standard tariff",
-                expiresAt: new Date(effectiveExpiry).toISOString(),
-                status: offer.status,
-            };
-        });
+                return {
+                    id: offer.offerId,
+                    dispatchId:
+                        offer.matchingMeta?.dispatchId ||
+                        `DSP-${String(offer.offerId || "").replace(/^REQ-/, "")}`,
+                    roundBand: myOffer?.roundBand ?? offer.matchingMeta?.currentRound ?? 1,
+                    batchNumber: myOffer?.batchNumber ?? offer.matchingMeta?.batchNumber ?? 1,
+                    customer: offer.customerName,
+                    phone: offer.customerPhone,
+                    service: offer.serviceName,
+                    category: offer.category,
+                    subcategory: offer.subcategory,
+                    description: offer.description,
+                    location: offer.address,
+                    distanceKm: distanceVal ?? null,
+                    distance:
+                        typeof distanceVal === "number" ? `${distanceVal} km away` : "Local zone",
+                    date: offer.requestedDate,
+                    time: offer.preferredTime,
+                    urgency: offer.urgency,
+                    budget: offer.budget ? `₹${offer.budget}` : "Standard tariff",
+                    expiresAt: new Date(effectiveExpiry).toISOString(),
+                    status: offer.status,
+                    scheduleConflict: conflict
+                        ? {
+                              bookingId: conflict.bookingId,
+                              serviceName: conflict.serviceName,
+                              scheduledDate: conflict.scheduledDate,
+                              scheduledTime: conflict.scheduledTime,
+                              message: `Schedule conflict: Booking ${conflict.bookingId} (${conflict.serviceName}) is already confirmed for ${conflict.scheduledDate} at ${conflict.scheduledTime}.`,
+                          }
+                        : undefined,
+                };
+            })
+        );
     }
 
     async expireStaleOffersForProvider(userId: string): Promise<void> {
@@ -1525,9 +1551,6 @@ export class ProviderService {
                     (existingBooking as any).durationMinutes = claimedOffer.durationMinutes;
                 }
                 existingBooking.status = "PROVIDER_ACCEPTED";
-                if (!existingBooking.serviceOtp) {
-                    existingBooking.serviceOtp = `${Math.floor(1000 + Math.random() * 9000)}`;
-                }
                 const hasAssigned = existingBooking.timeline.some(
                     (t: any) => t.status === "PROVIDER_ASSIGNED"
                 );
@@ -1563,7 +1586,6 @@ export class ProviderService {
                             paymentMethod: "CASH",
                             paymentStatus: "PENDING",
                             status: "PROVIDER_ACCEPTED",
-                            serviceOtp: `${Math.floor(1000 + Math.random() * 9000)}`,
                             timeline: [
                                 { status: "REQUESTED", note: "Customer placed request" },
                                 {
@@ -1686,7 +1708,11 @@ export class ProviderService {
             bookingId: booking.bookingId,
             status: "PROVIDER_ACCEPTED",
             message: "Request successfully accepted! Booking created and schedule slot reserved.",
-            booking,
+            booking: sanitizeBookingForNonCustomer(
+                typeof (booking as any)?.toObject === "function"
+                    ? (booking as any).toObject()
+                    : booking
+            ),
         };
     }
 
@@ -1771,6 +1797,16 @@ export class ProviderService {
         if (booking.status === "REQUESTED") {
             booking.status = "PROVIDER_ASSIGNED";
         }
+        if (
+            previousProviderId &&
+            previousProviderId !== String(provider._id) &&
+            (booking as any).startJobOtp?.otpId &&
+            !(booking as any).startJobOtp.usedAt &&
+            !(booking as any).startJobOtp.invalidatedAt
+        ) {
+            (booking as any).startJobOtp.invalidatedAt = new Date();
+            (booking as any).startJobOtp.invalidationReason = "BOOKING_REASSIGNED";
+        }
         booking.timeline.push({
             status: booking.status,
             timestamp: new Date(),
@@ -1845,6 +1881,121 @@ export class ProviderService {
         }).catch(() => undefined);
 
         return booking;
+    }
+
+    /**
+     * Admin confirmation that booking payment has been completed/verified
+     */
+    async adminConfirmBookingPayment(
+        adminActor: { id: string; fullName: string; email: string; ip?: string },
+        bookingId: string,
+        data?: { transactionRef?: string; note?: string }
+    ) {
+        const booking = await BookingModel.findOne({ bookingId });
+        if (!booking) {
+            throw new ApiError(404, "BOOKING_NOT_FOUND", "Booking not found.");
+        }
+
+        const currentStatus = String(booking.status || "");
+        if (currentStatus === "CANCELLED") {
+            throw new ApiError(
+                409,
+                "INVALID_BOOKING_STATE",
+                "Cannot confirm payment for a cancelled booking."
+            );
+        }
+        if (currentStatus === "PAYMENT_COMPLETED" || currentStatus === "RATING_COMPLETED") {
+            throw new ApiError(
+                409,
+                "PAYMENT_ALREADY_CONFIRMED",
+                "Payment for this booking has already been completed."
+            );
+        }
+        if (booking.adminPaymentVerified) {
+            throw new ApiError(
+                409,
+                "PAYMENT_ALREADY_VERIFIED",
+                "Payment for this booking has already been verified by Admin."
+            );
+        }
+        if (!["SERVICE_COMPLETED", "CUSTOMER_CONFIRMED"].includes(currentStatus)) {
+            throw new ApiError(
+                409,
+                "INVALID_BOOKING_STATE",
+                `Payment can only be verified after work is marked done (current status: ${currentStatus}).`
+            );
+        }
+
+        const now = new Date();
+        const trimmedRef = typeof data?.transactionRef === "string" ? data.transactionRef.trim() : "";
+        const trimmedNote = typeof data?.note === "string" ? data.note.trim() : "";
+
+        booking.adminPaymentVerified = true;
+        booking.adminPaymentVerifiedAt = now;
+        booking.adminPaymentVerifiedBy = adminActor.fullName;
+        if (trimmedRef) {
+            booking.transactionRef = trimmedRef;
+        }
+        booking.timeline.push({
+            status: currentStatus,
+            timestamp: now,
+            note:
+                trimmedNote ||
+                `Payment verified by Admin (${adminActor.fullName})${trimmedRef ? ` [Ref: ${trimmedRef}]` : ""}. Provider can now mark work & payment complete.`,
+        });
+
+        await booking.save();
+
+        await recordAuditLog({
+            admin: {
+                id: adminActor.id,
+                fullName: adminActor.fullName,
+                email: adminActor.email,
+            },
+            action: "BOOKING_PAYMENT_VERIFIED",
+            module: "Bookings",
+            recordId: booking.bookingId,
+            reason:
+                trimmedNote ||
+                `Admin verified ${booking.paymentMethod || "CASH"} payment of INR ${booking.amount}.`,
+            details: {
+                status: currentStatus,
+                adminPaymentVerified: true,
+                amount: booking.amount,
+                paymentMethod: booking.paymentMethod,
+                transactionRef: trimmedRef || undefined,
+            },
+            ip: adminActor.ip,
+        });
+
+        if (booking.customerId) {
+            await createCustomerNotification(
+                booking.customerId,
+                "PAYMENT",
+                `Payment Verified: ${booking.bookingId}`,
+                `Admin verified your payment of ₹${booking.amount} for ${booking.serviceName}. Awaiting provider final completion.`,
+                `/customer/bookings/${booking.bookingId}`
+            ).catch(() => {});
+        }
+
+        if (booking.providerId) {
+            emitProviderScheduleUpdated(String(booking.providerId), {
+                reason: "BOOKING_STATUS_CHANGED",
+                bookingId: booking.bookingId,
+                scheduledDate: booking.scheduledDate,
+                updatedAt: now.toISOString(),
+            });
+            await ProviderNotificationModel.create({
+                recipientId: booking.providerId,
+                type: "PAYMENT",
+                title: `Payment Verified: ${booking.bookingId}`,
+                message: `Admin verified payment of ₹${booking.amount} for ${booking.serviceName}. You can now click Complete on My Bookings.`,
+                link: "/provider/bookings",
+                read: false,
+            }).catch(() => {});
+        }
+
+        return booking.toObject();
     }
 
     /**
@@ -2425,7 +2576,7 @@ export class ProviderService {
                       ? Number(coords[0])
                       : null;
             return {
-                ...plain,
+                ...sanitizeBookingForNonCustomer(plain),
                 formattedAddress: linked?.formattedAddress || plain.address,
                 placeId: linked?.placeId || null,
                 latitude: lat,
@@ -2703,44 +2854,259 @@ export class ProviderService {
      * Update booking lifecycle stage
      */
     async updateBookingStatus(userId: string, bookingId: string, nextStatus: BookingStatus, otp?: string, note?: string) {
-        const booking = await BookingModel.findOne({ bookingId, providerId: userId });
+        const bookingQuery: any = BookingModel.findOne({ bookingId, providerId: userId });
+        let booking: any =
+            bookingQuery && typeof bookingQuery.select === "function"
+                ? await bookingQuery.select("+startJobOtp.otpHash")
+                : await bookingQuery;
         if (!booking) {
             throw new ApiError(404, "BOOKING_NOT_FOUND", "Booking not found.");
         }
 
-        // Validate arrival transition
-        if (
-            nextStatus === "PROVIDER_ARRIVED" &&
-            !["PROVIDER_ASSIGNED", "PROVIDER_ACCEPTED", "PROVIDER_EN_ROUTE"].includes(
-                String(booking.status)
-            )
-        ) {
+        const currentStatus = String(booking.status || "");
+        const now = new Date();
+
+        if (nextStatus === "SERVICE_COMPLETED" && currentStatus !== "SERVICE_STARTED") {
             throw new ApiError(
                 409,
                 "INVALID_BOOKING_TRANSITION",
-                `Cannot mark arrival when booking is in ${booking.status} state.`
+                `Work can only be marked done after the service has started (current status: ${booking.status}).`
             );
         }
 
-        // Verify OTP if starting service
-        if (nextStatus === "SERVICE_STARTED") {
-            if (otp && otp !== booking.serviceOtp) {
-                throw new ApiError(400, "INVALID_OTP", "The customer start-job OTP entered is incorrect.");
+        if (nextStatus === "PAYMENT_COMPLETED") {
+            if (!["SERVICE_COMPLETED", "CUSTOMER_CONFIRMED"].includes(currentStatus)) {
+                throw new ApiError(
+                    409,
+                    "INVALID_BOOKING_TRANSITION",
+                    `Work must be marked done before completing payment (current status: ${booking.status}).`
+                );
+            }
+            if (!booking.adminPaymentVerified) {
+                throw new ApiError(
+                    409,
+                    "PAYMENT_NOT_VERIFIED_BY_ADMIN",
+                    "Payment must be verified by Admin before you can mark work and payment complete."
+                );
             }
         }
 
-        booking.status = nextStatus;
-        booking.timeline.push({
-            status: nextStatus,
-            timestamp: new Date(),
-            note: note || `Status updated to ${nextStatus}`,
-        });
+        // Validate arrival & generate/resend dynamic start-job OTP
+        if (nextStatus === "PROVIDER_ARRIVED") {
+            if (
+                !["PROVIDER_ASSIGNED", "PROVIDER_ACCEPTED", "PROVIDER_EN_ROUTE", "PROVIDER_ARRIVED"].includes(
+                    currentStatus
+                )
+            ) {
+                throw new ApiError(
+                    409,
+                    "INVALID_BOOKING_TRANSITION",
+                    `Cannot mark arrival when booking is in ${booking.status} state.`
+                );
+            }
+            if (!booking.customerId) {
+                throw new ApiError(
+                    409,
+                    "CUSTOMER_NOT_LINKED",
+                    "Cannot generate start-job OTP because no customer is linked to this booking."
+                );
+            }
 
-        if (nextStatus === "PAYMENT_COMPLETED" || nextStatus === "SERVICE_COMPLETED") {
-            booking.paymentStatus = "PAID";
+            const existingOtp = booking.startJobOtp;
+            const prevGenCount = Number(existingOtp?.generationCount || 0);
+            if (currentStatus === "PROVIDER_ARRIVED" && existingOtp?.lastGeneratedAt) {
+                const elapsedMs = now.getTime() - new Date(existingOtp.lastGeneratedAt).getTime();
+                if (elapsedMs < START_JOB_OTP_RESEND_COOLDOWN_MS) {
+                    const waitSeconds = Math.ceil((START_JOB_OTP_RESEND_COOLDOWN_MS - elapsedMs) / 1000);
+                    throw new ApiError(
+                        429,
+                        "OTP_RESEND_COOLDOWN",
+                        `Please wait ${waitSeconds}s before requesting a new start-job OTP.`
+                    );
+                }
+            }
+            if (prevGenCount >= START_JOB_OTP_MAX_GENERATIONS) {
+                throw new ApiError(
+                    429,
+                    "OTP_GENERATION_LIMIT_EXCEEDED",
+                    "Maximum start-job OTP generation limit reached for this booking. Contact NEXORA Support."
+                );
+            }
+
+            const { record } = buildStartJobOtpRecord({
+                bookingId: booking.bookingId,
+                customerId: String(booking.customerId),
+                providerId: String(userId),
+                previousGenerationCount: prevGenCount,
+                now,
+            });
+            booking.startJobOtp = record;
+            booking.serviceOtp = undefined;
         }
 
-        await booking.save();
+        // Strict backend OTP verification before transitioning to SERVICE_STARTED (IN_PROGRESS)
+        if (nextStatus === "SERVICE_STARTED") {
+            if (currentStatus !== "PROVIDER_ARRIVED") {
+                throw new ApiError(
+                    409,
+                    "INVALID_BOOKING_TRANSITION",
+                    `Provider must mark arrival before starting service (current status: ${currentStatus}).`
+                );
+            }
+            const cleanedOtp = typeof otp === "string" ? otp.trim() : "";
+            if (!/^\d{4}$/.test(cleanedOtp)) {
+                throw new ApiError(
+                    400,
+                    "OTP_REQUIRED",
+                    "Please enter the 4-digit start-job OTP provided by the customer."
+                );
+            }
+
+            const meta = booking.startJobOtp;
+            if (
+                !meta ||
+                !meta.otpId ||
+                !meta.otpHash ||
+                meta.usedAt ||
+                meta.invalidatedAt ||
+                String(meta.providerId) !== String(userId) ||
+                String(meta.customerId) !== String(booking.customerId)
+            ) {
+                throw new ApiError(
+                    409,
+                    "OTP_INVALIDATED",
+                    "No active start-job OTP is available. Please resend the arrival code."
+                );
+            }
+
+            const expiresAt = new Date(meta.expiresAt);
+            if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= now.getTime()) {
+                throw new ApiError(
+                    400,
+                    "OTP_EXPIRED",
+                    "The start-job OTP has expired. Please resend a new code."
+                );
+            }
+
+            const currentAttempts = Number(meta.attempts || 0);
+            if (currentAttempts >= START_JOB_OTP_MAX_ATTEMPTS) {
+                throw new ApiError(
+                    429,
+                    "OTP_MAX_ATTEMPTS",
+                    "Maximum verification attempts exceeded. Please resend a new start-job OTP."
+                );
+            }
+
+            const candidateHash = hashStartJobOtp({
+                otpId: String(meta.otpId),
+                bookingId: booking.bookingId,
+                customerId: String(booking.customerId),
+                providerId: String(userId),
+                otp: cleanedOtp,
+            });
+
+            if (!safeCompareStartJobOtpHash(String(meta.otpHash), candidateHash)) {
+                const updatedAttemptsDoc = await BookingModel.findOneAndUpdate(
+                    {
+                        bookingId,
+                        providerId: userId,
+                        "startJobOtp.otpId": meta.otpId,
+                        "startJobOtp.usedAt": null,
+                        "startJobOtp.invalidatedAt": null,
+                    },
+                    { $inc: { "startJobOtp.attempts": 1 } },
+                    { returnDocument: "after" }
+                );
+                const nextAttempts = Number((updatedAttemptsDoc as any)?.startJobOtp?.attempts || currentAttempts + 1);
+                const remaining = Math.max(0, START_JOB_OTP_MAX_ATTEMPTS - nextAttempts);
+                if (remaining === 0) {
+                    throw new ApiError(
+                        429,
+                        "OTP_MAX_ATTEMPTS",
+                        "Maximum verification attempts exceeded. Please resend a new start-job OTP."
+                    );
+                }
+                throw new ApiError(
+                    400,
+                    "INVALID_OTP",
+                    `The customer start-job OTP entered is incorrect. ${remaining} attempt(s) remaining.`
+                );
+            }
+
+            // Atomic consumption: prevents concurrent requests from reusing the same OTP
+            const consumed = await BookingModel.findOneAndUpdate(
+                {
+                    bookingId,
+                    providerId: userId,
+                    status: "PROVIDER_ARRIVED",
+                    "startJobOtp.otpId": meta.otpId,
+                    "startJobOtp.usedAt": null,
+                    "startJobOtp.invalidatedAt": null,
+                    "startJobOtp.expiresAt": { $gt: now },
+                    "startJobOtp.attempts": { $lt: START_JOB_OTP_MAX_ATTEMPTS },
+                },
+                {
+                    $set: {
+                        status: "SERVICE_STARTED",
+                        "startJobOtp.usedAt": now,
+                    },
+                    $push: {
+                        timeline: {
+                            status: "SERVICE_STARTED",
+                            timestamp: now,
+                            note: note || "Customer OTP verified on-site. Job in progress.",
+                        },
+                    },
+                },
+                { returnDocument: "after" }
+            );
+            if (!consumed) {
+                throw new ApiError(
+                    409,
+                    "OTP_ALREADY_USED",
+                    "This start-job OTP has already been used, expired, or invalidated."
+                );
+            }
+            booking = consumed;
+        } else {
+            if (
+                nextStatus === "CANCELLED" &&
+                booking.startJobOtp?.otpId &&
+                !booking.startJobOtp.usedAt &&
+                !booking.startJobOtp.invalidatedAt
+            ) {
+                booking.startJobOtp.invalidatedAt = now;
+                booking.startJobOtp.invalidationReason = "BOOKING_CANCELLED";
+            }
+            booking.status = nextStatus;
+            const isResendArrival =
+                nextStatus === "PROVIDER_ARRIVED" && currentStatus === "PROVIDER_ARRIVED";
+            booking.timeline.push({
+                status: nextStatus,
+                timestamp: now,
+                note:
+                    note ||
+                    (isResendArrival
+                        ? "New start-job OTP generated and sent to customer."
+                        : nextStatus === "PAYMENT_COMPLETED"
+                          ? "Work and payment marked complete by provider after Admin verification."
+                          : `Status updated to ${nextStatus}`),
+            });
+
+            if (nextStatus === "PAYMENT_COMPLETED") {
+                booking.paymentStatus = "PAID";
+                booking.paidAt = booking.paidAt || now;
+            }
+
+            await booking.save();
+
+            if (nextStatus === "PAYMENT_COMPLETED" && booking.offerId) {
+                await ServiceOfferModel.updateOne(
+                    { offerId: booking.offerId },
+                    { $set: { dispatchStatus: "COMPLETED" } }
+                ).catch(() => {});
+            }
+        }
 
         emitProviderScheduleUpdated(userId, {
             reason: nextStatus === "CANCELLED" ? "BOOKING_CANCELLED" : "BOOKING_STATUS_CHANGED",
@@ -2780,23 +3146,33 @@ export class ProviderService {
                 CANCELLED: "BOOKING_CANCELLED",
             };
             const emailEventType = eventMap[nextStatus];
+            const isArrivalNotice = nextStatus === "PROVIDER_ARRIVED";
             await createCustomerNotification(
                 booking.customerId,
-                nextStatus === "PAYMENT_COMPLETED" ? "PAYMENT" : "BOOKING",
-                `Booking ${booking.bookingId}: ${nextStatus.replace(/_/g, " ")}`,
-                note ||
-                    `Status for ${booking.serviceName} updated to ${nextStatus.replace(/_/g, " ")}.`,
+                "BOOKING",
+                isArrivalNotice
+                    ? `Provider Arrived: ${booking.bookingId}`
+                    : `Booking ${booking.bookingId}: ${nextStatus.replace(/_/g, " ")}`,
+                isArrivalNotice
+                    ? `Your provider has arrived for ${booking.serviceName}. Open My Bookings to view your 4-digit start-job security code and share it to allow work to begin.`
+                    : note ||
+                          `Status for ${booking.serviceName} updated to ${nextStatus.replace(/_/g, " ")}.`,
                 `/customer/bookings/${booking.bookingId}`,
                 emailEventType
                     ? {
                           emailEventType,
-                          idempotencyKey: `booking-${booking.bookingId}-${nextStatus}`,
+                          idempotencyKey:
+                              isArrivalNotice && booking.startJobOtp?.otpId
+                                  ? `booking-${booking.bookingId}-arrived-${booking.startJobOtp.otpId}`
+                                  : `booking-${booking.bookingId}-${nextStatus}`,
                       }
                     : undefined
             );
         }
 
-        return booking;
+        return sanitizeBookingForNonCustomer(
+            typeof booking?.toObject === "function" ? booking.toObject() : booking
+        );
     }
 
     /**

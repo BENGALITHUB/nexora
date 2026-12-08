@@ -23,8 +23,8 @@ type Stats = Awaited<ReturnType<typeof getAdminOngoingEnquiryOverview>>;
 const STATUS_OPTIONS: Array<AdminOngoingEnquiryStatus | "ALL"> = [
     "ALL", "OPEN", "RESPONSES_RECEIVED", "ENGAGEMENT_CREATED", "EXPIRED", "CANCELLED",
 ];
-const controlClass = "rounded-lg border border-[#E9E5DD] bg-white px-3 py-2 text-sm text-[#101F30] dark:border-[#1E344F] dark:bg-[#101F30] dark:text-[#F8F6F1]";
-const cardClass = "rounded-xl border border-[#E9E5DD] bg-white p-4 dark:border-[#1E344F] dark:bg-[#101F30]";
+const controlClass = "rounded-lg border border-[#E9E5DD] bg-white dark:bg-[#131B29] px-3 py-2 text-sm text-[#101F30] dark:border-[#1E344F] dark:bg-[#101F30] dark:text-[#F8F6F1]";
+const cardClass = "rounded-xl border border-[#E9E5DD] bg-white dark:bg-[#131B29] p-4 dark:border-[#1E344F] dark:bg-[#101F30]";
 
 function personName(person: AdminOngoingEnquiryItem["customerId"] | AdminOngoingProposalItem["providerId"]) {
     return typeof person === "string" ? person : person.fullName || "Unknown";
@@ -224,8 +224,8 @@ export const OngoingEnquiriesPage: React.FC = () => {
                 </div>
             </section>
 
-            {(detailLoading || detail) && <div className="fixed inset-0 z-[90] flex justify-end bg-[#0A1420]/55" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetail(null); }}>
-                <section role="dialog" aria-modal="true" aria-label="Ongoing enquiry details" className="h-full w-full max-w-3xl overflow-y-auto bg-[#F8F6F1] p-5 shadow-2xl dark:bg-[#0A1420] sm:p-7">
+            {(detailLoading || detail) && <div className="fixed inset-0 z-[90] flex justify-end bg-[#1C1B18] dark:bg-[#D4AF37]/55" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetail(null); }}>
+                <section role="dialog" aria-modal="true" aria-label="Ongoing enquiry details" className="h-full w-full max-w-3xl overflow-y-auto bg-[#F8F6F1] p-5 shadow-2xl dark:bg-[#1C1B18] dark:bg-[#D4AF37] sm:p-7">
                     <div className="mb-5 flex items-start justify-between gap-3"><div><h2 className="text-xl font-bold text-[#101F30] dark:text-[#F8F6F1]">Enquiry details</h2><p className="font-mono text-sm text-[#83918D]">{selected?.enquiryId}</p></div><button aria-label="Close enquiry details" onClick={() => setDetail(null)} className={controlClass}><X size={18} /></button></div>
                     {detailLoading || !detail ? <div className="grid min-h-48 place-items-center"><Loader2 className="animate-spin" /></div> : <div className="space-y-5">
                         <div className={`${cardClass} grid gap-3 sm:grid-cols-2`}><p><b>Status:</b> {selected!.status}</p><p><b>Targeting:</b> {selected!.dispatchMode}</p><p><b>Customer:</b> {personName(selected!.customerId)}</p><p><b>Selected provider:</b> {personName(detail.responses.find((response) => response.status === "SELECTED")?.providerId || "Not selected")}</p><p><b>Service:</b> {selected!.categoryName} / {selected!.serviceName}</p><p><b>Location:</b> {selected!.location.address}, {selected!.location.locality}, {selected!.location.city || ""} {selected!.location.pinCode}</p><p><b>Schedule:</b> {selected!.frequency}, {selected!.preferredDays.join(", ") || "any day"}, {selected!.preferredTimeWindow}</p><p><b>Duration:</b> {selected!.durationType} · {selected!.startDate}{selected!.endDate ? ` to ${selected!.endDate}` : ""}</p><p><b>Expiry deadline:</b> {dateText(selected!.expiresAt)} · {selected!.extensionCount} extensions</p>{selected!.expiredAt && <p><b>Expiry recorded:</b> {dateText(selected!.expiredAt)}</p>}<p><b>Budget:</b> {selected!.budgetMin ?? "—"}–{selected!.budgetMax ?? "—"} {selected!.pricingBasis || ""}</p><p><b>Engagement:</b> {detail.engagement?.engagementId || "Not created"}</p>{selected!.repostedFromEnquiryObjectId && <p><b>Reposted from:</b> {selected!.repostedFromEnquiryObjectId}</p>}{selected!.repostHistory?.length ? <p><b>Repost history:</b> {selected!.repostHistory.length} stored record(s)</p> : null}<p className="sm:col-span-2"><b>Requirements:</b> {selected!.description}</p>{selected!.cancellationReason && <p className="sm:col-span-2"><b>Cancellation:</b> {selected!.cancellationReason} · {dateText(selected!.cancelledAt)}</p>}</div>

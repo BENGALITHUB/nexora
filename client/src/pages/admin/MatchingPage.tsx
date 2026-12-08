@@ -528,7 +528,7 @@ export const MatchingPage: React.FC = () => {
                     <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
                         <div>
                             <h2 className="tracking-tight font-bold text-base text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
-                                <Radar className="w-5 h-5 text-[#C6A56B]" />
+                                <Radar className="w-5 h-5 text-[#9E7F46] dark:text-[#E2B94B]" />
                                 Geographic Dispatch Radii (Step Escalation)
                             </h2>
                             <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
@@ -607,7 +607,7 @@ export const MatchingPage: React.FC = () => {
                 <div className="p-5 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-xs space-y-4 transition-colors">
                     <div className="border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
                         <h2 className="tracking-tight font-bold text-base text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
-                            <Sliders className="w-5 h-5 text-[#C6A56B]" />
+                            <Sliders className="w-5 h-5 text-[#9E7F46] dark:text-[#E2B94B]" />
                             Broadcast Controls
                         </h2>
                         <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
@@ -732,7 +732,7 @@ export const MatchingPage: React.FC = () => {
                 <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
                     <div>
                         <h2 className="tracking-tight font-bold text-base text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
-                            <Radio className="w-5 h-5 text-[#C6A56B]" />
+                            <Radio className="w-5 h-5 text-[#9E7F46] dark:text-[#E2B94B]" />
                             Active Dispatch Radar Stream
                         </h2>
                         <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
@@ -838,7 +838,7 @@ export const MatchingPage: React.FC = () => {
                                                 <span className="text-[10px] text-[#83918D] uppercase block">
                                                     Timer Left
                                                 </span>
-                                                <span className="font-mono font-bold text-[#C6A56B]">
+                                                <span className="font-mono font-bold text-[#9E7F46] dark:text-[#E2B94B]">
                                                     {timerLabel}
                                                 </span>
                                             </div>
@@ -883,11 +883,11 @@ export const MatchingPage: React.FC = () => {
 
             {/* Manual Intervention & Dispatch History Modal */}
             {selectedFeed && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-sm">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C1B18] dark:bg-[#D4AF37]/70 backdrop-blur-sm">
                     <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-6 space-y-5">
                         <div className="flex items-start justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
                             <div>
-                                <span className="font-mono text-xs text-[#C6A56B] font-bold">
+                                <span className="font-mono text-xs text-[#9E7F46] dark:text-[#E2B94B] font-bold">
                                     {selectedFeed.dispatchId} · {selectedFeed.offerId}
                                 </span>
                                 <h3 className="text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC]">

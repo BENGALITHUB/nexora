@@ -246,7 +246,7 @@ export const ServiceAreaPage: React.FC = () => {
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                                 radius === preset
                                     ? "bg-[#C6A56B] text-[#101F30] border-[#C6A56B]"
-                                    : "bg-[#F8F6F1] dark:bg-[#0A1420] text-[#576561] dark:text-[#B3C1BD] border-[#E9E5DD] dark:border-[#1E344F] hover:border-[#C6A56B]"
+                                    : "bg-[#F8F6F1] dark:bg-[#1C1B18] dark:bg-[#D4AF37] text-[#576561] dark:text-[#B3C1BD] border-[#E9E5DD] dark:border-[#1E344F] hover:border-[#C6A56B]"
                             }`}
                         >
                             {preset} km

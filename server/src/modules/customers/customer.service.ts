@@ -41,6 +41,7 @@ import {
 } from "../locations/location.service.js";
 import { UserModel } from "../users/user.model.js";
 import { isProviderAvailableForSlot } from "../providers/provider.service.js";
+import { extractCustomerStartJobOtpView } from "../providers/startJobOtp.service.js";
 import {
     ServiceOfferModel,
     BookingModel,
@@ -133,7 +134,8 @@ function toCustomerProfileDto(
 function formatBookingDto(
     b: any,
     reviewedSet?: Set<string>,
-    extra?: { subcategory?: string; description?: string }
+    extra?: { subcategory?: string; description?: string },
+    authenticatedCustomerId?: string
 ) {
     const prov = b.providerId && typeof b.providerId === "object" && "fullName" in b.providerId
         ? b.providerId
@@ -210,10 +212,28 @@ function formatBookingDto(
         paymentMethod: b.paymentMethod,
         paymentStatus: b.paymentStatus,
         settlementStatus: b.settlementStatus || "PENDING",
+        adminPaymentVerified: Boolean(b.adminPaymentVerified),
+        adminPaymentVerifiedAt: b.adminPaymentVerifiedAt
+            ? new Date(b.adminPaymentVerifiedAt).toISOString()
+            : undefined,
         paidAt: b.paidAt ? new Date(b.paidAt).toISOString() : undefined,
         transactionRef: b.transactionRef || undefined,
         confirmedAt: b.confirmedAt ? new Date(b.confirmedAt).toISOString() : undefined,
-        serviceOtp: b.serviceOtp,
+        serviceOtp: (() => {
+            const view = extractCustomerStartJobOtpView(b, authenticatedCustomerId);
+            if (view) return view.otp;
+            if (b.startJobOtp?.otpId) return undefined;
+            return b.serviceOtp && b.serviceOtp !== "4920" ? b.serviceOtp : undefined;
+        })(),
+        startJobOtp: (() => {
+            const view = extractCustomerStartJobOtpView(b, authenticatedCustomerId);
+            if (!view) return undefined;
+            return {
+                expiresAt: view.expiresAt,
+                generatedAt: view.generatedAt,
+                attemptsRemaining: view.attemptsRemaining,
+            };
+        })(),
         status: b.status,
         hasReview: reviewedSet ? reviewedSet.has(b.bookingId) : b.status === "RATING_COMPLETED",
         canCancel,
@@ -397,8 +417,14 @@ export class CustomerService {
             throw new ApiError(404, "CUSTOMER_NOT_FOUND", "Customer account not found.");
         }
 
+        const overviewBookingsQuery = BookingModel.find({ customerId: user._id });
+        const overviewBookingsExec =
+            typeof (overviewBookingsQuery as any)?.select === "function"
+                ? overviewBookingsQuery.select("+startJobOtp.encryptedOtp")
+                : overviewBookingsQuery;
+
         const [bookings, offers, manpowerReqs, reviews] = await Promise.all([
-            BookingModel.find({ customerId: user._id })
+            overviewBookingsExec
                 .populate("providerId", "fullName mobile profilePhoto providerProfile.mainCategory")
                 .sort({ createdAt: -1 }),
             ServiceOfferModel.find({ customerId: user._id })
@@ -432,11 +458,11 @@ export class CustomerService {
         const upcomingBookings = bookings
             .filter((b) => ACTIVE_BOOKING_STATUSES.includes(b.status))
             .slice(0, 3)
-            .map((b) => formatBookingDto(b, reviewedSet));
+            .map((b) => formatBookingDto(b, reviewedSet, undefined, userId));
 
         const recentBookings = bookings
             .slice(0, 5)
-            .map((b) => formatBookingDto(b, reviewedSet));
+            .map((b) => formatBookingDto(b, reviewedSet, undefined, userId));
 
         return {
             customer: toCustomerProfileDto(user, stats),
@@ -1823,6 +1849,7 @@ export class CustomerService {
 
         const [bookings, reviews] = await Promise.all([
             BookingModel.find(query)
+                .select("+startJobOtp.encryptedOtp")
                 .populate("providerId", PROVIDER_BOOKING_POPULATE)
                 .sort({ createdAt: -1 }),
             CustomerReviewModel.find({
@@ -1836,17 +1863,16 @@ export class CustomerService {
         ]);
 
         const reviewedSet = new Set(reviews.map((r) => r.bookingId));
-        return bookings.map((b) => formatBookingDto(b, reviewedSet));
+        return bookings.map((b) => formatBookingDto(b, reviewedSet, undefined, userId));
     }
 
     /**
      * Get single booking detail owned by authenticated Customer
      */
     async getBookingById(userId: string, bookingId: string) {
-        const booking = await BookingModel.findOne({ bookingId, customerId: userId }).populate(
-            "providerId",
-            PROVIDER_BOOKING_POPULATE
-        );
+        const booking = await BookingModel.findOne({ bookingId, customerId: userId })
+            .select("+startJobOtp.encryptedOtp")
+            .populate("providerId", PROVIDER_BOOKING_POPULATE);
         if (!booking) {
             throw new ApiError(404, "BOOKING_NOT_FOUND", "Booking not found.");
         }
@@ -1864,7 +1890,7 @@ export class CustomerService {
         return formatBookingDto(booking, reviewedSet, {
             subcategory: linkedOffer?.subcategory || undefined,
             description: linkedOffer?.description || undefined,
-        });
+        }, userId);
     }
 
     /**
