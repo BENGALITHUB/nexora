@@ -12,6 +12,7 @@ import {
     Crosshair,
 } from "lucide-react";
 import { env } from "../../config/environment";
+import { getGoogleMaps, loadGoogleMapsApi } from "../../utils/googleMapsLoader";
 import {
     checkPinCodeAvailability,
     resolveCustomerLocation,
@@ -36,11 +37,14 @@ declare global {
     interface Window {
         google?: {
             maps?: {
+                importLibrary?: (name: string) => Promise<unknown>;
                 Map: new (el: HTMLElement, opts: Record<string, unknown>) => {
                     addListener: (
                         eventName: string,
                         cb: (event: { latLng?: { lat: () => number; lng: () => number } }) => void
                     ) => void;
+                    setCenter?: (pos: { lat: number; lng: number }) => void;
+                    setZoom?: (zoom: number) => void;
                 };
                 Marker: new (opts: Record<string, unknown>) => {
                     setPosition: (pos: { lat: number; lng: number }) => void;
@@ -51,16 +55,25 @@ declare global {
     }
 }
 
-const DEFAULT_LAT = 26.3242;
-const DEFAULT_LNG = 89.451;
+// Pan-India geographic center and bounding box
+const DEFAULT_LAT = 20.5937;
+const DEFAULT_LNG = 78.9629;
 
-// Geographic viewport spanning configured regional service areas (for fallback interactive pin pad)
 const MAP_BOUNDS = {
-    minLat: 26.05,
-    maxLat: 26.45,
-    minLng: 88.7,
-    maxLng: 89.75,
+    minLat: 6.5,
+    maxLat: 35.5,
+    minLng: 68.0,
+    maxLng: 97.5,
 };
+
+const INDIA_FALLBACK_HUBS = [
+    { id: "in-del", name: "New Delhi", lat: 28.6139, lng: 77.209 },
+    { id: "in-bom", name: "Mumbai", lat: 19.076, lng: 72.8777 },
+    { id: "in-blr", name: "Bengaluru", lat: 12.9716, lng: 77.5946 },
+    { id: "in-ccu", name: "Kolkata", lat: 22.5726, lng: 88.3639 },
+    { id: "in-maa", name: "Chennai", lat: 13.0827, lng: 80.2707 },
+    { id: "in-hyd", name: "Hyderabad", lat: 17.385, lng: 78.4867 },
+];
 
 function coordsToPercent(lat: number, lng: number) {
     const xPct = Math.min(
@@ -97,15 +110,21 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
     // PIN state
     const [pinInput, setPinInput] = useState(initialPinCode);
 
-    // Map state
-    const firstCoord = locations.find((l) => l.coordinates)?.coordinates;
-    const [pinLat, setPinLat] = useState<number>(firstCoord?.lat ?? DEFAULT_LAT);
-    const [pinLng, setPinLng] = useState<number>(firstCoord?.lng ?? DEFAULT_LNG);
+    // Map state — match initialCity if present in locations, otherwise default to pan-India center
+    const matchedInitialCoord = initialCity
+        ? locations.find(
+              (l) =>
+                  l.coordinates &&
+                  l.name.toLowerCase().includes(initialCity.trim().toLowerCase())
+          )?.coordinates
+        : undefined;
+    const [pinLat, setPinLat] = useState<number>(matchedInitialCoord?.lat ?? DEFAULT_LAT);
+    const [pinLng, setPinLng] = useState<number>(matchedInitialCoord?.lng ?? DEFAULT_LNG);
     const [latText, setLatText] = useState<string>(
-        String(firstCoord?.lat ?? DEFAULT_LAT)
+        String(matchedInitialCoord?.lat ?? DEFAULT_LAT)
     );
     const [lngText, setLngText] = useState<string>(
-        String(firstCoord?.lng ?? DEFAULT_LNG)
+        String(matchedInitialCoord?.lng ?? DEFAULT_LNG)
     );
     const [mapsState, setMapsState] = useState<"idle" | "loading" | "ready" | "failed">(
         env.VITE_GOOGLE_MAPS_API_KEY?.trim() ? "idle" : "failed"
@@ -113,7 +132,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
     const [mapsFailureMessage, setMapsFailureMessage] = useState<string | null>(
         env.VITE_GOOGLE_MAPS_API_KEY?.trim()
             ? null
-            : "Live Google Maps SDK is unavailable without an API key. Use the interactive regional pin grid below or pick GPS, Search, PIN Code, or Manual Address."
+            : "Live Google Maps SDK is unavailable without an API key. Use the interactive India pin grid below or pick GPS, Search, PIN Code, or Manual Address."
     );
     const mapContainerRef = useRef<HTMLDivElement | null>(null);
     const markerRef = useRef<{ setPosition: (pos: { lat: number; lng: number }) => void } | null>(
@@ -155,42 +174,54 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
         []
     );
 
-    const initializeGoogleMap = useCallback(() => {
+    const initializeGoogleMap = useCallback(async () => {
         const apiKey = env.VITE_GOOGLE_MAPS_API_KEY?.trim();
         if (!apiKey) {
             setMapsState("failed");
             setMapsFailureMessage(
-                "Live Google Maps SDK is unavailable. Use the interactive regional pin grid below or switch to GPS, Search, PIN Code, or Manual Address."
+                "Live Google Maps SDK is unavailable. Use the interactive India pin grid below or switch to GPS, Search, PIN Code, or Manual Address."
             );
             return;
         }
 
-        window.gm_authFailure = () => {
-            setMapsState("failed");
-            setMapsFailureMessage(
-                "Google Maps authentication failed. Use the interactive fallback coordinate grid or Manual / PIN entry."
-            );
-        };
+        setMapsState("loading");
+        try {
+            await loadGoogleMapsApi(apiKey);
+            const gm = getGoogleMaps();
+            let MapCtor = gm?.Map;
+            let MarkerCtor = gm?.Marker;
+            if ((!MapCtor || !MarkerCtor) && gm?.importLibrary) {
+                const mapsLib = (await gm.importLibrary("maps")) as {
+                    Map?: typeof MapCtor;
+                };
+                MapCtor = MapCtor || mapsLib?.Map;
+                MarkerCtor = MarkerCtor || gm?.Marker;
+            }
 
-        const mountMap = () => {
-            if (!mapContainerRef.current || !window.google?.maps?.Map) {
+            if (!mapContainerRef.current || !MapCtor) {
                 setMapsState("failed");
                 setMapsFailureMessage(
                     "Maps library could not initialize. Use fallback pin selection below."
                 );
                 return;
             }
+
             const center = { lat: pinLat, lng: pinLng };
-            const map = new window.google.maps.Map(mapContainerRef.current, {
+            const isIndiaCenter =
+                Math.abs(pinLat - DEFAULT_LAT) < 0.01 &&
+                Math.abs(pinLng - DEFAULT_LNG) < 0.01;
+            const map = new MapCtor(mapContainerRef.current, {
                 center,
-                zoom: 12,
+                zoom: isIndiaCenter ? 5 : 12,
                 disableDefaultUI: false,
             });
-            markerRef.current = new window.google.maps.Marker({
-                position: center,
-                map,
-            });
-            map.addListener("click", (event) => {
+            if (MarkerCtor) {
+                markerRef.current = new MarkerCtor({
+                    position: center,
+                    map,
+                });
+            }
+            map.addListener("click", (event: { latLng?: { lat: () => number; lng: () => number } }) => {
                 const nextLat = event.latLng?.lat();
                 const nextLng = event.latLng?.lng();
                 if (typeof nextLat === "number" && typeof nextLng === "number") {
@@ -200,46 +231,19 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
             });
             setMapsState("ready");
             setMapsFailureMessage(null);
-        };
-
-        if (window.google?.maps?.Map) {
-            mountMap();
-            return;
-        }
-
-        setMapsState("loading");
-        const existingScript = document.querySelector<HTMLScriptElement>(
-            'script[data-nexora-gmaps="true"]'
-        );
-        if (existingScript) {
-            existingScript.addEventListener("load", mountMap);
-            existingScript.addEventListener("error", () => {
-                setMapsState("failed");
-                setMapsFailureMessage(
-                    "Failed to load Google Maps script. Using fallback coverage pin pad."
-                );
-            });
-            return;
-        }
-
-        const script = document.createElement("script");
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}`;
-        script.async = true;
-        script.defer = true;
-        script.dataset.nexoraGmaps = "true";
-        script.onload = mountMap;
-        script.onerror = () => {
+        } catch (err) {
             setMapsState("failed");
             setMapsFailureMessage(
-                "Failed to load Google Maps. Use the fallback coordinate pin grid or Search / PIN / Manual entry."
+                err instanceof Error
+                    ? err.message
+                    : "Failed to load Google Maps. Use the fallback India pin grid or Search / PIN / Manual entry."
             );
-        };
-        document.head.appendChild(script);
+        }
     }, [pinLat, pinLng, resolveMapCoordinates]);
 
     useEffect(() => {
         if (method === "map" && mapsState === "idle") {
-            initializeGoogleMap();
+            void initializeGoogleMap();
         }
     }, [method, mapsState, initializeGoogleMap]);
 
@@ -617,18 +621,23 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                         </div>
                     )}
 
-                    {mapsState === "ready" ? (
-                        <div
-                            ref={mapContainerRef}
-                            className={`${compact ? "h-44" : "h-56"} w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B]`}
-                        />
-                    ) : (
-                        /* Interactive coordinate pin surface backed by real service region coordinates */
+                    {/* Always mount mapContainerRef when on the map tab so Google Maps can initialize into it */}
+                    <div
+                        ref={mapContainerRef}
+                        className={
+                            mapsState === "ready"
+                                ? `${compact ? "h-44" : "h-56"} w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B]`
+                                : "hidden"
+                        }
+                    />
+
+                    {mapsState !== "ready" && (
+                        /* Interactive pan-India fallback coordinate pin surface */
                         <div className="space-y-2">
                             <div
                                 role="button"
                                 tabIndex={0}
-                                aria-label="Interactive regional map coordinate canvas"
+                                aria-label="Interactive India map coordinate canvas"
                                 data-testid="map-pin-canvas"
                                 onClick={handleFallbackCanvasClick}
                                 className={`relative ${
@@ -644,35 +653,27 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                     }}
                                 />
 
-                                {/* Dynamic active hub pins loaded from backend locations */}
-                                {locations
-                                    .filter((reg) => reg.coordinates)
-                                    .map((reg) => {
-                                        const pos = coordsToPercent(
-                                            reg.coordinates!.lat,
-                                            reg.coordinates!.lng
-                                        );
-                                        return (
-                                            <button
-                                                key={reg.id}
-                                                type="button"
-                                                onClick={(ev) => {
-                                                    ev.stopPropagation();
-                                                    void resolveMapCoordinates(
-                                                        reg.coordinates!.lat,
-                                                        reg.coordinates!.lng
-                                                    );
-                                                }}
-                                                style={{
-                                                    left: `${pos.xPct}%`,
-                                                    top: `${pos.yPct}%`,
-                                                }}
-                                                className="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-[#131B29]/95 border border-[#B89A56] text-[10px] font-bold text-[#1C1B18] dark:text-[#F8FAFC] shadow hover:bg-[#B89A56] hover:text-white transition"
-                                            >
-                                                {reg.name}
-                                            </button>
-                                        );
-                                    })}
+                                {/* Pan-India fallback city pins */}
+                                {INDIA_FALLBACK_HUBS.map((hub) => {
+                                    const pos = coordsToPercent(hub.lat, hub.lng);
+                                    return (
+                                        <button
+                                            key={hub.id}
+                                            type="button"
+                                            onClick={(ev) => {
+                                                ev.stopPropagation();
+                                                void resolveMapCoordinates(hub.lat, hub.lng);
+                                            }}
+                                            style={{
+                                                left: `${pos.xPct}%`,
+                                                top: `${pos.yPct}%`,
+                                            }}
+                                            className="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-[#131B29]/95 border border-[#B89A56] text-[10px] font-bold text-[#1C1B18] dark:text-[#F8FAFC] shadow hover:bg-[#B89A56] hover:text-white transition"
+                                        >
+                                            {hub.name}
+                                        </button>
+                                    );
+                                })}
 
                                 {/* Selected dropped map pin */}
                                 <div

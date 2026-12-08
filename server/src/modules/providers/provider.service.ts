@@ -11,7 +11,11 @@ import {
 } from "./provider.model.js";
 import { CustomerReviewModel } from "../customers/customer.model.js";
 import { createCustomerNotification } from "../customers/notificationDispatcher.js";
-import { emitProviderScheduleUpdated } from "../../socket/chatEmitter.js";
+import {
+    emitChatEnded,
+    emitProviderScheduleUpdated,
+} from "../../socket/chatEmitter.js";
+import { archiveBookingChatProof } from "../chat/chatProof.service.js";
 import { CLOUDINARY_FOLDERS } from "../../utils/cloudinary.js";
 import { validateMagicBytes, cleanupTempFile } from "../../middleware/upload.js";
 import { uploadAndPersistMedia } from "../media/media.service.js";
@@ -2872,7 +2876,7 @@ export class ProviderService {
                 customerId: booking.customerId ? String(booking.customerId) : undefined,
                 providerId: booking.providerId ? String(booking.providerId) : undefined,
             });
-            await archiveBookingChatProof(booking).catch((err) => {
+            await archiveBookingChatProof(booking).catch((err: unknown) => {
                 console.warn(
                     `[ChatProof] Failed to archive chat photo for ${booking.bookingId}:`,
                     err instanceof Error ? err.message : err
