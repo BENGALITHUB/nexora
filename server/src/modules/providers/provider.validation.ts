@@ -62,7 +62,10 @@ export const updateAvailabilitySchema = z.object({
 });
 
 export const updateProfileSchema = z.object({
-    fullName: z.string().trim().min(2).max(100).optional(),
+    organizationName: z.string().trim().min(2).max(150).optional(),
+    authorizedContactPerson: z.string().trim().min(2).max(100).optional(),
+    serviceCategoryIds: z.array(z.string().trim().min(1).max(80)).min(1).max(20).optional(),
+    fullName: z.string().trim().min(2).max(150).optional(),
     mobile: z.string().trim().min(10).max(15).optional(),
     bio: z.string().trim().max(1000).optional(),
     address: z.string().trim().max(300).optional(),
@@ -72,9 +75,19 @@ export const updateProfileSchema = z.object({
     pinCode: z
         .union([z.literal(""), z.string().trim().regex(/^\d{6}$/, "Must be a valid 6-digit PIN code")])
         .optional(),
-    mainCategory: z.string().trim().optional(),
-    additionalCategories: z.array(z.string().trim()).optional(),
-    skills: z.array(z.string().trim()).optional(),
+    mainCategory: z.string().trim().min(2).max(80).optional(),
+    additionalCategories: z.array(z.string().trim().min(2).max(80)).max(20).optional(),
+    skills: z.array(z.string().trim().min(2).max(120)).max(100).optional(),
+    skillCapabilities: z
+        .array(
+            z.object({
+                skill: z.string().trim().min(2).max(120),
+                category: z.string().trim().max(80).optional(),
+                categoryId: z.string().trim().max(80).optional(),
+            })
+        )
+        .max(100)
+        .optional(),
     yearsExperience: z.number().min(0).max(60).optional(),
     expectedCharges: z.number().min(0).max(50000).optional(),
     serviceArea: z.string().trim().optional(),

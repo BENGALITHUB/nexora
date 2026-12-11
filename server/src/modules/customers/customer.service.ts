@@ -39,7 +39,7 @@ import {
     locationService,
     resolveKnownCoordinates,
 } from "../locations/location.service.js";
-import { UserModel } from "../users/user.model.js";
+import { UserModel, resolveProviderDisplayName } from "../users/user.model.js";
 import { isProviderAvailableForSlot } from "../providers/provider.service.js";
 import { extractCustomerStartJobOtpView } from "../providers/startJobOtp.service.js";
 import {
@@ -86,7 +86,7 @@ export const ADMIN_CANCELLATION_REQUIRED_BOOKING_STATUSES = [
 ];
 
 const PROVIDER_BOOKING_POPULATE =
-    "fullName mobile profilePhoto location.city providerProfile.mainCategory providerProfile.averageRating providerProfile.yearsExperience providerProfile.serviceArea";
+    "fullName mobile profilePhoto location.city providerProfile.organizationName providerProfile.mainCategory providerProfile.averageRating providerProfile.yearsExperience providerProfile.serviceArea";
 
 function escapeRegex(input: string): string {
     return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -189,7 +189,7 @@ function formatBookingDto(
         description: extra?.description || undefined,
         providerId,
         providerName:
-            prov?.fullName ||
+            (prov ? resolveProviderDisplayName(prov) : null) ||
             (b.status === "REQUESTED"
                 ? "Awaiting Provider Assignment"
                 : "Assigned Provider"),
@@ -820,8 +820,11 @@ export class CustomerService {
 
             return {
                 id: pid,
-                fullName: p.fullName,
+                fullName: resolveProviderDisplayName(p),
+                organizationName: pp.organizationName || undefined,
                 profilePhoto: p.profilePhoto?.secureUrl || "",
+                travelRadiusKm:
+                    typeof pp.travelRadiusKm === "number" ? pp.travelRadiusKm : undefined,
                 mainCategory: pp.mainCategory || "",
                 additionalCategories: Array.isArray(pp.additionalCategories)
                     ? pp.additionalCategories
@@ -1096,8 +1099,11 @@ export class CustomerService {
 
         return {
             id: provider.id as string,
-            fullName: provider.fullName,
+            fullName: resolveProviderDisplayName(provider),
+            organizationName: pp.organizationName || undefined,
             profilePhoto: provider.profilePhoto?.secureUrl || "",
+            travelRadiusKm:
+                typeof pp.travelRadiusKm === "number" ? pp.travelRadiusKm : undefined,
             mainCategory: pp.mainCategory || "",
             additionalCategories: Array.isArray(pp.additionalCategories)
                 ? pp.additionalCategories

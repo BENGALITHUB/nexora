@@ -76,12 +76,6 @@ export const ADMIN_NAVIGATION: NavSection[] = [
                 path: "/admin/bookings",
                 icon: "CalendarCheck",
             },
-            {
-                id: "manpower",
-                name: "Manpower Requirements",
-                path: "/admin/manpower",
-                icon: "Briefcase",
-            },
         ],
     },
     {
@@ -104,18 +98,6 @@ export const ADMIN_NAVIGATION: NavSection[] = [
     {
         title: "Engagement",
         items: [
-            {
-                id: "ongoing-enquiries",
-                name: "Ongoing Service Enquiries",
-                path: "/admin/ongoing-enquiries",
-                icon: "CalendarCheck",
-            },
-            {
-                id: "ongoing-engagements",
-                name: "Ongoing Engagements",
-                path: "/admin/ongoing-engagements",
-                icon: "Briefcase",
-            },
             {
                 id: "reviews",
                 name: "Reviews & Ratings",
@@ -285,15 +267,6 @@ export const overviewStats = [
         isPositive: true,
         icon: "TrendingUp",
         sub: "Net platform margin",
-    },
-    {
-        id: "manpower",
-        title: "Pending Manpower Req.",
-        value: "4",
-        change: "34 workers needed",
-        isPositive: false,
-        icon: "Briefcase",
-        sub: "Bulk labour requests",
     },
     {
         id: "comp",

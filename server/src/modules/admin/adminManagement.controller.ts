@@ -18,7 +18,6 @@ import {
     ServiceOfferModel,
     SupportTicketModel,
 } from "../providers/provider.model.js";
-import { ManpowerRequirementModel } from "../customers/customer.model.js";
 import { adminServiceRequestService } from "./adminServiceRequest.service.js";
 import { uploadAndPersistMedia } from "../media/media.service.js";
 import { CLOUDINARY_FOLDERS } from "../../utils/cloudinary.js";
@@ -1192,6 +1191,242 @@ export async function actionAdminServiceRequest(
 /*                     SIDEBAR LIVE COUNTS ENDPOINT                           */
 /* -------------------------------------------------------------------------- */
 
+export async function getAdminOverviewTelemetry(
+    req: Request,
+    res: Response
+): Promise<void> {
+    getAuthenticatedAdmin(req);
+
+    const completedStatuses = new Set([
+        "SERVICE_COMPLETED",
+        "CUSTOMER_CONFIRMED",
+        "PAYMENT_COMPLETED",
+        "RATING_COMPLETED",
+    ]);
+
+    const [
+        customerCounts,
+        providerCounts,
+        onlineProvidersCount,
+        providersList,
+        bookings,
+        openComplaints,
+        underReviewComplaints,
+        prefs,
+    ] = await Promise.all([
+        UserModel.aggregate([
+            { $match: { role: "customer" } },
+            { $group: { _id: "$approvalStatus", count: { $sum: 1 } } },
+        ]),
+        UserModel.aggregate([
+            { $match: { role: "provider" } },
+            {
+                $group: {
+                    _id: {
+                        approvalStatus: "$approvalStatus",
+                        kycStatus: "$providerProfile.kycStatus",
+                    },
+                    count: { $sum: 1 },
+                },
+            },
+        ]),
+        UserModel.countDocuments({
+            role: "provider",
+            status: "active",
+            approvalStatus: "approved",
+            "providerProfile.kycStatus": "verified",
+            "providerProfile.isAvailable": true,
+        }),
+        UserModel.find({ role: "provider" })
+            .select(
+                "status approvalStatus location.city location.district providerProfile.isAvailable providerProfile.kycStatus"
+            )
+            .lean(),
+        BookingModel.find()
+            .select(
+                "bookingId customerName serviceName category amount commission status scheduledDate createdAt"
+            )
+            .sort({ createdAt: -1 })
+            .lean(),
+        SupportTicketModel.countDocuments({
+            status: { $in: ["OPEN", "UNDER_REVIEW"] },
+        }),
+        SupportTicketModel.countDocuments({ status: "UNDER_REVIEW" }),
+        getPlatformPreferences().catch(() => null),
+    ]);
+
+    const customer = { total: 0, pending: 0, approved: 0 };
+    for (const g of customerCounts) {
+        const c = g.count || 0;
+        customer.total += c;
+        if (g._id === "pending" || g._id === "under_review") customer.pending += c;
+        if (g._id === "approved") customer.approved += c;
+    }
+
+    const provider = {
+        total: 0,
+        pending: 0,
+        approved: 0,
+        kycVerified: 0,
+        kycPending: 0,
+        kycUnderReview: 0,
+        onlineActive: onlineProvidersCount,
+    };
+    for (const g of providerCounts) {
+        const c = g.count || 0;
+        provider.total += c;
+        if (g._id?.approvalStatus === "pending" || g._id?.approvalStatus === "under_review") {
+            provider.pending += c;
+        }
+        if (g._id?.approvalStatus === "approved") provider.approved += c;
+        if (g._id?.kycStatus === "verified") provider.kycVerified += c;
+        if (g._id?.kycStatus === "pending" || g._id?.kycStatus === "not_submitted") {
+            provider.kycPending += c;
+        }
+        if (g._id?.kycStatus === "under_review") provider.kycUnderReview += c;
+    }
+
+    const totalBookings = bookings.length;
+    const completedList = bookings.filter((b: any) =>
+        completedStatuses.has(String(b.status || ""))
+    );
+    const completedBookings = completedList.length;
+    const standardRate = prefs?.commission?.standardCommissionPercent ?? 10;
+
+    let grossRevenue = 0;
+    let platformCommission = 0;
+    for (const b of completedList as any[]) {
+        const amt = Number(b.amount || 0);
+        grossRevenue += amt;
+        platformCommission +=
+            typeof b.commission === "number" && b.commission > 0
+                ? b.commission
+                : Math.round((amt * standardRate) / 100);
+    }
+
+    // Last 7 days booking & revenue trends
+    const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const today = new Date();
+    const trendDays: Array<{
+        key: string;
+        day: string;
+        bookings: number;
+        revenue: number;
+    }> = [];
+    const trendMap = new Map<string, { bookings: number; revenue: number }>();
+
+    for (let i = 6; i >= 0; i -= 1) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const item = { key, day: dayNames[d.getDay()], bookings: 0, revenue: 0 };
+        trendDays.push(item);
+        trendMap.set(key, item);
+    }
+
+    for (const b of bookings as any[]) {
+        const dateKey =
+            typeof b.scheduledDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(b.scheduledDate)
+                ? b.scheduledDate.slice(0, 10)
+                : b.createdAt
+                  ? new Date(b.createdAt).toISOString().slice(0, 10)
+                  : "";
+        const bucket = trendMap.get(dateKey);
+        if (bucket && b.status !== "CANCELLED") {
+            bucket.bookings += 1;
+            bucket.revenue += Number(b.amount || 0);
+        }
+    }
+
+    // Category distribution
+    const categoryPalette = [
+        "#C6A56B",
+        "#1C1B18",
+        "#16A34A",
+        "#2563EB",
+        "#D97706",
+        "#7C3AED",
+        "#64748B",
+    ];
+    const categoryCounts = new Map<string, number>();
+    for (const b of bookings as any[]) {
+        const cat = String(b.category || "General").trim() || "General";
+        categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+    }
+    const categoryDistribution = Array.from(categoryCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([name, count], idx) => ({
+            name,
+            count,
+            percent: totalBookings > 0 ? Math.round((count / totalBookings) * 100) : 0,
+            color: categoryPalette[idx % categoryPalette.length],
+        }));
+
+    // Location-wise provider capacity
+    const locStats = new Map<string, { total: number; online: number }>();
+    for (const p of providersList as any[]) {
+        const area =
+            String(p.location?.city || p.location?.district || "Other").trim() ||
+            "Other";
+        const entry = locStats.get(area) || { total: 0, online: 0 };
+        entry.total += 1;
+        if (
+            p.status === "active" &&
+            p.approvalStatus === "approved" &&
+            p.providerProfile?.kycStatus === "verified" &&
+            p.providerProfile?.isAvailable
+        ) {
+            entry.online += 1;
+        }
+        locStats.set(area, entry);
+    }
+    const locationAvailability = Array.from(locStats.entries())
+        .sort((a, b) => b[1].total - a[1].total)
+        .slice(0, 6)
+        .map(([area, stat]) => ({
+            area,
+            providers: stat.total,
+            onlineCount: stat.online,
+            activeRate: `${stat.total > 0 ? Math.round((stat.online / stat.total) * 100) : 0}%`,
+        }));
+
+    const recentBookings = (bookings as any[]).slice(0, 10).map((b) => ({
+        id: b.bookingId || String(b._id),
+        customer: b.customerName || "Customer",
+        service: b.serviceName || b.category || "Service",
+        amount: `₹${Number(b.amount || 0).toLocaleString("en-IN")}`,
+        bookingStatus: String(b.status || "REQUESTED"),
+    }));
+
+    res.status(200).json({
+        success: true,
+        data: {
+            customer,
+            provider,
+            bookings: {
+                total: totalBookings,
+                completed: completedBookings,
+                completionRate:
+                    totalBookings > 0
+                        ? Number(((completedBookings / totalBookings) * 100).toFixed(1))
+                        : 0,
+                grossRevenue,
+                platformCommission,
+                standardCommissionPercent: standardRate,
+            },
+            support: {
+                openComplaints,
+                underReviewComplaints,
+            },
+            weeklyTrends: trendDays,
+            categoryDistribution,
+            locationAvailability,
+            recentBookings,
+        },
+    });
+}
+
 export async function getAdminSidebarCounts(
     req: Request,
     res: Response
@@ -1203,7 +1438,6 @@ export async function getAdminSidebarCounts(
         providers,
         kycPending,
         liveServiceRequests,
-        pendingManpower,
         openComplaints,
     ] = await Promise.all([
         UserModel.countDocuments({ role: "customer" }),
@@ -1231,16 +1465,6 @@ export async function getAdminSidebarCounts(
                 },
             ],
         }),
-        ManpowerRequirementModel.countDocuments({
-            status: {
-                $in: [
-                    "PENDING_REVIEW",
-                    "SUBMITTED",
-                    "UNDER_REVIEW",
-                    "NEEDS_CLARIFICATION",
-                ],
-            },
-        }),
         SupportTicketModel.countDocuments({
             status: { $in: ["OPEN", "UNDER_REVIEW"] },
         }),
@@ -1253,7 +1477,6 @@ export async function getAdminSidebarCounts(
             providers,
             kycPending,
             liveServiceRequests,
-            pendingManpower,
             openComplaints,
         },
     });

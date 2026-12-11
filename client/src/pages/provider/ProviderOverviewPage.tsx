@@ -96,18 +96,26 @@ export const ProviderOverviewPage: React.FC = () => {
                     <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2.5">
                             <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/35">
-                                Certified Professional
+                                Verified Service Organization
                             </span>
                             <span className="text-xs text-[#6B675E] dark:text-[#CBD5E1] font-medium">
                                 Hub: {profile.location.city}, {profile.location.district}
                             </span>
                         </div>
                         <h2 className="text-[22px] sm:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
-                            Welcome, {profile.fullName}!
+                            Welcome back, {profile.providerProfile.organizationName || profile.fullName}!
                         </h2>
                         <p className="text-[13px] text-[#6B675E] dark:text-[#94A3B8] max-w-xl leading-relaxed">
-                            You are connected to the Dinhata local service grid. Currently providing{" "}
-                            <span className="text-[#9E7F46] dark:text-[#E2B94B] font-semibold">{profile.providerProfile.mainCategory}</span> services across a {profile.providerProfile.travelRadiusKm} km coverage radius.
+                            Providing{" "}
+                            <span className="text-[#9E7F46] dark:text-[#E2B94B] font-semibold">
+                                {[
+                                    profile.providerProfile.mainCategory,
+                                    ...(profile.providerProfile.additionalCategories || []),
+                                ]
+                                    .filter(Boolean)
+                                    .join(", ") || "Service"}
+                            </span>{" "}
+                            services across a {profile.providerProfile.travelRadiusKm} km coverage radius.
                         </p>
                     </div>
 

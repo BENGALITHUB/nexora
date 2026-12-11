@@ -6,14 +6,6 @@ import { authorize } from "../middleware/authorize.js";
 import { requireTrustedOrigin } from "../middleware/trustedOrigin.js";
 import { validateBody } from "../middleware/validate.js";
 import { memoryUpload, memoryDocumentUpload } from "../middleware/upload.js";
-import { adminOngoingEnquiryController } from "../modules/ongoingEnquiries/adminOngoingEnquiry.controller.js";
-import {
-    adminCancelOngoingEnquirySchema,
-    adminExtendOngoingEnquirySchema,
-    adminInviteProviderSchema,
-    adminRepostOngoingEnquirySchema,
-    adminUpdateEngagementStatusSchema,
-} from "../modules/ongoingEnquiries/ongoingEnquiry.validation.js";
 import { reviewController } from "../modules/reviews/review.controller.js";
 import {
     createModerationRuleSchema,
@@ -64,6 +56,7 @@ import {
     getAdminSupportTicketMessages,
     sendAdminSupportTicketMessage,
     getAdminChatProofs,
+    getAdminOverviewTelemetry,
 } from "../modules/admin/adminManagement.controller.js";
 
 export const adminRouter = express.Router();
@@ -378,105 +371,17 @@ adminRouter.patch(
 );
 
 adminRouter.get(
+    "/overview",
+    authenticate,
+    authorize("admin"),
+    asyncHandler(getAdminOverviewTelemetry)
+);
+
+adminRouter.get(
     "/sidebar-counts",
     authenticate,
     authorize("admin"),
     asyncHandler(getAdminSidebarCounts)
-);
-
-/* -------------------------------------------------------------------------- */
-/*                   9. ONGOING SERVICE ENQUIRY OVERSIGHT                     */
-/* -------------------------------------------------------------------------- */
-
-adminRouter.get(
-    "/ongoing-enquiries/overview",
-    authenticate,
-    authorize("admin"),
-    asyncHandler(adminOngoingEnquiryController.getOverview.bind(adminOngoingEnquiryController))
-);
-
-adminRouter.get(
-    "/ongoing-enquiries",
-    authenticate,
-    authorize("admin"),
-    asyncHandler(adminOngoingEnquiryController.listEnquiries.bind(adminOngoingEnquiryController))
-);
-
-adminRouter.get(
-    "/ongoing-enquiries/:enquiryId/providers",
-    authenticate,
-    authorize("admin"),
-    asyncHandler(adminOngoingEnquiryController.listEligibleProviders.bind(adminOngoingEnquiryController))
-);
-
-adminRouter.get(
-    "/ongoing-enquiries/:enquiryId/attachments/:attachmentId",
-    authenticate,
-    authorize("admin"),
-    asyncHandler(adminOngoingEnquiryController.getAttachmentAccess.bind(adminOngoingEnquiryController))
-);
-
-adminRouter.post(
-    "/ongoing-enquiries/:enquiryId/extend",
-    requireTrustedOrigin,
-    authenticate,
-    authorize("admin"),
-    validateBody(adminExtendOngoingEnquirySchema),
-    asyncHandler(adminOngoingEnquiryController.extendEnquiry.bind(adminOngoingEnquiryController))
-);
-
-adminRouter.post(
-    "/ongoing-enquiries/:enquiryId/cancel",
-    requireTrustedOrigin,
-    authenticate,
-    authorize("admin"),
-    validateBody(adminCancelOngoingEnquirySchema),
-    asyncHandler(adminOngoingEnquiryController.cancelEnquiry.bind(adminOngoingEnquiryController))
-);
-
-adminRouter.post(
-    "/ongoing-enquiries/:enquiryId/repost",
-    requireTrustedOrigin,
-    authenticate,
-    authorize("admin"),
-    validateBody(adminRepostOngoingEnquirySchema),
-    asyncHandler(adminOngoingEnquiryController.repostEnquiry.bind(adminOngoingEnquiryController))
-);
-
-adminRouter.post(
-    "/ongoing-enquiries/:enquiryId/invitations",
-    requireTrustedOrigin,
-    authenticate,
-    authorize("admin"),
-    validateBody(adminInviteProviderSchema),
-    asyncHandler(adminOngoingEnquiryController.inviteProvider.bind(adminOngoingEnquiryController))
-);
-
-adminRouter.get(
-    "/ongoing-enquiries/:enquiryId",
-    authenticate,
-    authorize("admin"),
-    asyncHandler(adminOngoingEnquiryController.getEnquiryDetail.bind(adminOngoingEnquiryController))
-);
-
-/* -------------------------------------------------------------------------- */
-/*                       10. ONGOING ENGAGEMENTS                              */
-/* -------------------------------------------------------------------------- */
-
-adminRouter.get(
-    "/ongoing-engagements",
-    authenticate,
-    authorize("admin"),
-    asyncHandler(adminOngoingEnquiryController.listEngagements.bind(adminOngoingEnquiryController))
-);
-
-adminRouter.patch(
-    "/ongoing-engagements/:engagementId/status",
-    requireTrustedOrigin,
-    authenticate,
-    authorize("admin"),
-    validateBody(adminUpdateEngagementStatusSchema),
-    asyncHandler(adminOngoingEnquiryController.updateEngagementStatus.bind(adminOngoingEnquiryController))
 );
 
 adminRouter.post(

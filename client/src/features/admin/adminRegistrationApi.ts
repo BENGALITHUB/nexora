@@ -4,6 +4,8 @@ export interface RegistrationItem {
     id: string;
     userId: string;
     fullName: string;
+    organizationName?: string;
+    authorizedContactPerson?: string;
     email: string;
     mobile: string;
     role: "customer" | "provider";
@@ -31,11 +33,24 @@ export interface RegistrationItem {
     rejectedBy?: { id: string; name: string; email: string } | null;
     profilePhoto?: { publicId: string; secureUrl?: string };
     providerProfile?: {
+        organizationName?: string;
+        authorizedContactPerson?: string;
+        serviceCategoryIds?: string[];
         mainCategory?: string;
         additionalCategories?: string[];
         skills?: string[];
+        skillCapabilities?: Array<{
+            skill: string;
+            category?: string;
+            categoryId?: string;
+            verificationStatus: "PENDING_VERIFICATION" | "VERIFIED" | "REJECTED";
+            updatedAt?: string;
+        }>;
+        capabilitiesUpdatedAt?: string | null;
         yearsExperience?: number;
         serviceArea?: string;
+        travelRadiusKm?: number;
+        workingAddress?: string;
         expectedCharges?: number;
         availability?: string;
         isAvailable?: boolean;

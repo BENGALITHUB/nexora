@@ -471,12 +471,12 @@ export const FindProfessionalsPage: React.FC = () => {
                 <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] space-y-3">
                     <Users className="w-10 h-10 mx-auto text-[#9E7F46] opacity-75" />
                     <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
-                        No verified service professionals found
+                        No verified service organizations found
                     </h3>
                     <p className="text-xs text-[#8C877E] max-w-md mx-auto">
                         {hasActiveFilters
-                            ? "No verified, active providers match all your selected filters. Try widening distance, price, or rating filters."
-                            : "Verified and active service providers will appear here once approved and onboarded."}
+                            ? "No verified, active service organizations match all your selected filters. Try widening distance, price, or rating filters."
+                            : "Verified and active service organizations will appear here once approved and onboarded."}
                     </p>
                     {hasActiveFilters && (
                         <button
@@ -512,21 +512,23 @@ export const FindProfessionalsPage: React.FC = () => {
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center justify-between gap-1.5">
                                                 <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC] truncate">
-                                                    {pro.fullName}
+                                                    {pro.organizationName || pro.fullName}
                                                 </h3>
                                                 {pro.kycVerified && (
                                                     <span
-                                                        title="Verified Professional"
+                                                        title="Verified Service Organization"
                                                         className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B] text-[10px] font-bold shrink-0"
                                                     >
                                                         <ShieldCheck className="w-3 h-3" />
-                                                        Verified
+                                                        Verified Org
                                                     </span>
                                                 )}
                                             </div>
 
                                             <p className="text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B] truncate">
-                                                {pro.mainCategory || "General Service"}
+                                                {[pro.mainCategory, ...(pro.additionalCategories || [])]
+                                                    .filter(Boolean)
+                                                    .join(", ") || "General Service"}
                                             </p>
 
                                             <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-[#8C877E]">

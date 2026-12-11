@@ -194,13 +194,6 @@ export const CustomerOverviewPage: React.FC = () => {
                             <Plus className="w-4 h-4 text-[#E0C797] dark:text-[#0B111A]" />
                             <span>Post Your Requirement</span>
                         </Link>
-                        <Link
-                            to="/customer/manpower"
-                            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] text-xs font-semibold transition-all shadow-2xs"
-                        >
-                            <Users className="w-4 h-4 text-[#9E7F46] dark:text-[#E2B94B]" />
-                            <span>Request Manpower Team</span>
-                        </Link>
                     </div>
                 </div>
 
@@ -496,12 +489,6 @@ export const CustomerOverviewPage: React.FC = () => {
                             className="p-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] hover:bg-[#FAF1DA] dark:hover:bg-[#B89A56]/15 font-bold text-[#1C1B18] dark:text-[#F8FAFC] text-center transition-colors border border-[#EAE6DC] dark:border-[#1E293B]"
                         >
                             + Post Your Requirement
-                        </Link>
-                        <Link
-                            to="/customer/manpower"
-                            className="p-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] font-bold text-[#1C1B18] dark:text-[#F8FAFC] text-center transition-colors border border-[#EAE6DC] dark:border-[#1E293B]"
-                        >
-                            + Request Manpower / Helpers
                         </Link>
                     </div>
                 </div>

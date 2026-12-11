@@ -9,6 +9,10 @@ import {
 } from "../../features/auth/authApi";
 import { AuthLoadingButton } from "../../features/auth/loginComponents";
 import {
+    isSafeCustomerReturnPath,
+    loadBookingIntent,
+} from "../../features/customer/bookingIntent";
+import {
     PasswordField,
     validateNewPassword,
 } from "../../features/auth/PasswordField";
@@ -80,6 +84,15 @@ export function ChangePasswordPage() {
                 password
             );
             const targetRole = updatedUser?.role || user.role;
+            const pendingBooking = loadBookingIntent();
+            if (
+                targetRole === "customer" &&
+                pendingBooking &&
+                isSafeCustomerReturnPath(pendingBooking.returnPath)
+            ) {
+                navigate(pendingBooking.returnPath, { replace: true });
+                return;
+            }
             navigate(
                 targetRole === "provider"
                     ? "/provider/overview"

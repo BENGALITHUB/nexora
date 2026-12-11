@@ -32,9 +32,20 @@ export interface TemporaryUnavailablePeriodItem {
     reason?: string;
 }
 
+export interface ProviderSkillCapability {
+    skill: string;
+    category: string;
+    categoryId?: string;
+    verificationStatus: "PENDING_VERIFICATION" | "VERIFIED" | "REJECTED";
+    updatedAt?: string;
+}
+
 export interface ProviderProfileData {
     id: string;
     fullName: string;
+    organizationName?: string;
+    authorizedContactPerson?: string;
+    needsOrganizationProfile?: boolean;
     email: string;
     mobile: string;
     role: "provider" | "admin" | "customer";
@@ -52,9 +63,14 @@ export interface ProviderProfileData {
         pinCode: string;
     };
     providerProfile: {
+        organizationName?: string;
+        authorizedContactPerson?: string;
+        serviceCategoryIds?: string[];
         mainCategory: string;
         additionalCategories: string[];
         skills: string[];
+        skillCapabilities?: ProviderSkillCapability[];
+        capabilitiesUpdatedAt?: string | null;
         yearsExperience: number;
         serviceArea: string;
         workingStart: string;

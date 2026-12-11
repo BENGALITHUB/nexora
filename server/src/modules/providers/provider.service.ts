@@ -1,7 +1,10 @@
 import mongoose from "mongoose";
 import { env } from "../../config/environment.js";
 import { ApiError } from "../../utils/apiError.js";
-import { UserModel, type UserDocument } from "../users/user.model.js";
+import { UserModel, resolveProviderDisplayName, type UserDocument } from "../users/user.model.js";
+import { ServiceCategoryModel } from "../categories/category.model.js";
+import { categoryService } from "../categories/category.service.js";
+import { INITIAL_SERVICE_CATALOGUE } from "../categories/category.seed.js";
 import { recordAuditLog } from "../admin/adminAuditLog.model.js";
 import {
     ServiceOfferModel,
@@ -56,6 +59,70 @@ import {
     parseTimeWindow,
     resolveOneTimeServiceDurationMinutes,
 } from "../ongoingEnquiries/recurringSchedule.service.js";
+
+export interface ProviderSkillCapabilityDto {
+    skill: string;
+    category: string;
+    categoryId?: string;
+    verificationStatus: "PENDING_VERIFICATION" | "VERIFIED" | "REJECTED";
+    updatedAt?: string;
+}
+
+export function normalizeProviderSkillCapabilities(
+    user: any
+): ProviderSkillCapabilityDto[] {
+    const profile = user?.providerProfile || {};
+    const defaultStatus: "VERIFIED" | "PENDING_VERIFICATION" =
+        user?.approvalStatus === "approved" && profile?.kycStatus === "verified"
+            ? "VERIFIED"
+            : "PENDING_VERIFICATION";
+
+    if (Array.isArray(profile.skillCapabilities) && profile.skillCapabilities.length > 0) {
+        const seen = new Set<string>();
+        const result: ProviderSkillCapabilityDto[] = [];
+        for (const item of profile.skillCapabilities) {
+            const skillName = String(item?.skill || "").trim();
+            if (!skillName) continue;
+            const key = skillName.toLowerCase();
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const rawStatus = String(item?.verificationStatus || "");
+            const verificationStatus: ProviderSkillCapabilityDto["verificationStatus"] =
+                rawStatus === "VERIFIED" ||
+                rawStatus === "REJECTED" ||
+                rawStatus === "PENDING_VERIFICATION"
+                    ? rawStatus
+                    : defaultStatus;
+            result.push({
+                skill: skillName,
+                category: String(item?.category || profile.mainCategory || "").trim(),
+                categoryId: item?.categoryId ? String(item.categoryId).trim() : undefined,
+                verificationStatus,
+                updatedAt: item?.updatedAt
+                    ? new Date(item.updatedAt).toISOString()
+                    : undefined,
+            });
+        }
+        return result;
+    }
+
+    const legacySkills = Array.isArray(profile.skills) ? profile.skills : [];
+    const seen = new Set<string>();
+    const result: ProviderSkillCapabilityDto[] = [];
+    for (const raw of legacySkills) {
+        const skillName = String(raw || "").trim();
+        if (!skillName) continue;
+        const key = skillName.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        result.push({
+            skill: skillName,
+            category: String(profile.mainCategory || "").trim(),
+            verificationStatus: defaultStatus,
+        });
+    }
+    return result;
+}
 
 export class ProviderService {
     /**
@@ -145,7 +212,10 @@ export class ProviderService {
         return {
             id: user.id as string,
             email: user.email,
-            fullName: user.fullName,
+            fullName: resolveProviderDisplayName(user),
+            organizationName: profile.organizationName || undefined,
+            authorizedContactPerson: profile.authorizedContactPerson || undefined,
+            needsOrganizationProfile: !String(profile.organizationName || "").trim(),
             mobile: user.mobile,
             role: user.role,
             status: user.status,
@@ -162,11 +232,20 @@ export class ProviderService {
             },
             profilePhoto: user.profilePhoto?.secureUrl || "",
             providerProfile: {
+                organizationName: profile.organizationName || undefined,
+                authorizedContactPerson: profile.authorizedContactPerson || undefined,
+                serviceCategoryIds: Array.isArray(profile.serviceCategoryIds)
+                    ? profile.serviceCategoryIds
+                    : [],
                 mainCategory: profile.mainCategory || "",
                 additionalCategories: Array.isArray(profile.additionalCategories)
                     ? profile.additionalCategories
                     : [],
                 skills: Array.isArray(profile.skills) ? profile.skills : [],
+                skillCapabilities: normalizeProviderSkillCapabilities(user),
+                capabilitiesUpdatedAt: profile.capabilitiesUpdatedAt
+                    ? new Date(profile.capabilitiesUpdatedAt).toISOString()
+                    : null,
                 yearsExperience: profile.yearsExperience ?? 0,
                 serviceArea: profile.serviceArea || loc.city || "",
                 workingStart: profile.workingStart || "09:00",
@@ -735,6 +814,23 @@ export class ProviderService {
             await this.expireStaleOffersForProvider(userId).catch(() => undefined);
         }
 
+        const profile = (user.providerProfile = (user.providerProfile || ({} as any))) as any;
+        if (typeof data.organizationName === "string" && data.organizationName.trim()) {
+            const trimmedOrg = data.organizationName.trim();
+            profile.organizationName = trimmedOrg;
+            user.fullName = trimmedOrg;
+        }
+        if (
+            typeof data.authorizedContactPerson === "string" &&
+            data.authorizedContactPerson.trim()
+        ) {
+            profile.authorizedContactPerson = data.authorizedContactPerson.trim();
+        }
+        if (Array.isArray(data.serviceCategoryIds) && data.serviceCategoryIds.length > 0) {
+            profile.serviceCategoryIds = Array.from(
+                new Set(data.serviceCategoryIds.map((id: unknown) => String(id).trim()).filter(Boolean))
+            );
+        }
         if (typeof data.fullName === "string" && data.fullName.trim()) {
             user.fullName = data.fullName.trim();
         }
@@ -749,11 +845,143 @@ export class ProviderService {
         if (data.state !== undefined) loc.state = String(data.state).trim();
         if (data.pinCode !== undefined) loc.pinCode = String(data.pinCode).trim();
 
-        const profile = (user.providerProfile = (user.providerProfile || ({} as any))) as any;
         if (data.bio !== undefined) profile.bio = String(data.bio).trim();
-        if (data.mainCategory) profile.mainCategory = data.mainCategory;
-        if (data.additionalCategories) profile.additionalCategories = data.additionalCategories;
-        if (data.skills) profile.skills = data.skills;
+
+        const isUpdatingCategories =
+            data.mainCategory !== undefined ||
+            data.additionalCategories !== undefined ||
+            data.serviceCategoryIds !== undefined;
+
+        if (isUpdatingCategories) {
+            const activeCatalogue =
+                ServiceCategoryModel.db.readyState === 1
+                    ? await categoryService.getActiveCatalogue()
+                    : INITIAL_SERVICE_CATALOGUE.filter((c) => c.active !== false).map(
+                          (c) => ({ id: c.categoryId, name: c.name })
+                      );
+            const byId = new Map(activeCatalogue.map((c) => [c.id, c]));
+            const byName = new Map(
+                activeCatalogue.map((c) => [c.name.trim().toLowerCase(), c])
+            );
+
+            const nextMainRaw =
+                typeof data.mainCategory === "string" && data.mainCategory.trim()
+                    ? data.mainCategory.trim()
+                    : String(profile.mainCategory || "").trim();
+            const matchedMain = byName.get(nextMainRaw.toLowerCase());
+            if (!matchedMain) {
+                throw new ApiError(
+                    400,
+                    "INVALID_SERVICE_CATEGORIES",
+                    "Selected primary service category is invalid or inactive."
+                );
+            }
+
+            const rawAdditional: string[] = Array.isArray(data.additionalCategories)
+                ? data.additionalCategories
+                : Array.isArray(profile.additionalCategories)
+                  ? profile.additionalCategories
+                  : [];
+            const resolvedAdditional: string[] = [];
+            const seenNames = new Set<string>([matchedMain.name.toLowerCase()]);
+            const resolvedIds = new Set<string>([matchedMain.id]);
+
+            for (const item of rawAdditional) {
+                const nameTrimmed = String(item || "").trim();
+                if (!nameTrimmed) continue;
+                const matched = byName.get(nameTrimmed.toLowerCase());
+                if (!matched) {
+                    throw new ApiError(
+                        400,
+                        "INVALID_SERVICE_CATEGORIES",
+                        `Service category "${nameTrimmed}" is invalid or inactive.`
+                    );
+                }
+                const key = matched.name.toLowerCase();
+                if (!seenNames.has(key)) {
+                    seenNames.add(key);
+                    resolvedAdditional.push(matched.name);
+                    resolvedIds.add(matched.id);
+                }
+            }
+
+            if (Array.isArray(data.serviceCategoryIds)) {
+                for (const cid of data.serviceCategoryIds) {
+                    const matched = byId.get(String(cid || "").trim());
+                    if (!matched) {
+                        throw new ApiError(
+                            400,
+                            "INVALID_SERVICE_CATEGORIES",
+                            "One or more selected service category IDs are invalid or inactive."
+                        );
+                    }
+                    resolvedIds.add(matched.id);
+                    const key = matched.name.toLowerCase();
+                    if (!seenNames.has(key)) {
+                        seenNames.add(key);
+                        resolvedAdditional.push(matched.name);
+                    }
+                }
+            }
+
+            profile.mainCategory = matchedMain.name;
+            profile.additionalCategories = resolvedAdditional;
+            profile.serviceCategoryIds = Array.from(resolvedIds);
+            profile.capabilitiesUpdatedAt = new Date();
+        }
+
+        if (Array.isArray(data.skillCapabilities) || Array.isArray(data.skills)) {
+            const existingCaps = normalizeProviderSkillCapabilities(user);
+            const existingBySkill = new Map(
+                existingCaps.map((c) => [c.skill.toLowerCase(), c])
+            );
+
+            const incomingItems: Array<{
+                skill: string;
+                category?: string;
+                categoryId?: string;
+            }> = Array.isArray(data.skillCapabilities)
+                ? data.skillCapabilities
+                : (data.skills as string[]).map((s) => ({
+                      skill: s,
+                      category: profile.mainCategory || "",
+                  }));
+
+            const seenSkills = new Set<string>();
+            const nextCapabilities: Array<{
+                skill: string;
+                category: string;
+                categoryId?: string;
+                verificationStatus: "PENDING_VERIFICATION" | "VERIFIED" | "REJECTED";
+                updatedAt: Date;
+            }> = [];
+
+            for (const entry of incomingItems) {
+                const skillName = String(entry?.skill || "").trim();
+                if (!skillName || skillName.length < 2) continue;
+                const key = skillName.toLowerCase();
+                if (seenSkills.has(key)) continue;
+                seenSkills.add(key);
+
+                const prev = existingBySkill.get(key);
+                // Providers can NEVER self-verify new skills; newly added skills start PENDING_VERIFICATION
+                nextCapabilities.push({
+                    skill: skillName,
+                    category: String(
+                        entry?.category || prev?.category || profile.mainCategory || ""
+                    ).trim(),
+                    categoryId: entry?.categoryId
+                        ? String(entry.categoryId).trim()
+                        : prev?.categoryId,
+                    verificationStatus: prev ? prev.verificationStatus : "PENDING_VERIFICATION",
+                    updatedAt: new Date(),
+                });
+            }
+
+            profile.skillCapabilities = nextCapabilities;
+            profile.skills = nextCapabilities.map((c) => c.skill);
+            profile.capabilitiesUpdatedAt = new Date();
+        }
         if (data.yearsExperience !== undefined) profile.yearsExperience = data.yearsExperience;
         if (data.expectedCharges !== undefined) profile.expectedCharges = data.expectedCharges;
         if (data.serviceArea !== undefined) profile.serviceArea = String(data.serviceArea).trim();

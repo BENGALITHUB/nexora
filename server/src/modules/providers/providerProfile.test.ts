@@ -103,4 +103,95 @@ describe("Provider Profile Real Data & No Dummy Fallbacks", () => {
         expect(updated.providerProfile.yearsExperience).toBe(7);
         expect(updated.providerProfile.expectedCharges).toBe(450);
     });
+
+    it("updates categories & skills safely, preserves existing VERIFIED skills, and marks new skills PENDING_VERIFICATION", async () => {
+        const mockUser: any = {
+            _id: "66f100000000000000000013",
+            id: "66f100000000000000000013",
+            email: "org@example.com",
+            fullName: "Bengal IT Hub",
+            mobile: "9832000333",
+            role: "provider",
+            status: "active",
+            approvalStatus: "approved",
+            emailVerified: true,
+            phoneVerified: true,
+            createdAt: new Date("2026-10-01T10:00:00Z"),
+            location: {},
+            providerProfile: {
+                organizationName: "Bengal IT Hub",
+                mainCategory: "Electrician",
+                additionalCategories: [],
+                skills: ["Concealed Conduit Wiring"],
+                skillCapabilities: [
+                    {
+                        skill: "Concealed Conduit Wiring",
+                        category: "Electrician",
+                        verificationStatus: "VERIFIED",
+                    },
+                ],
+                kycStatus: "verified",
+            },
+            save: vi.fn().mockResolvedValue(undefined),
+        };
+
+        vi.spyOn(UserModel, "findById").mockResolvedValue(mockUser as never);
+
+        const updated = await providerService.updateProfile(mockUser.id, {
+            mainCategory: "Electrician",
+            additionalCategories: ["Plumber", "Electrician"],
+            skillCapabilities: [
+                {
+                    skill: "Concealed Conduit Wiring",
+                    category: "Electrician",
+                },
+                {
+                    skill: "Pipe Installation",
+                    category: "Plumber",
+                    verificationStatus: "VERIFIED", // attempt to self-verify must be ignored
+                },
+            ],
+        });
+
+        expect(updated.providerProfile.mainCategory).toBe("Electrician");
+        expect(updated.providerProfile.additionalCategories).toEqual(["Plumber"]);
+        expect(updated.providerProfile.skillCapabilities).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({
+                    skill: "Concealed Conduit Wiring",
+                    verificationStatus: "VERIFIED",
+                }),
+                expect.objectContaining({
+                    skill: "Pipe Installation",
+                    verificationStatus: "PENDING_VERIFICATION",
+                }),
+            ])
+        );
+    });
+
+    it("rejects invalid service category names on updateProfile", async () => {
+        const mockUser: any = {
+            _id: "66f100000000000000000014",
+            id: "66f100000000000000000014",
+            email: "org2@example.com",
+            fullName: "Test Org",
+            role: "provider",
+            status: "active",
+            providerProfile: {
+                mainCategory: "Electrician",
+            },
+            save: vi.fn().mockResolvedValue(undefined),
+        };
+
+        vi.spyOn(UserModel, "findById").mockResolvedValue(mockUser as never);
+
+        await expect(
+            providerService.updateProfile(mockUser.id, {
+                mainCategory: "NonExistentCategory",
+            })
+        ).rejects.toMatchObject({
+            statusCode: 400,
+            code: "INVALID_SERVICE_CATEGORIES",
+        });
+    });
 });

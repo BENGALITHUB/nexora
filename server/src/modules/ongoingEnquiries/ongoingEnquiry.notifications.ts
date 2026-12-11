@@ -3,10 +3,10 @@ import { CustomerNotificationModel } from "../customers/customer.model.js";
 import { ProviderNotificationModel } from "../providers/provider.model.js";
 import {
     emitCustomerNotification,
-    emitOngoingEnquiryEvent,
     emitProviderNotification,
-    type OngoingEnquirySocketEvent,
 } from "../../socket/chatEmitter.js";
+
+export type OngoingEnquirySocketEvent = string;
 
 function isDuplicateKeyError(err: unknown): boolean {
     return (err as { code?: number })?.code === 11000;
@@ -61,11 +61,6 @@ export async function notifyProviderOngoingEnquiry(params: {
             read: false,
             createdAt: (doc.createdAt || new Date()).toISOString(),
         });
-        emitOngoingEnquiryEvent(
-            params.providerId,
-            params.socketEvent,
-            params.socketPayload
-        );
         return { persisted, emitted: true };
     } catch {
         return { persisted, emitted: false };
@@ -121,11 +116,6 @@ export async function notifyCustomerOngoingEnquiry(params: {
             read: false,
             createdAt: (doc.createdAt || new Date()).toISOString(),
         });
-        emitOngoingEnquiryEvent(
-            params.customerId,
-            params.socketEvent,
-            params.socketPayload
-        );
         return { persisted, emitted: true };
     } catch {
         return { persisted, emitted: false };

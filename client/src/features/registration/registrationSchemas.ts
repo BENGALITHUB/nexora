@@ -99,6 +99,8 @@ export const customerLocationSchema = z.object({
         .trim()
         .min(10, "Please provide a more complete address")
         .max(300, "Address must be 300 characters or fewer"),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional(),
 });
 
 export const customerReviewSchema = z.object({
@@ -115,11 +117,16 @@ export const customerRegistrationSchema = customerPersonalSchema
     .extend(customerReviewSchema.shape);
 
 export const providerPersonalSchema = z.object({
-    fullName: z
+    organizationName: z
         .string()
         .trim()
-        .min(3, "Full name must be at least 3 characters")
-        .max(100, "Full name must be 100 characters or fewer"),
+        .min(2, "Company / Organization Name must be at least 2 characters")
+        .max(150, "Company / Organization Name must be 150 characters or fewer"),
+    authorizedContactPerson: z
+        .string()
+        .trim()
+        .min(2, "Authorized Contact Person must be at least 2 characters")
+        .max(100, "Authorized Contact Person must be 100 characters or fewer"),
     mobile: indianMobileSchema,
     email: requiredEmailSchema,
     profilePhoto: requiredFile(IMAGE_TYPES, FIVE_MB),
@@ -139,12 +146,26 @@ export const providerPersonalSchema = z.object({
 });
 
 export const providerProfessionalSchema = z.object({
+    serviceCategoryIds: z
+        .array(z.string().trim().min(1).max(80))
+        .min(1, "Select at least one service category")
+        .max(20, "You can select up to 20 service categories"),
     mainCategory: z
-        .string({ error: "Select your main service category" })
+        .string()
         .trim()
-        .min(2, "Select your main service category")
-        .max(80),
+        .min(2)
+        .max(80)
+        .optional(),
     additionalCategories: z.array(z.string().trim().min(2).max(80)).max(12),
+    workingAddress: z.string().trim().max(300).optional(),
+    workingPlaceId: z.string().trim().max(200).optional(),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional(),
+    travelRadiusKm: z
+        .number()
+        .min(1, "Coverage radius must be at least 1 km")
+        .max(200, "Coverage radius must be 200 km or fewer")
+        .optional(),
     skills: z
         .array(z.string().trim().min(2).max(80))
         .min(1, "Add at least one professional skill")

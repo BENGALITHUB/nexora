@@ -84,35 +84,6 @@ export function emitProviderNotification(
     ioInstance.to(`user:${providerId}`).emit("notification:new", payload);
 }
 
-export type OngoingEnquirySocketEvent =
-    | "ongoing:enquiry-new"
-    | "ongoing:proposal-received"
-    | "ongoing:proposal-updated"
-    | "ongoing:proposal-withdrawn"
-    | "ongoing:provider-selected"
-    | "ongoing:enquiry-updated"
-    | "ongoing:enquiry-expired";
-
-export function emitOngoingEnquiryEvent(
-    recipientUserId: string,
-    eventName: OngoingEnquirySocketEvent,
-    payload: {
-        enquiryId: string;
-        responseId?: string;
-        engagementId?: string;
-        status?: string;
-        dispatchMode?: string;
-        serviceName?: string;
-        locality?: string;
-        pinCode?: string;
-        expiresAt?: string;
-        updatedAt: string;
-    }
-): void {
-    if (!ioInstance || !recipientUserId) return;
-    ioInstance.to(`user:${recipientUserId}`).emit(eventName, payload);
-}
-
 export function emitCustomerNotificationRead(
     customerId: string,
     payload: { notificationId?: string; all?: boolean }

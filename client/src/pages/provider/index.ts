@@ -1,8 +1,5 @@
 export { ProviderOverviewPage } from "./ProviderOverviewPage";
 export { IncomingRequestsPage } from "./IncomingRequestsPage";
-export { ProviderOngoingEnquiriesPage } from "./ProviderOngoingEnquiriesPage";
-export { ProviderProposalsPage } from "./ProviderProposalsPage";
-export { ProviderOngoingEngagementsPage } from "./ProviderOngoingEngagementsPage";
 export { MyBookingsPage } from "./MyBookingsPage";
 export { AvailabilityPage } from "./AvailabilityPage";
 export { MySchedulePage } from "./MySchedulePage";

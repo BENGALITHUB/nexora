@@ -157,9 +157,13 @@ describe("Batch 2 Backend Service Catalogue & Location Serviceability", () => {
         expect(supportedPin.supported).toBe(true);
         expect(supportedPin.label).toBe("Cooch Behar Sadar (736101)");
 
-        const unsupportedPin = await locationService.checkPinCodeSupport("700001");
+        const indiaWidePin = await locationService.checkPinCodeSupport("700001");
+        expect(indiaWidePin.supported).toBe(true);
+        expect(indiaWidePin.message).toMatch(/serviceable across India/i);
+
+        const unsupportedPin = await locationService.checkPinCodeSupport("000001");
         expect(unsupportedPin.supported).toBe(false);
-        expect(unsupportedPin.message).toMatch(/not yet available.*700001/i);
+        expect(unsupportedPin.message).toMatch(/not yet available.*000001/i);
 
         const searchOk = await locationService.searchSupportedLocations("Dinhata");
         expect(searchOk.supported).toBe(true);

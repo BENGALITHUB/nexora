@@ -18,7 +18,6 @@ import {
     Trash2,
     ToggleLeft,
     ToggleRight,
-    Repeat,
 } from "lucide-react";
 import {
     getPlatformPreferences,
@@ -33,7 +32,7 @@ export const PlatformPreferencesPage: React.FC = () => {
     }>();
 
     const [activeTab, setActiveTab] = useState<
-        "matching" | "commission" | "cancellation" | "locations" | "notifications" | "passwordPolicy" | "ongoingEnquiries"
+        "matching" | "commission" | "cancellation" | "locations" | "notifications" | "passwordPolicy"
     >("matching");
 
     const [isLoading, setIsLoading] = useState(true);
@@ -87,11 +86,6 @@ export const PlatformPreferencesPage: React.FC = () => {
     const [requireSpecialChar, setRequireSpecialChar] = useState(true);
     const [forceChangeOnFirstLogin, setForceChangeOnFirstLogin] = useState(true);
 
-    // Ongoing service enquiry policies
-    const [ongoingEnquiriesEnabled, setOngoingEnquiriesEnabled] = useState(true);
-    const [ongoingDefaultExpiryDays, setOngoingDefaultExpiryDays] = useState(7);
-    const [ongoingMaxExtensions, setOngoingMaxExtensions] = useState(3);
-
     const loadPreferences = async () => {
         setIsLoading(true);
         setErrorMessage(null);
@@ -142,9 +136,6 @@ export const PlatformPreferencesPage: React.FC = () => {
                     setRequireSpecialChar(data.passwordPolicy.requireSpecialChar);
                     setForceChangeOnFirstLogin(data.passwordPolicy.forceChangeOnFirstLogin);
                 }
-                setOngoingEnquiriesEnabled(data.ongoingEnquiries?.enabled ?? true);
-                setOngoingDefaultExpiryDays(data.ongoingEnquiries?.defaultExpiryDays ?? 7);
-                setOngoingMaxExtensions(data.ongoingEnquiries?.maxExtensions ?? 3);
             }
         } catch (err: any) {
             setErrorMessage(err.message || "Failed to load platform preferences.");
@@ -207,11 +198,6 @@ export const PlatformPreferencesPage: React.FC = () => {
                     requireNumber,
                     requireSpecialChar,
                     forceChangeOnFirstLogin,
-                },
-                ongoingEnquiries: {
-                    enabled: ongoingEnquiriesEnabled,
-                    defaultExpiryDays: ongoingDefaultExpiryDays,
-                    maxExtensions: ongoingMaxExtensions,
                 },
             };
 
@@ -397,18 +383,6 @@ export const PlatformPreferencesPage: React.FC = () => {
                 >
                     <KeyRound className="w-4 h-4" />
                     <span>Password Policy</span>
-                </button>
-
-                <button
-                    onClick={() => setActiveTab("ongoingEnquiries")}
-                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
-                        activeTab === "ongoingEnquiries"
-                            ? "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] shadow-xs"
-                            : "text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43]"
-                    }`}
-                >
-                    <Repeat className="w-4 h-4" />
-                    <span>Ongoing Enquiries</span>
                 </button>
             </div>
 
@@ -1229,54 +1203,6 @@ export const PlatformPreferencesPage: React.FC = () => {
                                         {forceChangeOnFirstLogin ? "Mandatory on 1st Login" : "Disabled"}
                                     </span>
                                 </button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* Ongoing Enquiry Policy */}
-                {activeTab === "ongoingEnquiries" && (
-                    <div className="p-6 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-6 animate-in fade-in duration-150">
-                        <div className="border-b border-[#E9E5DD] dark:border-[#1E344F] pb-4">
-                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
-                                Ongoing Service Enquiry Policy
-                            </h2>
-                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
-                                Control new enquiry intake, default expiry, and the maximum deadline extensions. Existing enquiry deadlines are not changed by these settings.
-                            </p>
-                        </div>
-                        <div className="grid gap-6 md:grid-cols-3">
-                            <div className="flex flex-col justify-center">
-                                <label className="block font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1] mb-1">
-                                    Allow new ongoing enquiries
-                                </label>
-                                <button
-                                    type="button"
-                                    role="switch"
-                                    aria-checked={ongoingEnquiriesEnabled}
-                                    aria-label="Allow new ongoing enquiries"
-                                    onClick={() => setOngoingEnquiriesEnabled((value) => !value)}
-                                    className="flex items-center gap-2 text-left mt-1"
-                                >
-                                    {ongoingEnquiriesEnabled ? <ToggleRight className="w-8 h-8 text-[#C6A56B]" /> : <ToggleLeft className="w-8 h-8 text-[#83918D]" />}
-                                    <span className="font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1]">
-                                        {ongoingEnquiriesEnabled ? "Enabled" : "Disabled"}
-                                    </span>
-                                </button>
-                            </div>
-                            <div>
-                                <label htmlFor="ongoing-default-expiry" className="block font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1] mb-1">
-                                    Default enquiry expiry (days)
-                                </label>
-                                <input id="ongoing-default-expiry" type="number" min={1} max={90} required value={ongoingDefaultExpiryDays} onChange={(e) => setOngoingDefaultExpiryDays(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold" />
-                                <span className="mt-1 block text-[11px] text-[#576561] dark:text-[#B3C1BD]">New enquiries expire after 1–90 days (default: 7).</span>
-                            </div>
-                            <div>
-                                <label htmlFor="ongoing-max-extensions" className="block font-semibold text-xs text-[#101F30] dark:text-[#F8F6F1] mb-1">
-                                    Maximum deadline extensions
-                                </label>
-                                <input id="ongoing-max-extensions" type="number" min={0} max={10} required value={ongoingMaxExtensions} onChange={(e) => setOngoingMaxExtensions(Number(e.target.value))} className="w-full px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold" />
-                                <span className="mt-1 block text-[11px] text-[#576561] dark:text-[#B3C1BD]">Allowed range: 0–10 extensions per enquiry.</span>
                             </div>
                         </div>
                     </div>

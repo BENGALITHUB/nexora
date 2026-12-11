@@ -127,7 +127,7 @@ export const ProviderJobNavigationMap: React.FC<ProviderJobNavigationMapProps> =
     }, [booking.bookingId, staticLocationData]);
 
     useEffect(() => {
-        if (!apiKey) return;
+        if (!apiKey || loadingLocation) return;
         let cancelled = false;
         async function initMap() {
             try {
@@ -162,7 +162,7 @@ export const ProviderJobNavigationMap: React.FC<ProviderJobNavigationMapProps> =
         return () => {
             cancelled = true;
         };
-    }, [apiKey]);
+    }, [apiKey, loadingLocation]);
 
     // Render destination marker and route polyline
     useEffect(() => {
