@@ -12,6 +12,9 @@ import {
     rejectRegistration,
     decideProviderKyc,
     reissueCredentials,
+    updateAccountStatus,
+    getCustomerMigrationReport,
+    executeCustomerMigration,
 } from "../modules/admin/adminRegistration.controller.js";
 import {
     rejectRegistrationSchema,
@@ -28,6 +31,8 @@ adminRegistrationRouter.use(authorize("admin"));
 
 // 1. Static routes (MUST be defined before dynamic :id routes)
 adminRegistrationRouter.get("/stats", asyncHandler(getRegistrationStats));
+adminRegistrationRouter.get("/customers/migration-report", asyncHandler(getCustomerMigrationReport));
+adminRegistrationRouter.post("/customers/migrate", asyncHandler(executeCustomerMigration));
 adminRegistrationRouter.get("/", asyncHandler(listRegistrations));
 adminRegistrationRouter.get("", asyncHandler(listRegistrations));
 
@@ -57,6 +62,11 @@ adminRegistrationRouter.patch(
     "/:id/reject",
     validateBody(rejectRegistrationSchema),
     asyncHandler(rejectRegistration)
+);
+
+adminRegistrationRouter.patch(
+    "/:id/status",
+    asyncHandler(updateAccountStatus)
 );
 
 adminRegistrationRouter.post(

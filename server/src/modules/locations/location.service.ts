@@ -152,6 +152,110 @@ export function haversineDistanceKm(
     return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
 }
 
+export function isValidLatLng(lat: unknown, lng: unknown): lat is number {
+    return (
+        typeof lat === "number" &&
+        typeof lng === "number" &&
+        Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lng >= -180 &&
+        lng <= 180 &&
+        !(lat === 0 && lng === 0)
+    );
+}
+
+export interface ProviderServiceAreaValidationResult {
+    serviceable: boolean;
+    distanceKm: number;
+    travelRadiusKm: number;
+}
+
+export function validateProviderServiceArea(
+    provider: {
+        location?: { latitude?: number | null; longitude?: number | null } | null;
+        providerProfile?: {
+            coordinates?: { coordinates?: unknown } | null;
+            workingLocation?: { coordinates?: unknown } | null;
+            travelRadiusKm?: number | null;
+        } | null;
+    },
+    customerLocation: {
+        latitude?: number | null;
+        longitude?: number | null;
+    }
+): ProviderServiceAreaValidationResult {
+    const pp = provider.providerProfile || {};
+    const workingCoordsRaw = pp.coordinates?.coordinates ?? pp.workingLocation?.coordinates;
+
+    let provCoords: GeoCoordinates | null = null;
+    if (Array.isArray(workingCoordsRaw) && workingCoordsRaw.length >= 2) {
+        const [lng, lat] = workingCoordsRaw;
+        if (isValidLatLng(lat, lng)) {
+            provCoords = { lat, lng };
+        }
+    }
+    if (!provCoords && provider.location) {
+        const { latitude, longitude } = provider.location;
+        if (isValidLatLng(latitude, longitude) && typeof latitude === "number" && typeof longitude === "number") {
+            provCoords = { lat: latitude, lng: longitude };
+        }
+    }
+    if (!provCoords) {
+        throw new ApiError(
+            422,
+            "PROVIDER_LOCATION_NOT_CONFIGURED",
+            "Selected provider has not configured a valid working location."
+        );
+    }
+
+    const travelRadiusKm = pp.travelRadiusKm;
+    if (
+        typeof travelRadiusKm !== "number" ||
+        !Number.isFinite(travelRadiusKm) ||
+        travelRadiusKm <= 0
+    ) {
+        throw new ApiError(
+            422,
+            "PROVIDER_RADIUS_NOT_CONFIGURED",
+            "Selected provider has not configured a valid service radius."
+        );
+    }
+
+    const custLat = customerLocation.latitude;
+    const custLng = customerLocation.longitude;
+    if (custLat === undefined || custLat === null || custLng === undefined || custLng === null) {
+        throw new ApiError(
+            400,
+            "INCOMPLETE_LOCATION",
+            "Please select a valid service location with coordinates."
+        );
+    }
+    if (!isValidLatLng(custLat, custLng)) {
+        throw new ApiError(
+            400,
+            "INVALID_COORDINATES",
+            "Invalid customer location coordinates."
+        );
+    }
+
+    const distanceKm = haversineDistanceKm(provCoords.lat, provCoords.lng, custLat, custLng);
+    if (distanceKm > travelRadiusKm) {
+        throw new ApiError(
+            422,
+            "SERVICE_AREA_NOT_COVERED",
+            "This area is not serviceable, try another location."
+        );
+    }
+
+    return {
+        serviceable: true,
+        distanceKm,
+        travelRadiusKm,
+    };
+}
+
 async function reverseGeocodeWithGoogle(
     latitude: number,
     longitude: number
@@ -284,6 +388,8 @@ export class LocationService {
         const matched = regions.find((r) => r.pincodes.includes(cleanPin)) || null;
         const mapsConfigured = Boolean(env.GOOGLE_MAPS_API_KEY?.trim());
 
+        const isValidIndianPin = /^[1-9]\d{5}$/.test(cleanPin);
+
         if (matched) {
             return {
                 mode: "pin",
@@ -302,6 +408,27 @@ export class LocationService {
                 mapsUnavailable: false,
                 supportedAreasSummary,
                 message: `Service is available in ${matched.name} (${cleanPin}) within ${matched.serviceRadiusKm} km coverage.`,
+            };
+        }
+
+        if (isValidIndianPin) {
+            return {
+                mode: "pin",
+                supported: true,
+                label: `PIN ${cleanPin}`,
+                addressLine: "",
+                area: "",
+                city: "",
+                state: "",
+                pinCode: cleanPin,
+                latitude: null,
+                longitude: null,
+                matchedRegion: null,
+                nearestSupported: null,
+                mapsConfigured,
+                mapsUnavailable: false,
+                supportedAreasSummary,
+                message: `PIN code ${cleanPin} is serviceable across India.`,
             };
         }
 
@@ -414,7 +541,12 @@ export class LocationService {
                 ? regions.find((r) => r.pincodes.includes(pinToCheck)) || null
                 : null;
             const matchedRegion = matchedByPin || matchedByCoords;
-            const supported = Boolean(matchedRegion);
+            const isWithinIndia =
+                input.latitude >= 6.0 &&
+                input.latitude <= 37.5 &&
+                input.longitude >= 68.0 &&
+                input.longitude <= 97.5;
+            const supported = Boolean(matchedRegion) || isWithinIndia;
 
             const city =
                 geocoded.city ||
@@ -433,13 +565,19 @@ export class LocationService {
                 ? finalPin
                     ? `${matchedRegion.name} (${finalPin})`
                     : matchedRegion.label
+                : city && finalPin
+                ? `${city} (${finalPin})`
+                : city
+                ? state
+                    ? `${city}, ${state}`
+                    : city
                 : `Pin (${input.latitude.toFixed(4)}, ${input.longitude.toFixed(4)})`;
 
-            const message = supported
-                ? `Service available in ${label} (${matchedRegion!.serviceRadiusKm} km coverage hub).`
-                : nearest
-                ? `Your selected location is outside our supported service areas (nearest hub: ${nearest.region.label}, ${nearest.distanceKm} km away). Supported areas: ${supportedAreasSummary}.`
-                : `NEXORA services are not yet supported at these coordinates. Supported areas: ${supportedAreasSummary}.`;
+            const message = matchedRegion
+                ? `Service available in ${label} (${matchedRegion.serviceRadiusKm} km coverage hub).`
+                : supported
+                ? `Location verified in ${label} (India-wide service coverage).`
+                : `Selected coordinates (${input.latitude.toFixed(4)}, ${input.longitude.toFixed(4)}) are outside India service coverage.`;
 
             return {
                 mode: input.mode,
@@ -496,9 +634,13 @@ export class LocationService {
                 ? `${effectiveCity} (${effectivePin})`
                 : effectiveCity || (effectivePin ? `PIN ${effectivePin}` : "Custom Location");
 
+        const isValidManualIndiaLocation =
+            Boolean(matched) ||
+            (/^[1-9]\d{5}$/.test(pin) && Boolean(effectiveCity));
+
         return {
             mode: "manual",
-            supported: Boolean(matched),
+            supported: isValidManualIndiaLocation,
             label,
             addressLine: input.addressLine?.trim() || "",
             area: input.area?.trim() || "",
@@ -514,7 +656,9 @@ export class LocationService {
             supportedAreasSummary,
             message: matched
                 ? `Location verified in ${matched.name} (${effectivePin || matched.primaryPinCode}).`
-                : `Service is currently not available for ${label}. Supported areas: ${supportedAreasSummary}.`,
+                : isValidManualIndiaLocation
+                ? `Location verified in ${label} (India-wide service coverage).`
+                : `Please enter a valid Indian city and 6-digit PIN code for ${label}.`,
         };
     }
 }

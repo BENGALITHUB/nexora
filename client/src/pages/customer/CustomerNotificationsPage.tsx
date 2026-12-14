@@ -1,18 +1,20 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { PortalHeaderBanner } from "../../components/common/PortalHeaderBanner";
 import { Link, useOutletContext } from "react-router-dom";
 import {
     CheckCheck,
+    CheckCircle2,
     Zap,
     CalendarCheck,
     CreditCard,
     Info,
+    MapPin,
     ChevronRight,
     Bell,
     AlertCircle,
     RefreshCw,
     Mail,
     ChevronLeft,
-    Wifi,
     WifiOff,
 } from "lucide-react";
 import {
@@ -160,43 +162,82 @@ export const CustomerNotificationsPage: React.FC = () => {
         }
     };
 
-    const getIcon = (type: CustomerNotificationItem["type"]) => {
-        switch (type) {
-            case "BOOKING":
-                return <CalendarCheck className="w-4 h-4 text-emerald-500" />;
-            case "MATCH":
-                return <Zap className="w-4 h-4 text-amber-500" />;
-            case "PAYMENT":
-                return <CreditCard className="w-4 h-4 text-[#C6A56B]" />;
-            default:
-                return <Info className="w-4 h-4 text-blue-500" />;
+    const getNotificationVisuals = (item: CustomerNotificationItem) => {
+        const upperTitle = item.title.toUpperCase();
+        const isCompleted =
+            upperTitle.includes("COMPLETED") || upperTitle.includes("RESOLVED");
+        const isArrived = upperTitle.includes("ARRIVED");
+        const isRequestOrMatch =
+            item.type === "MATCH" || upperTitle.includes("SERVICE REQUEST");
+
+        let iconEl: React.ReactNode;
+        if (isCompleted) {
+            iconEl = <CheckCircle2 className="w-[18px] h-[18px]" />;
+        } else if (isArrived) {
+            iconEl = <MapPin className="w-[18px] h-[18px]" />;
+        } else if (item.type === "BOOKING") {
+            iconEl = <CalendarCheck className="w-[18px] h-[18px]" />;
+        } else if (item.type === "MATCH") {
+            iconEl = <Zap className="w-[18px] h-[18px]" />;
+        } else if (item.type === "PAYMENT") {
+            iconEl = <CreditCard className="w-[18px] h-[18px]" />;
+        } else {
+            iconEl = <Info className="w-[18px] h-[18px]" />;
         }
+
+        if (isCompleted) {
+            return {
+                icon: iconEl,
+                leftBorder: "border-l-[#10B981] dark:border-l-[#34D399]",
+                dot: "bg-[#10B981] dark:bg-[#34D399]",
+                iconBox:
+                    "bg-[#E6F4EC] dark:bg-emerald-500/15 text-[#16A34A] dark:text-emerald-400 border-[#CBEAD7] dark:border-emerald-500/30",
+            };
+        }
+
+        if (isRequestOrMatch) {
+            return {
+                icon: iconEl,
+                leftBorder: "border-l-[#3B82F6] dark:border-l-[#60A5FA]",
+                dot: "bg-[#3B82F6] dark:bg-[#60A5FA]",
+                iconBox:
+                    "bg-[#EFF6FF] dark:bg-sky-500/15 text-[#2563EB] dark:text-sky-400 border-[#DBEAFE] dark:border-sky-500/30",
+            };
+        }
+
+        return {
+            icon: iconEl,
+            leftBorder: "border-l-[#D97706] dark:border-l-[#E2B94B]",
+            dot: "bg-[#D97706] dark:bg-[#E2B94B]",
+            iconBox:
+                "bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B] border-[#EDE0C2] dark:border-[#D4AF37]/30",
+        };
     };
 
     return (
         <div className="w-full space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <PortalHeaderBanner>
                 <div>
-                    <h2 className="text-xl font-black text-[#101F30] dark:text-[#F8F6F1]">
+                    <h2 className="text-2xl font-extrabold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Notifications & Service Updates
                     </h2>
-                    <p className="text-xs text-[#83918D]">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Real-time alerts for requests, bookings, payments, manpower, and support updates
                     </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                     <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${
                             socketLive
-                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                                : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                                ? "bg-[#E6F4EC] dark:bg-emerald-500/15 text-[#16A34A] dark:text-emerald-400 border-[#CBEAD7] dark:border-emerald-500/30"
+                                : "bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B] border-[#EDE0C2] dark:border-[#D4AF37]/30"
                         }`}
                         data-testid="notif-socket-status"
                     >
                         {socketLive ? (
                             <>
-                                <Wifi className="w-3 h-3" />
+                                <span className="w-2 h-2 rounded-full bg-[#16A34A] dark:bg-emerald-400" />
                                 <span>Live</span>
                             </>
                         ) : (
@@ -211,16 +252,16 @@ export const CustomerNotificationsPage: React.FC = () => {
                         type="button"
                         disabled={unreadCount === 0}
                         onClick={() => void handleMarkAllRead()}
-                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B] disabled:opacity-50 transition-colors"
+                        className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC] hover:border-[#B89A56] disabled:opacity-50 transition-colors shadow-2xs"
                     >
-                        <CheckCheck className="w-4 h-4 text-[#C6A56B]" />
+                        <CheckCheck className="w-3.5 h-3.5 text-[#1C1B18] dark:text-[#E2B94B]" />
                         <span>Mark All Read ({unreadCount})</span>
                     </button>
                 </div>
-            </div>
+            </PortalHeaderBanner>
 
             {error && (
-                <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs">
+                <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs">
                     <span className="flex items-center gap-2 font-semibold">
                         <AlertCircle className="w-4 h-4 shrink-0" />
                         {error}
@@ -236,7 +277,7 @@ export const CustomerNotificationsPage: React.FC = () => {
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] overflow-x-auto">
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
                     {CATEGORIES.map((cat) => (
                         <button
                             key={cat}
@@ -245,10 +286,10 @@ export const CustomerNotificationsPage: React.FC = () => {
                                 setFilter(cat);
                                 setPage(1);
                             }}
-                            className={`px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
+                            className={`px-4 py-2 rounded-full text-xs whitespace-nowrap transition-all ${
                                 filter === cat
-                                    ? "bg-[#C6A56B] text-[#0A1420] shadow-sm"
-                                    : "text-[#576561] dark:text-[#83918D] hover:text-[#101F30] dark:hover:text-[#F8F6F1]"
+                                    ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] font-bold shadow-xs border border-[#B89A56]"
+                                    : "bg-white dark:bg-[#131B29] text-[#2E2C27] dark:text-[#CBD5E1] font-semibold border border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56]/60"
                             }`}
                         >
                             {cat}
@@ -256,7 +297,7 @@ export const CustomerNotificationsPage: React.FC = () => {
                     ))}
                 </div>
 
-                <label className="inline-flex items-center gap-2 text-xs font-bold text-[#576561] dark:text-[#83918D] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] cursor-pointer">
                     <input
                         type="checkbox"
                         checked={unreadOnly}
@@ -264,93 +305,105 @@ export const CustomerNotificationsPage: React.FC = () => {
                             setUnreadOnly(e.target.checked);
                             setPage(1);
                         }}
-                        className="rounded border-[#E9E5DD] text-[#C6A56B]"
+                        className="rounded border-[#EAE6DC] text-[#9E7F46] accent-[#E06236]"
                     />
                     <span>Unread only</span>
                 </label>
             </div>
 
             {loading ? (
-                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-bold text-[#83918D]">
+                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-bold text-[#8C877E]">
                     Loading notifications…
                 </div>
             ) : notifications.length === 0 ? (
-                <div className="p-12 text-center rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-2">
-                    <Bell className="w-10 h-10 mx-auto text-[#C6A56B] opacity-70" />
-                    <h3 className="text-sm font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                <div className="p-12 text-center rounded-[20px] bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] space-y-2">
+                    <Bell className="w-10 h-10 mx-auto text-[#9E7F46] opacity-75" />
+                    <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                         No notifications
                     </h3>
-                    <p className="text-xs text-[#83918D]">
+                    <p className="text-xs text-[#8C877E]">
                         Updates about your service requests, bookings, and account activity will appear here.
                     </p>
                 </div>
             ) : (
                 <div className="space-y-3">
-                    {notifications.map((item) => (
-                        <div
-                            key={item.id}
-                            className={`flex items-start gap-4 p-4 rounded-xl border transition-all ${
-                                item.read
-                                    ? "bg-white/60 dark:bg-[#101F30]/40 border-[#E9E5DD] dark:border-[#1E344F] text-[#83918D]"
-                                    : "bg-white dark:bg-[#101F30] border-[#C6A56B]/60 shadow-sm text-[#101F30] dark:text-[#F8F6F1]"
-                            }`}
-                        >
-                            <div className="p-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] shrink-0">
-                                {getIcon(item.type)}
-                            </div>
+                    {notifications.map((item) => {
+                        const visuals = getNotificationVisuals(item);
+                        return (
+                            <div
+                                key={item.id}
+                                className={`flex items-start gap-4 p-4 sm:px-5 sm:py-4 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] border-l-[3px] transition-all ${
+                                    item.read
+                                        ? "bg-white/70 dark:bg-[#131B29]/60 border-l-[#D6D1C4] dark:border-l-[#334155] opacity-85"
+                                        : `bg-white dark:bg-[#131B29] ${visuals.leftBorder} shadow-[0_2px_10px_-3px_rgba(28,27,24,0.06)] dark:shadow-[0_6px_20px_-6px_rgba(0,0,0,0.45)]`
+                                }`}
+                            >
+                                <div
+                                    className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${visuals.iconBox}`}
+                                >
+                                    {visuals.icon}
+                                </div>
 
-                            <div className="flex-1 space-y-1">
-                                <div className="flex items-center justify-between gap-2">
-                                    <h4 className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
-                                        {item.title}
-                                    </h4>
-                                    <span className="text-[10px] text-[#83918D] shrink-0">
-                                        {formatDisplayDateTime(item.createdAt)}
-                                    </span>
-                                </div>
-                                <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
-                                    {item.message}
-                                </p>
-                                <div className="flex flex-wrap items-center gap-3 pt-1">
-                                    <Link
-                                        to={item.link}
-                                        onClick={() => void handleMarkSingleRead(item.id)}
-                                        className="text-[11px] font-bold text-[#C6A56B] hover:underline flex items-center gap-0.5"
-                                    >
-                                        <span>View Details</span>
-                                        <ChevronRight className="w-3.5 h-3.5" />
-                                    </Link>
-                                    {!item.read && (
-                                        <button
-                                            type="button"
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            {!item.read && (
+                                                <span
+                                                    className={`w-2 h-2 rounded-full shrink-0 ${visuals.dot}`}
+                                                />
+                                            )}
+                                            <h4 className="text-[13px] font-bold text-[#1C1B18] dark:text-[#F8FAFC] truncate">
+                                                {item.title}
+                                            </h4>
+                                        </div>
+                                        <span className="text-[11px] text-[#8C877E] dark:text-[#64748B] shrink-0 whitespace-nowrap">
+                                            {formatDisplayDateTime(item.createdAt)}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-1 leading-relaxed">
+                                        {item.message}
+                                    </p>
+                                    <div className="flex flex-wrap items-center gap-3.5 mt-2.5">
+                                        <Link
+                                            to={item.link}
                                             onClick={() => void handleMarkSingleRead(item.id)}
-                                            className="text-[10px] text-[#83918D] hover:underline"
+                                            className="text-xs font-bold text-[#9E7F46] dark:text-[#E2B94B] hover:underline inline-flex items-center gap-0.5"
                                         >
-                                            Mark read
-                                        </button>
-                                    )}
-                                    {item.emailStatus &&
-                                        item.emailStatus !== "NOT_APPLICABLE" && (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#83918D]">
-                                                <Mail className="w-3 h-3 text-[#C6A56B]" />
-                                                <span>
-                                                    Email:{" "}
-                                                    {item.emailStatus === "SENT"
-                                                        ? "Sent"
-                                                        : item.emailStatus === "FAILED"
-                                                          ? "Retrying"
-                                                          : "Queued"}
-                                                </span>
-                                            </span>
+                                            <span>View Details</span>
+                                            <ChevronRight className="w-3.5 h-3.5" />
+                                        </Link>
+                                        {!item.read && (
+                                            <button
+                                                type="button"
+                                                onClick={() => void handleMarkSingleRead(item.id)}
+                                                className="text-xs font-medium text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8FAFC] transition-colors"
+                                            >
+                                                Mark read
+                                            </button>
                                         )}
+                                        {item.emailStatus &&
+                                            item.emailStatus !== "NOT_APPLICABLE" && (
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-[11px] font-medium text-[#6B675E] dark:text-[#94A3B8]">
+                                                    <Mail className="w-3 h-3 text-[#8C877E] dark:text-[#94A3B8]" />
+                                                    <span>
+                                                        Email:{" "}
+                                                        {item.emailStatus === "SENT"
+                                                            ? "Sent"
+                                                            : item.emailStatus === "FAILED"
+                                                              ? "Retrying"
+                                                              : "Queued"}
+                                                    </span>
+                                                </span>
+                                            )}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
 
                     {totalPages > 1 && (
                         <div className="flex items-center justify-between pt-3 text-xs">
-                            <span className="text-[#83918D]">
+                            <span className="text-[#8C877E]">
                                 Page {page} of {totalPages} ({total} total)
                             </span>
                             <div className="flex items-center gap-2">
@@ -358,7 +411,7 @@ export const CustomerNotificationsPage: React.FC = () => {
                                     type="button"
                                     disabled={page <= 1}
                                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] disabled:opacity-40 font-bold"
+                                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-[#EAE6DC] dark:border-[#1E293B] disabled:opacity-40 font-bold"
                                 >
                                     <ChevronLeft className="w-3.5 h-3.5" />
                                     Previous
@@ -369,7 +422,7 @@ export const CustomerNotificationsPage: React.FC = () => {
                                     onClick={() =>
                                         setPage((p) => Math.min(totalPages, p + 1))
                                     }
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] disabled:opacity-40 font-bold"
+                                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full border border-[#EAE6DC] dark:border-[#1E293B] disabled:opacity-40 font-bold"
                                 >
                                     Next
                                     <ChevronRight className="w-3.5 h-3.5" />

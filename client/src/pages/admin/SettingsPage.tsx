@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import {
     Save,
     ShieldCheck,
@@ -35,12 +36,12 @@ export const SettingsPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <AdminHeaderBanner>
                 <div>
-                    <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         System Configuration &amp; Policies
                     </h1>
-                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Configure platform commission rules, algorithmic
                         dispatch timeouts, SMS gateways, and security parameters
                     </p>
@@ -48,23 +49,23 @@ export const SettingsPage: React.FC = () => {
 
                 <button
                     onClick={handleSaveSettings}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs md:text-sm font-semibold shadow-xs transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs md:text-sm font-semibold shadow-2xs transition-colors"
                 >
                     <Save className="w-4 h-4" />
                     <span>Save Changes</span>
                 </button>
-            </div>
+            </AdminHeaderBanner>
 
             <form onSubmit={handleSaveSettings} className="space-y-6">
                 {/* Section 1: Financial & Commission Architecture */}
-                <div className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4">
-                    <div className="flex items-center gap-2 border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                        <BadgeIndianRupee className="w-5 h-5 text-[#C6A56B]" />
+                <div className="p-5 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-4">
+                    <div className="flex items-center gap-2 border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                        <BadgeIndianRupee className="w-5 h-5 text-[#B69348]" />
                         <div>
-                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                            <h2 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Marketplace Economics &amp; Commission Model
                             </h2>
-                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                 Standard fee retained by NEXORA from gross
                                 booking ticket
                             </p>
@@ -73,7 +74,7 @@ export const SettingsPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                         <div>
-                            <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                            <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                 Standard Platform Commission (%)
                             </label>
                             <div className="relative">
@@ -87,19 +88,19 @@ export const SettingsPage: React.FC = () => {
                                             Number(e.target.value)
                                         )
                                     }
-                                    className="w-full px-3 py-2 text-xs md:text-sm rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold"
+                                    className="w-full px-3 py-2 text-xs md:text-sm rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden font-mono font-bold tabular-nums"
                                 />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D] dark:text-[#697B76]">
+                                <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#8C877E] dark:text-[#94A3B8]">
                                     %
                                 </span>
                             </div>
-                            <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                            <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1 block">
                                 Default: 10% flat rate
                             </span>
                         </div>
 
                         <div>
-                            <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                            <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                 Minimum Doorstep Inspection Fee (₹)
                             </label>
                             <div className="relative">
@@ -110,19 +111,19 @@ export const SettingsPage: React.FC = () => {
                                     onChange={(e) =>
                                         setBaseFee(Number(e.target.value))
                                     }
-                                    className="w-full px-3 py-2 text-xs md:text-sm rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono"
+                                    className="w-full px-3 py-2 text-xs md:text-sm rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden font-mono tabular-nums"
                                 />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#83918D] dark:text-[#697B76]">
+                                <span className="absolute right-3 top-1/2 -translate-y-1/2 font-bold text-[#8C877E] dark:text-[#94A3B8]">
                                     ₹
                                 </span>
                             </div>
-                            <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                            <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1 block">
                                 Covering travel costs
                             </span>
                         </div>
 
                         <div>
-                            <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                            <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                 Emergency Weather Surge Multiplier
                             </label>
                             <input
@@ -134,9 +135,9 @@ export const SettingsPage: React.FC = () => {
                                 onChange={(e) =>
                                     setSurgeMultiplier(Number(e.target.value))
                                 }
-                                className="w-full px-3 py-2 text-xs md:text-sm rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono"
+                                className="w-full px-3 py-2 text-xs md:text-sm rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden font-mono tabular-nums"
                             />
-                            <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                            <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1 block">
                                 During severe monsoons
                             </span>
                         </div>
@@ -144,14 +145,14 @@ export const SettingsPage: React.FC = () => {
                 </div>
 
                 {/* Section 2: Algorithmic Dispatch Engine Settings */}
-                <div className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4">
-                    <div className="flex items-center gap-2 border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                        <Radar className="w-5 h-5 text-[#C6A56B]" />
+                <div className="p-5 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-4">
+                    <div className="flex items-center gap-2 border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                        <Radar className="w-5 h-5 text-[#B69348]" />
                         <div>
-                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                            <h2 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Proximity Dispatch &amp; Escalation Boundaries
                             </h2>
-                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                 Geographic radius step rules for assigning
                                 nearest technicians
                             </p>
@@ -160,7 +161,7 @@ export const SettingsPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                         <div>
-                            <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                            <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                 Tier 1 Immediate Radius (km)
                             </label>
                             <input
@@ -169,15 +170,15 @@ export const SettingsPage: React.FC = () => {
                                 onChange={(e) =>
                                     setPrimaryRadius(Number(e.target.value))
                                 }
-                                className="w-full px-3 py-2 text-xs md:text-sm rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono"
+                                className="w-full px-3 py-2 text-xs md:text-sm rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden font-mono tabular-nums"
                             />
-                            <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                            <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1 block">
                                 Dinhata/Cooch Behar core
                             </span>
                         </div>
 
                         <div>
-                            <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                            <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                 Tier 2 Outer Radius (km)
                             </label>
                             <input
@@ -186,15 +187,15 @@ export const SettingsPage: React.FC = () => {
                                 onChange={(e) =>
                                     setSecondaryRadius(Number(e.target.value))
                                 }
-                                className="w-full px-3 py-2 text-xs md:text-sm rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono"
+                                className="w-full px-3 py-2 text-xs md:text-sm rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden font-mono tabular-nums"
                             />
-                            <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                            <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1 block">
                                 Subdivision bypass perimeter
                             </span>
                         </div>
 
                         <div>
-                            <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                            <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                 Technician Response Window (Minutes)
                             </label>
                             <input
@@ -203,9 +204,9 @@ export const SettingsPage: React.FC = () => {
                                 onChange={(e) =>
                                     setResponseTimeout(Number(e.target.value))
                                 }
-                                className="w-full px-3 py-2 text-xs md:text-sm rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono"
+                                className="w-full px-3 py-2 text-xs md:text-sm rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden font-mono tabular-nums"
                             />
-                            <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                            <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1 block">
                                 Auto-escalates after timeout
                             </span>
                         </div>
@@ -213,14 +214,14 @@ export const SettingsPage: React.FC = () => {
                 </div>
 
                 {/* Section 3: Identity & Regional Communications */}
-                <div className="p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4">
-                    <div className="flex items-center gap-2 border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
-                        <ShieldCheck className="w-5 h-5 text-[#C6A56B]" />
+                <div className="p-5 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-4">
+                    <div className="flex items-center gap-2 border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
+                        <ShieldCheck className="w-5 h-5 text-[#B69348]" />
                         <div>
-                            <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                            <h2 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC]">
                                 DLT Carrier SMS &amp; Support Helpline
                             </h2>
-                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                                 Verified TRAI headers, OTP security, and
                                 regional consumer contact lines
                             </p>
@@ -229,7 +230,7 @@ export const SettingsPage: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                         <div>
-                            <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                            <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                 Customer Support Helpline
                             </label>
                             <div className="relative">
@@ -239,32 +240,32 @@ export const SettingsPage: React.FC = () => {
                                     onChange={(e) =>
                                         setSupportPhone(e.target.value)
                                     }
-                                    className="w-full pl-8 pr-3 py-2 text-xs md:text-sm rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden"
+                                    className="w-full pl-8 pr-3 py-2 text-xs md:text-sm rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden font-mono tabular-nums"
                                 />
-                                <Phone className="w-4 h-4 text-[#83918D] dark:text-[#697B76] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                                <Phone className="w-4 h-4 text-[#8C877E] dark:text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
                             </div>
-                            <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                            <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1 block">
                                 Cooch Behar Control Room
                             </span>
                         </div>
 
                         <div>
-                            <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                            <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                 TRAI DLT Sender ID
                             </label>
                             <input
                                 type="text"
                                 value={smsSenderId}
                                 onChange={(e) => setSmsSenderId(e.target.value)}
-                                className="w-full px-3 py-2 text-xs md:text-sm rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono uppercase"
+                                className="w-full px-3 py-2 text-xs md:text-sm rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden font-mono uppercase"
                             />
-                            <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                            <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1 block">
                                 Approved carrier entity
                             </span>
                         </div>
 
                         <div>
-                            <label className="block font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                            <label className="block font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                 Login OTP Validity (Minutes)
                             </label>
                             <input
@@ -273,9 +274,9 @@ export const SettingsPage: React.FC = () => {
                                 onChange={(e) =>
                                     setOtpExpiry(Number(e.target.value))
                                 }
-                                className="w-full px-3 py-2 text-xs md:text-sm rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-hidden font-mono"
+                                className="w-full px-3 py-2 text-xs md:text-sm rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden font-mono tabular-nums"
                             />
-                            <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] mt-1 block">
+                            <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] mt-1 block">
                                 Security token expiry
                             </span>
                         </div>

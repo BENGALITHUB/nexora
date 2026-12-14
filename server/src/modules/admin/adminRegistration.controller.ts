@@ -1,5 +1,9 @@
 import type { Request, Response } from "express";
-import { UserModel, type UserDocument } from "../users/user.model.js";
+import {
+    UserModel,
+    resolveProviderDisplayName,
+    type UserDocument,
+} from "../users/user.model.js";
 import { AuthSessionModel } from "../auth/authSession.model.js";
 import { clearPasswordLink } from "../auth/passwordLink.service.js";
 import { isEligiblePublicAccount } from "../auth/passwordPolicy.js";
@@ -159,6 +163,8 @@ export async function listRegistrations(
         const term = query.search.trim();
         filter.$or = [
             { fullName: { $regex: term, $options: "i" } },
+            { "providerProfile.organizationName": { $regex: term, $options: "i" } },
+            { "providerProfile.authorizedContactPerson": { $regex: term, $options: "i" } },
             { email: { $regex: term, $options: "i" } },
             { mobile: { $regex: term, $options: "i" } },
             { "location.city": { $regex: term, $options: "i" } },
@@ -181,7 +187,9 @@ export async function listRegistrations(
     const formatted = users.map((u: any) => ({
         id: u._id.toString(),
         userId: u._id.toString(),
-        fullName: u.fullName,
+        fullName: u.role === "provider" ? resolveProviderDisplayName(u) : u.fullName,
+        organizationName: u.providerProfile?.organizationName || undefined,
+        authorizedContactPerson: u.providerProfile?.authorizedContactPerson || undefined,
         email: u.email,
         mobile: u.mobile,
         role: u.role,
@@ -198,16 +206,27 @@ export async function listRegistrations(
         createdAt: u.createdAt,
         registeredAt: u.createdAt,
         approvedAt: u.approvedAt,
+        activationSource:
+            u.activationSource ||
+            (u.approvedBy ? "admin" : u.status === "active" ? "automatic" : undefined),
+        activatedAt: u.activatedAt || u.approvedAt,
         approvedBy: u.approvedBy ? { id: u.approvedBy._id, name: u.approvedBy.fullName, email: u.approvedBy.email } : null,
         rejectedAt: u.rejectedAt,
         rejectedBy: u.rejectedBy ? { id: u.rejectedBy._id, name: u.rejectedBy.fullName, email: u.rejectedBy.email } : null,
         profilePhoto: u.profilePhoto,
         providerProfile: u.providerProfile ? {
+            organizationName: u.providerProfile.organizationName,
+            authorizedContactPerson: u.providerProfile.authorizedContactPerson,
+            serviceCategoryIds: u.providerProfile.serviceCategoryIds || [],
             mainCategory: u.providerProfile.mainCategory,
             additionalCategories: u.providerProfile.additionalCategories || [],
             skills: u.providerProfile.skills || [],
+            skillCapabilities: u.providerProfile.skillCapabilities || [],
+            capabilitiesUpdatedAt: u.providerProfile.capabilitiesUpdatedAt || null,
             yearsExperience: u.providerProfile.yearsExperience,
             serviceArea: u.providerProfile.serviceArea,
+            travelRadiusKm: u.providerProfile.travelRadiusKm,
+            workingAddress: u.providerProfile.workingAddress,
             expectedCharges: u.providerProfile.expectedCharges,
             availability: u.providerProfile.availability,
             isAvailable: Boolean(u.providerProfile.isAvailable),
@@ -276,6 +295,10 @@ export async function getRegistrationById(
         throw new ApiError(404, "REGISTRATION_NOT_FOUND", "Registration application not found.");
     }
 
+    if (user.role === "provider") {
+        (user as any).fullName = resolveProviderDisplayName(user as any);
+    }
+
     if (user.providerProfile?.identityDocument) {
         user.providerProfile.identityDocument.secureUrl = resolveAssetUrl(
             user.providerProfile.identityDocument
@@ -334,7 +357,7 @@ export async function reviewRegistration(
                 approvalRemarks: remarks || "Under administrative examination.",
             },
         },
-        { new: true }
+        { returnDocument: "after" }
     );
 
     if (!user) {
@@ -414,6 +437,21 @@ export async function approveRegistration(
 
     if (isProvider) {
         updatePayload["providerProfile.isAvailable"] = kycVerified;
+        if (
+            kycVerified &&
+            Array.isArray(existingUser.providerProfile?.skillCapabilities) &&
+            existingUser.providerProfile.skillCapabilities.length > 0
+        ) {
+            updatePayload["providerProfile.skillCapabilities"] =
+                existingUser.providerProfile.skillCapabilities.map((cap: any) => ({
+                    ...cap,
+                    verificationStatus:
+                        cap?.verificationStatus === "REJECTED"
+                            ? "REJECTED"
+                            : "VERIFIED",
+                    updatedAt: new Date(),
+                }));
+        }
     }
 
     const updatedUser = await UserModel.findOneAndUpdate(
@@ -565,7 +603,7 @@ export async function rejectRegistration(
                 ...clearPasswordLink,
             },
         },
-        { new: true }
+        { returnDocument: "after" }
     )) as UserDocument;
 
     // Immediately revoke any existing authenticated sessions for this user
@@ -655,7 +693,7 @@ export async function decideProviderKyc(
     const updatedProvider = await UserModel.findByIdAndUpdate(
         providerId,
         { $set: updateFields, ...(isVerified ? {} : { $unset: clearPasswordLink }) },
-        { new: true }
+        { returnDocument: "after" }
     );
 
     if (isVerified && updatedProvider?.approvalStatus === "approved") {
@@ -688,6 +726,227 @@ export async function decideProviderKyc(
             id: provider.id,
             kycStatus: updatedProvider?.providerProfile?.kycStatus,
             isAvailable: updatedProvider?.providerProfile?.isAvailable,
+        },
+    });
+}
+
+/**
+ * PATCH /api/v1/admin/registrations/:id/status
+ * Suspends or reactivates a customer/provider account with audit logging.
+ */
+export async function updateAccountStatus(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const admin = getAdminUser(req);
+    const id = (req.params as any)?.id;
+    const { action, reason } = (req.body || {}) as {
+        action?: "suspend" | "reactivate";
+        reason?: string;
+    };
+
+    if (!id || (action !== "suspend" && action !== "reactivate")) {
+        throw new ApiError(
+            400,
+            "VALIDATION_ERROR",
+            "Valid action ('suspend' or 'reactivate') is required."
+        );
+    }
+    if (!reason || reason.trim().length < 5) {
+        throw new ApiError(
+            400,
+            "VALIDATION_ERROR",
+            "A reason of at least 5 characters is required."
+        );
+    }
+
+    const target = await UserModel.findOne({
+        _id: id,
+        role: { $in: ["customer", "provider"] },
+    });
+    if (!target) {
+        throw new ApiError(404, "ACCOUNT_NOT_FOUND", "Account not found.");
+    }
+
+    const now = new Date();
+    const isSuspend = action === "suspend";
+    const updated = await UserModel.findByIdAndUpdate(
+        target._id,
+        {
+            $set: isSuspend
+                ? {
+                      status: "suspended",
+                      accountStatus: "suspended",
+                      rejectionReason: reason.trim(),
+                  }
+                : {
+                      status: "active",
+                      accountStatus: "active",
+                      activatedAt: target.activatedAt || now,
+                  },
+        },
+        { returnDocument: "after" }
+    );
+
+    if (isSuspend) {
+        await AuthSessionModel.updateMany(
+            { userId: target._id, revokedAt: null },
+            {
+                $set: {
+                    revokedAt: now,
+                    revokeReason: "ADMIN_SUSPENDED",
+                },
+            }
+        );
+    }
+
+    await AuditLogModel.create({
+        adminId: admin.id,
+        adminEmail: admin.email,
+        action: isSuspend ? "SUSPEND_USER" : "UNSUSPEND_USER",
+        targetUserId: target._id,
+        targetRole: target.role,
+        details: { reason: reason.trim(), previousStatus: target.status },
+        ip: req.ip || "unknown",
+        userAgent: String(req.get?.("user-agent") || ""),
+    });
+
+    res.status(200).json({
+        success: true,
+        message: `${target.fullName} has been ${isSuspend ? "suspended" : "reactivated"}.`,
+        data: {
+            id: target.id,
+            status: updated?.status,
+            accountStatus: updated?.accountStatus,
+        },
+    });
+}
+
+/**
+ * GET /api/v1/admin/registrations/customers/migration-report
+ * Dry-run inspection of existing customer account statuses without modifying records.
+ */
+export async function getCustomerMigrationReport(
+    _req: Request,
+    res: Response
+): Promise<void> {
+    const [
+        totalCustomers,
+        alreadyActive,
+        eligibleForMigration,
+        preservedSuspendedOrRejected,
+        unverifiedPending,
+    ] = await Promise.all([
+        UserModel.countDocuments({ role: "customer" }),
+        UserModel.countDocuments({
+            role: "customer",
+            status: "active",
+            approvalStatus: "approved",
+        }),
+        UserModel.countDocuments({
+            role: "customer",
+            emailVerified: true,
+            approvalStatus: { $in: ["pending", "under_review"] },
+            status: { $nin: ["suspended", "rejected"] },
+        }),
+        UserModel.countDocuments({
+            role: "customer",
+            $or: [
+                { status: { $in: ["suspended", "rejected"] } },
+                { approvalStatus: "rejected" },
+            ],
+        }),
+        UserModel.countDocuments({
+            role: "customer",
+            emailVerified: false,
+            status: { $nin: ["suspended", "rejected"] },
+        }),
+    ]);
+
+    res.status(200).json({
+        success: true,
+        data: {
+            dryRun: true,
+            totalCustomers,
+            alreadyActive,
+            eligibleForMigration,
+            preservedSuspendedOrRejected,
+            unverifiedPending,
+            generatedAt: new Date().toISOString(),
+        },
+    });
+}
+
+/**
+ * POST /api/v1/admin/registrations/customers/migrate
+ * Explicitly approved bulk migration of legacy verified pending customers.
+ * Preserves suspended/rejected/unverified accounts and never resets passwords.
+ */
+export async function executeCustomerMigration(
+    req: Request,
+    res: Response
+): Promise<void> {
+    const admin = getAdminUser(req);
+    const { confirmBulkMigration, reason } = (req.body || {}) as {
+        confirmBulkMigration?: boolean;
+        reason?: string;
+    };
+
+    if (confirmBulkMigration !== true) {
+        throw new ApiError(
+            400,
+            "MIGRATION_CONFIRMATION_REQUIRED",
+            "Explicit confirmBulkMigration=true approval is required."
+        );
+    }
+    if (!reason || reason.trim().length < 5) {
+        throw new ApiError(
+            400,
+            "VALIDATION_ERROR",
+            "Migration audit reason (minimum 5 characters) is required."
+        );
+    }
+
+    const now = new Date();
+    const result = await UserModel.updateMany(
+        {
+            role: "customer",
+            emailVerified: true,
+            approvalStatus: { $in: ["pending", "under_review"] },
+            status: { $nin: ["suspended", "rejected"] },
+        },
+        {
+            $set: {
+                status: "active",
+                accountStatus: "active",
+                approvalStatus: "approved",
+                activationSource: "migration",
+                activatedAt: now,
+                approvedAt: now,
+            },
+        }
+    );
+
+    await AuditLogModel.create({
+        adminId: admin.id,
+        adminEmail: admin.email,
+        action: "MIGRATE_PENDING_CUSTOMERS",
+        targetRole: "customer",
+        details: {
+            reason: reason.trim(),
+            matchedCount: result.matchedCount,
+            modifiedCount: result.modifiedCount,
+        },
+        ip: req.ip || "unknown",
+        userAgent: String(req.get?.("user-agent") || ""),
+    });
+
+    res.status(200).json({
+        success: true,
+        message: `Migrated ${result.modifiedCount} verified pending customer account(s).`,
+        data: {
+            matchedCount: result.matchedCount,
+            modifiedCount: result.modifiedCount,
         },
     });
 }

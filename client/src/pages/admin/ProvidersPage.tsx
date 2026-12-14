@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import {
     fetchRegistrations,
     fetchRegistrationStats,
@@ -112,8 +113,8 @@ export const ProvidersPage: React.FC = () => {
 
     const columns = [
         { key: "id", label: "Provider ID", isMono: true },
-        { key: "fullName", label: "Technician / Artisan" },
-        { key: "trade", label: "Primary Trade" },
+        { key: "fullName", label: "Organization / Provider" },
+        { key: "trade", label: "Services Offered" },
         { key: "locationDisplay", label: "Base Location" },
         { key: "experience", label: "Experience" },
         { key: "kycBadge", label: "KYC Status" },
@@ -128,11 +129,17 @@ export const ProvidersPage: React.FC = () => {
             p.approvalStatus === "approved" &&
             kycStatus === "verified"
         );
+        const servicesOffered = [
+            p.providerProfile?.mainCategory,
+            ...(p.providerProfile?.additionalCategories || []),
+        ]
+            .filter(Boolean)
+            .join(", ");
 
         return {
             ...p,
             id: p.id.slice(-8).toUpperCase(),
-            trade: p.providerProfile?.mainCategory || "General",
+            trade: servicesOffered || "General",
             experience: p.providerProfile?.yearsExperience
                 ? `${p.providerProfile.yearsExperience} yrs`
                 : "Fresher",
@@ -234,15 +241,17 @@ export const ProvidersPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Page Header */}
-            <div>
-                <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
-                    Service Provider Directory &amp; Onboarding
-                </h1>
-                <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                    Verified artisans, trade classifications, KYC state, and
-                    dispatch authorization
-                </p>
-            </div>
+            <AdminHeaderBanner>
+                <div>
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
+                        Service Provider Directory &amp; Onboarding
+                    </h1>
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
+                        Verified artisans, trade classifications, KYC state, and
+                        dispatch authorization
+                    </p>
+                </div>
+            </AdminHeaderBanner>
 
             {/* Provider Real Metrics */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -269,7 +278,7 @@ export const ProvidersPage: React.FC = () => {
                     value={(
                         stats.kycPending + stats.kycUnderReview
                     ).toLocaleString()}
-                    change="Identity dossiers"
+                    change="Identity records"
                     isPositive={false}
                     icon="ShieldCheck"
                     subtext="Awaiting KYC desk"
@@ -285,7 +294,7 @@ export const ProvidersPage: React.FC = () => {
             </div>
 
             {/* Status Filter Tabs */}
-            <div className="flex items-center gap-2 border-b border-[#E9E5DD] dark:border-[#1E344F] pb-2 overflow-x-auto">
+            <div className="flex items-center gap-2 border-b border-[#EAE6DC] dark:border-[#1E293B] pb-2.5 overflow-x-auto">
                 {(
                     [
                         {
@@ -321,18 +330,18 @@ export const ProvidersPage: React.FC = () => {
                             setActiveTab(tab.key);
                             setPage(1);
                         }}
-                        className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+                        className={`flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors whitespace-nowrap ${
                             activeTab === tab.key
-                                ? "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30]"
-                                : "text-[#576561] dark:text-[#B3C1BD] hover:bg-[#E9E5DD] dark:hover:bg-[#182C43]"
+                                ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A]"
+                                : "text-[#6B675E] dark:text-[#94A3B8] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A]"
                         }`}
                     >
                         <span>{tab.label}</span>
                         <span
                             className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
                                 activeTab === tab.key
-                                    ? "bg-white/20 text-white dark:bg-[#101F30]/20 dark:text-[#101F30]"
-                                    : "bg-[#E9E5DD] dark:bg-[#1E344F] text-[#576561] dark:text-[#B3C1BD]"
+                                    ? "bg-white/20 text-white dark:bg-[#131B29]/15 dark:text-[#0B111A] tabular-nums"
+                                    : "bg-[#EAE6DC] dark:bg-[#2C2A25] text-[#6B675E] dark:text-[#94A3B8] tabular-nums"
                             }`}
                         >
                             {tab.count}
@@ -408,28 +417,52 @@ export const ProvidersPage: React.FC = () => {
                     document.body.removeChild(link);
                     showToast("Exported provider ledger to CSV.", "info");
                 }}
-                actionLabel="Review Dossier"
+                actionLabel="Review Details"
             />
 
             {/* Detail Drawer */}
             {selectedProvider && (
                 <DetailDrawer
                     isOpen={isDrawerOpen}
-                    title="Provider Profile Dossier"
-                    subtitle={`Artisan credentials and verification status for ${selectedProvider.fullName}`}
+                    title="Provider Organization Details"
+                    subtitle={`Organization credentials and verification status for ${selectedProvider.providerProfile?.organizationName || selectedProvider.fullName}`}
                     data={{
                         id: selectedProvider.id,
+                        organizationName:
+                            selectedProvider.providerProfile?.organizationName ||
+                            selectedProvider.fullName,
+                        authorizedContactPerson:
+                            selectedProvider.providerProfile
+                                ?.authorizedContactPerson || "Not specified",
                         fullName: selectedProvider.fullName,
                         email: selectedProvider.email,
                         mobile: selectedProvider.mobile,
                         role: "provider",
-                        mainTrade:
-                            selectedProvider.providerProfile?.mainCategory ||
-                            "General",
+                        servicesOffered:
+                            [
+                                selectedProvider.providerProfile?.mainCategory,
+                                ...(selectedProvider.providerProfile
+                                    ?.additionalCategories || []),
+                            ]
+                                .filter(Boolean)
+                                .join(", ") || "General",
                         additionalSkills:
-                            selectedProvider.providerProfile?.skills?.join(
-                                ", "
-                            ) || "None",
+                            selectedProvider.providerProfile?.skillCapabilities?.length
+                                ? selectedProvider.providerProfile.skillCapabilities
+                                      .map(
+                                          (c) =>
+                                              `${c.skill} (${c.verificationStatus})`
+                                      )
+                                      .join(", ")
+                                : selectedProvider.providerProfile?.skills?.join(
+                                      ", "
+                                  ) || "None",
+                        capabilitiesUpdatedAt:
+                            selectedProvider.providerProfile?.capabilitiesUpdatedAt
+                                ? new Date(
+                                      selectedProvider.providerProfile.capabilitiesUpdatedAt
+                                  ).toLocaleString()
+                                : "At registration",
                         yearsExperience: selectedProvider.providerProfile
                             ?.yearsExperience
                             ? `${selectedProvider.providerProfile.yearsExperience} Years`
@@ -437,6 +470,13 @@ export const ProvidersPage: React.FC = () => {
                         serviceArea:
                             selectedProvider.providerProfile?.serviceArea ||
                             "Municipal Area",
+                        coverageRadius: selectedProvider.providerProfile
+                            ?.travelRadiusKm
+                            ? `${selectedProvider.providerProfile.travelRadiusKm} km`
+                            : "Default",
+                        workingLocation:
+                            selectedProvider.providerProfile?.workingAddress ||
+                            selectedProvider.locationDisplay,
                         expectedDailyRate: selectedProvider.providerProfile
                             ?.expectedCharges
                             ? `₹${selectedProvider.providerProfile.expectedCharges}`
@@ -509,7 +549,7 @@ export const ProvidersPage: React.FC = () => {
                 onClose={() => setIsRejectModalOpen(false)}
             >
                 <div className="space-y-2">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-[#101F30] dark:text-[#F8F6F1]">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[#1C1B18] dark:text-[#F8FAFC]">
                         Rejection Reason <span className="text-red-500">*</span>
                     </label>
                     <textarea
@@ -517,9 +557,9 @@ export const ProvidersPage: React.FC = () => {
                         onChange={(e) => setRejectionReason(e.target.value)}
                         placeholder="e.g. Ineligible trade credentials or unreadable government identification."
                         rows={3}
-                        className="w-full rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#142232] p-2.5 text-xs text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] focus:outline-none"
+                        className="w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] p-2.5 text-xs text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-none"
                     />
-                    <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                    <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                         Minimum 5 characters. Stored securely and dispatched via
                         operational email.
                     </p>

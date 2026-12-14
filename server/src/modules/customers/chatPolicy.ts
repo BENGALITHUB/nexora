@@ -12,6 +12,8 @@ export const CHAT_ACTIVE_BOOKING_STATUSES = [
 ] as const;
 
 export const CHAT_CLOSED_BOOKING_STATUSES = [
+    "PROVIDER_ARRIVED",
+    "SERVICE_STARTED",
     "SERVICE_COMPLETED",
     "CUSTOMER_CONFIRMED",
     "PAYMENT_COMPLETED",
@@ -86,8 +88,8 @@ function resolveClosureDate(booking: any): Date | null {
 export function evaluateBookingChatAccess(
     booking: any,
     userId: string,
-    readOnlyHoursAfterClosure = DEFAULT_CHAT_READ_ONLY_HOURS_AFTER_CLOSURE,
-    now: Date = new Date()
+    _readOnlyHoursAfterClosure = DEFAULT_CHAT_READ_ONLY_HOURS_AFTER_CLOSURE,
+    _now: Date = new Date()
 ): BookingChatAccessState {
     const customerId = resolveRefId(booking?.customerId);
     const providerId = resolveRefId(booking?.providerId);
@@ -140,30 +142,15 @@ export function evaluateBookingChatAccess(
     }
 
     const closedAt = resolveClosureDate(booking);
-    if (!closedAt) {
-        return {
-            isParticipant: true,
-            chatEnabled: true,
-            isReadOnly: false,
-            canSend: true,
-        };
-    }
-
-    const hours =
-        typeof readOnlyHoursAfterClosure === "number" && Number.isFinite(readOnlyHoursAfterClosure)
-            ? Math.max(0, readOnlyHoursAfterClosure)
-            : DEFAULT_CHAT_READ_ONLY_HOURS_AFTER_CLOSURE;
-    const readOnlyAtDate = new Date(closedAt.getTime() + hours * 3_600_000);
-    const isReadOnly = now.getTime() >= readOnlyAtDate.getTime();
-
     return {
         isParticipant: true,
         chatEnabled: true,
-        isReadOnly,
-        canSend: !isReadOnly,
-        readOnlyAt: readOnlyAtDate.toISOString(),
-        readOnlyReason: isReadOnly
-            ? `Chat is read-only because the ${hours}-hour post-booking messaging window has ended.`
-            : undefined,
+        isReadOnly: true,
+        canSend: false,
+        readOnlyAt: closedAt ? closedAt.toISOString() : undefined,
+        readOnlyReason:
+            status === "CANCELLED"
+                ? "Chat ended because this booking was cancelled."
+                : "Chat ended when the provider arrived at the customer's location.",
     };
 }

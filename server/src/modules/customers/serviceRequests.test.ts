@@ -360,7 +360,13 @@ describe("Batch 4: Service Request Lifecycle, Past Schedule Validation, Booking 
             providerProfile: { kycStatus: "verified" },
         } as never);
         vi.spyOn(ServiceOfferModel, "findOne").mockResolvedValue(pendingOffer as never);
-        vi.spyOn(ServiceOfferModel, "findOneAndUpdate").mockResolvedValue(pendingOffer as never);
+        vi.spyOn(ServiceOfferModel, "findOneAndUpdate").mockResolvedValue({
+            ...pendingOffer,
+            status: "ACCEPTED",
+        } as never);
+        vi.spyOn(BookingModel, "find").mockReturnValue({
+            select: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }),
+        } as never);
         vi.spyOn(BookingModel, "findOne").mockResolvedValue(existingReqBooking as never);
         const createSpy = vi.spyOn(BookingModel, "create");
 
@@ -373,5 +379,120 @@ describe("Batch 4: Service Request Lifecycle, Past Schedule Validation, Booking 
         expect(existingReqBooking.save).toHaveBeenCalled();
         expect(acceptRes.bookingId).toBe("BK-777");
         expect(acceptRes.status).toBe("PROVIDER_ACCEPTED");
+    });
+
+    it("assigns only the requested preferredProviderId and rejects instead of substituting another provider when unavailable", async () => {
+        const custId = new Types.ObjectId();
+        const requestedProvId = new Types.ObjectId();
+
+        vi.spyOn(UserModel, "findById").mockResolvedValue({
+            _id: custId,
+            id: custId.toHexString(),
+            fullName: "Siraj Ali",
+            mobile: "+918116245321",
+        } as never);
+
+        // Preferred provider is available for the requested slot
+        vi.spyOn(UserModel, "findOne").mockResolvedValue({
+            _id: requestedProvId,
+            id: requestedProvId.toHexString(),
+            fullName: "Monidip Mukherjee",
+            role: "provider",
+            status: "active",
+            location: { city: "Kolkata", pinCode: "700001" },
+            providerProfile: {
+                kycStatus: "verified",
+                isAvailable: true,
+                mainCategory: "Electrician",
+                workingStart: "08:00",
+                workingEnd: "23:59",
+            },
+        } as never);
+        vi.spyOn(UserModel, "find").mockReturnValue(mockQuery([] as any));
+        vi.spyOn(BookingModel, "findOne").mockReturnValue({
+            select: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue(null) }),
+        } as never);
+
+        let createdBooking: any = null;
+        vi.spyOn(BookingModel, "create").mockImplementation(async (doc: any) => {
+            createdBooking = doc;
+            return { ...doc, _id: new Types.ObjectId() };
+        });
+        vi.spyOn(ServiceOfferModel, "create").mockImplementation(async (doc: any) => ({
+            ...doc,
+            _id: new Types.ObjectId(),
+            toObject: () => doc,
+        }));
+
+        const futureDate = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+        const res = await customerService.createServiceRequest(custId.toHexString(), {
+            category: "Electrician",
+            serviceName: "Electrician Visit — Monidip Mukherjee",
+            description: "Please fix it properly",
+            address: "Custom Street",
+            city: "UnknownCity",
+            pinCode: "345345",
+            preferredDate: futureDate,
+            preferredTime: "10:00",
+            urgency: "SCHEDULED",
+            preferredProviderId: requestedProvId.toHexString(),
+        });
+
+        expect(String(createdBooking.providerId)).toBe(requestedProvId.toHexString());
+        expect(res.matchingMeta?.providerAssignedName).toBe("Monidip Mukherjee");
+
+        // Now preferred provider is unavailable -> must throw 409 instead of picking another provider
+        vi.spyOn(UserModel, "findOne").mockResolvedValue({
+            _id: requestedProvId,
+            id: requestedProvId.toHexString(),
+            fullName: "Monidip Mukherjee",
+            role: "provider",
+            status: "active",
+            providerProfile: {
+                kycStatus: "verified",
+                isAvailable: false,
+            },
+        } as never);
+
+        await expect(
+            customerService.createServiceRequest(custId.toHexString(), {
+                category: "Electrician",
+                serviceName: "Electrician Visit — Monidip Mukherjee",
+                description: "Please fix it properly",
+                address: "Custom Street",
+                city: "UnknownCity",
+                pinCode: "345345",
+                preferredDate: futureDate,
+                preferredTime: "10:00",
+                urgency: "SCHEDULED",
+                preferredProviderId: requestedProvId.toHexString(),
+            })
+        ).rejects.toMatchObject({
+            statusCode: 409,
+            code: "PREFERRED_PROVIDER_UNAVAILABLE",
+        });
+
+        // If preferred provider declines, reassignOfferToNextEligibleProvider must mark NO_MATCH instead of assigning another provider
+        const offerWithPref: any = {
+            offerId: "REQ-PREF-1",
+            bookingId: "BK-PREF-1",
+            preferredProviderId: requestedProvId,
+            category: "Electrician",
+            serviceName: "Electrician Visit",
+            requestedDate: futureDate,
+            preferredTime: "10:00",
+            status: "PENDING",
+            matchingMeta: {},
+            save: vi.fn().mockResolvedValue(true),
+        };
+        vi.spyOn(BookingModel, "updateOne").mockResolvedValue({} as never);
+
+        const reassignRes = await providerService.reassignOfferToNextEligibleProvider(
+            offerWithPref,
+            requestedProvId.toHexString(),
+            "Provider declined"
+        );
+        expect(reassignRes.reassignedToProviderId).toBeUndefined();
+        expect(offerWithPref.status).toBe("NO_MATCH");
     });
 });

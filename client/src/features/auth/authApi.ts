@@ -17,6 +17,17 @@ export type OtpChallengeResponse = {
     resendAvailableInSeconds: number;
 };
 
+export type RoleLegalPolicySet = {
+    termsAndConditions: string[];
+    privacyPolicy: string[];
+    updatedAt: string | null;
+};
+
+export type RegistrationLegalPolicies = {
+    customer: RoleLegalPolicySet;
+    provider: RoleLegalPolicySet;
+};
+
 type ApiEnvelope<T> = { success: true; data: T; message?: string };
 type ErrorEnvelope = {
     success: false;
@@ -102,6 +113,12 @@ async function api<T>(
         );
     }
     return payload.data;
+}
+
+export function getRegistrationLegalPolicies() {
+    return api<RegistrationLegalPolicies>("/auth/legal-policies", {
+        cache: "no-store",
+    });
 }
 
 export function sendEmailOtp(email: string, purpose: "registration") {

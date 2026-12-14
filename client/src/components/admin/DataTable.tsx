@@ -74,9 +74,9 @@ interface DataTableProps {
 
 const PAGE_SIZES = [10, 25, 50, 100] as const;
 const checkboxClass =
-    "size-4 shrink-0 rounded border-[#C9C4BA] accent-[#9E7F46] focus:ring-2 focus:ring-[#C6A56B]/40 dark:border-[#34506F] dark:bg-[#182C43]";
+    "size-4 shrink-0 rounded border-[#C9C4BA] accent-[#9E7F46] focus:ring-2 focus:ring-[#C6A56B]/40 dark:border-[#34506F] dark:bg-[#192336]";
 const controlClass =
-    "rounded-lg border border-[#E9E5DD] bg-white text-xs text-[#101F30] focus:border-[#C6A56B] focus:ring-2 focus:ring-[#C6A56B]/30 focus:outline-none dark:border-[#1E344F] dark:bg-[#182C43] dark:text-[#F8F6F1]";
+    "rounded-xl border border-[#EAE6DC] bg-white text-xs text-[#1C1B18] focus:border-[#C6A56B] focus:ring-2 focus:ring-[#C6A56B]/30 focus:outline-none dark:border-[#1E293B] dark:bg-[#192336] dark:text-[#F8FAFC]";
 
 export const DataTable: React.FC<DataTableProps> = ({
     title,
@@ -257,15 +257,15 @@ export const DataTable: React.FC<DataTableProps> = ({
     return (
         <section
             aria-label={title}
-            className="overflow-hidden rounded-xl border border-[#E9E5DD] bg-white shadow-xs transition-colors dark:border-[#1E344F] dark:bg-[#101F30]"
+            className="overflow-hidden rounded-2xl border border-[#EAE6DC] bg-white shadow-[0_1px_2px_rgba(16,31,48,0.03)] transition-colors dark:border-[#1E293B] dark:bg-[#131B29]"
         >
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E9E5DD] bg-[#FAF8F5] p-4 dark:border-[#1E344F] dark:bg-[#0A1420]/60 md:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EAE6DC] bg-[#FAF8F4] p-4 dark:border-[#1E293B] dark:bg-[#0B111A]/70 md:p-5">
                 <div className="min-w-0">
-                    <h3 className="font-headline text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                    <h3 className="text-[15px] font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         {title}
                     </h3>
                     {subtitle && (
-                        <p className="mt-0.5 text-xs text-[#576561] dark:text-[#B3C1BD]">
+                        <p className="mt-0.5 text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             {subtitle}
                         </p>
                     )}
@@ -274,7 +274,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                     <label className="relative min-w-[210px] flex-1 sm:flex-none">
                         <span className="sr-only">Search {title}</span>
                         <Search
-                            className="absolute top-2.5 left-3 size-4 text-[#83918D]"
+                            className="absolute top-2.5 left-3 size-4 text-[#8C877E]"
                             aria-hidden="true"
                         />
                         <input
@@ -284,13 +284,13 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 changeSearch(event.target.value)
                             }
                             placeholder="Search records..."
-                            className={`${controlClass} w-full py-1.5 pr-8 pl-9 placeholder-[#83918D]`}
+                            className={`${controlClass} w-full py-1.5 pr-8 pl-9 placeholder-[#8C877E]`}
                         />
                         {searchQuery && (
                             <button
                                 type="button"
                                 onClick={() => changeSearch("")}
-                                className="absolute top-2 right-2.5 text-[#83918D] hover:text-[#101F30] dark:hover:text-white"
+                                className="absolute top-2 right-2.5 text-[#8C877E] hover:text-[#1C1B18] dark:hover:text-white"
                                 aria-label="Clear search"
                             >
                                 <X className="size-3.5" />
@@ -318,7 +318,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 ))}
                             </select>
                             <Filter
-                                className="pointer-events-none absolute top-2.5 right-2.5 size-3.5 text-[#83918D]"
+                                className="pointer-events-none absolute top-2.5 right-2.5 size-3.5 text-[#8C877E]"
                                 aria-hidden="true"
                             />
                         </label>
@@ -327,10 +327,10 @@ export const DataTable: React.FC<DataTableProps> = ({
                         <button
                             type="button"
                             onClick={onExport}
-                            className={`${controlClass} flex items-center gap-1.5 px-3 py-1.5 font-semibold shadow-2xs transition-colors hover:bg-[#F2EFE9] dark:hover:bg-[#1E344F]`}
+                            className={`${controlClass} flex items-center gap-1.5 px-3 py-1.5 font-semibold shadow-2xs transition-colors hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A]`}
                         >
                             <Download
-                                className="size-3.5 text-[#9E7F46] dark:text-[#E0C797]"
+                                className="size-3.5 text-[#9E7F46] dark:text-[#E2B94B]"
                                 aria-hidden="true"
                             />{" "}
                             Export
@@ -340,12 +340,12 @@ export const DataTable: React.FC<DataTableProps> = ({
             </div>
 
             {selectionEnabled && selectedIds.size > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8C8A8] bg-[#FBF6EA] px-4 py-2.5 text-xs dark:border-[#5C4A2C] dark:bg-[#C6A56B]/10">
-                    <div className="flex items-center gap-2 text-[#6E572E] dark:text-[#E0C797]">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDE0C2] bg-[#FAF1DA] px-4 py-2.5 text-xs dark:border-[#D4AF37]/35 dark:bg-[#D4AF37]/20">
+                    <div className="flex items-center gap-2 text-[#9E7F46] dark:text-[#E2B94B]">
                         <span className="font-bold">
                             {selectedIds.size} selected
                         </span>
-                        <span className="text-[#9E7F46] dark:text-[#BFA56F]">
+                        <span className="text-[#6B675E] dark:text-[#94A3B8]">
                             across viewed pages
                         </span>
                     </div>
@@ -361,7 +361,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                         [...selectedIds]
                                     )
                                 }
-                                className={`rounded-md px-2.5 py-1 font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${action.tone === "danger" ? "bg-[#FEE2E2] text-[#B91C1C] dark:bg-[#DC2626]/20 dark:text-[#FCA5A5]" : "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30]"}`}
+                                className={`rounded-xl px-3 py-1 font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${action.tone === "danger" ? "bg-[#FEECEC] text-[#DC2626] dark:bg-[#DC2626]/20 dark:text-[#FCA5A5]" : "bg-[#1C1B18] text-white hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:text-[#0B111A] dark:hover:bg-[#E2B94B]"}`}
                             >
                                 {action.label}
                             </button>
@@ -369,7 +369,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                         <button
                             type="button"
                             onClick={clearSelection}
-                            className="rounded-md px-2.5 py-1 font-semibold text-[#576561] hover:bg-white/70 dark:text-[#B3C1BD] dark:hover:bg-[#182C43]"
+                            className="rounded-xl px-2.5 py-1 font-semibold text-[#6B675E] hover:bg-white/70 dark:text-[#94A3B8] dark:hover:bg-[#1C273A]"
                         >
                             Clear selection
                         </button>
@@ -380,11 +380,11 @@ export const DataTable: React.FC<DataTableProps> = ({
             <div className="overflow-x-auto">
                 <table className="w-full min-w-max border-separate border-spacing-0 text-left text-xs">
                     <thead>
-                        <tr className="bg-[#F7F4EE] font-headline text-[10px] font-bold tracking-[0.08em] text-[#6F7C78] uppercase dark:bg-[#0A1420]/90 dark:text-[#9FAEAA]">
+                        <tr className="bg-[#FAF8F4] text-[10.5px] font-bold tracking-[0.06em] text-[#8C877E] uppercase dark:bg-[#0B111A] dark:text-[#94A3B8]">
                             {selectionEnabled && (
                                 <th
                                     scope="col"
-                                    className="w-12 border-b border-[#DED9CF] px-4 py-3 dark:border-[#29415E]"
+                                    className="w-12 border-b border-[#EAE6DC] px-4 py-3 dark:border-[#1E293B]"
                                 >
                                     <input
                                         ref={selectAllRef}
@@ -401,7 +401,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 <th
                                     key={column.key}
                                     scope="col"
-                                    className={`border-b border-[#DED9CF] px-4 py-3 whitespace-nowrap dark:border-[#29415E] ${index > 0 || selectionEnabled ? "border-l border-l-[#ECE8E0] dark:border-l-[#1E344F]" : ""} ${column.headerClassName ?? ""}`}
+                                    className={`border-b border-[#EAE6DC] px-4 py-3 whitespace-nowrap dark:border-[#1E293B] ${index > 0 || selectionEnabled ? "border-l border-l-[#EAE6DC] dark:border-l-[#2C2A25]" : ""} ${column.headerClassName ?? ""}`}
                                 >
                                     {column.label}
                                 </th>
@@ -409,7 +409,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                             {actionColumn && (
                                 <th
                                     scope="col"
-                                    className="border-b border-l border-[#DED9CF] border-l-[#ECE8E0] px-4 py-3 text-right dark:border-[#29415E] dark:border-l-[#1E344F]"
+                                    className="border-b border-l border-[#EAE6DC] border-l-[#EAE6DC] px-4 py-3 text-right dark:border-[#1E293B] dark:border-l-[#2C2A25]"
                                 >
                                     Actions
                                 </th>
@@ -425,10 +425,10 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 return (
                                     <tr
                                         key={rowId}
-                                        className={`transition-colors ${isSelected ? "bg-[#FBF6EA] dark:bg-[#C6A56B]/10" : "bg-white hover:bg-[#FBF9F5] dark:bg-[#101F30] dark:hover:bg-[#182C43]/55"}`}
+                                        className={`transition-colors ${isSelected ? "bg-[#FAF1DA]/80 dark:bg-[#FAF1DA]/70" : "bg-white hover:bg-[#FAF8F4] dark:bg-[#131B29] dark:hover:bg-[#1C273A]/55"}`}
                                     >
                                         {selectionEnabled && (
-                                            <td className="border-b border-[#E9E5DD] px-4 py-3 dark:border-[#1E344F]">
+                                            <td className="border-b border-[#EAE6DC] px-4 py-3 dark:border-[#1E293B]">
                                                 <input
                                                     type="checkbox"
                                                     checked={isSelected}
@@ -453,7 +453,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                             return (
                                                 <td
                                                     key={column.key}
-                                                    className={`border-b border-[#E9E5DD] px-4 py-3 align-middle dark:border-[#1E344F] ${index > 0 || selectionEnabled ? "border-l border-l-[#F0EDE7] dark:border-l-[#1A3048]" : ""} ${column.isMono ? "font-mono font-bold text-[#9E7F46] dark:text-[#E0C797]" : "font-medium text-[#101F30] dark:text-[#F8F6F1]"} ${column.className ?? ""}`}
+                                                    className={`border-b border-[#EAE6DC] px-4 py-3 align-middle dark:border-[#1E293B] ${index > 0 || selectionEnabled ? "border-l border-l-[#F2EFE9] dark:border-l-[#25231F]" : ""} ${column.isMono ? "font-semibold tabular-nums text-[#9E7F46] dark:text-[#E2B94B]" : "font-medium text-[#1C1B18] dark:text-[#F8FAFC]"} ${column.className ?? ""}`}
                                                 >
                                                     {column.render ? (
                                                         column.render(
@@ -473,7 +473,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                             );
                                         })}
                                         {actionColumn && (
-                                            <td className="border-b border-l border-[#E9E5DD] border-l-[#F0EDE7] px-4 py-3 text-right whitespace-nowrap dark:border-[#1E344F] dark:border-l-[#1A3048]">
+                                            <td className="border-b border-l border-[#EAE6DC] border-l-[#F2EFE9] px-4 py-3 text-right whitespace-nowrap dark:border-[#1E293B] dark:border-l-[#25231F]">
                                                 {renderActions ? (
                                                     renderActions(row)
                                                 ) : (
@@ -482,7 +482,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                                         onClick={() =>
                                                             onInspect?.(row)
                                                         }
-                                                        className="inline-flex items-center gap-1 rounded-md bg-[#F2EFE9] px-2.5 py-1 font-semibold text-[#101F30] transition-colors hover:bg-[#101F30] hover:text-white focus:ring-2 focus:ring-[#C6A56B]/40 focus:outline-none dark:bg-[#182C43] dark:text-[#F8F6F1] dark:hover:bg-[#C6A56B] dark:hover:text-[#101F30]"
+                                                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#F2EFE9] px-3 py-1.5 font-semibold text-[#1C1B18] transition-colors hover:bg-[#1C1B18] hover:text-white focus:ring-2 focus:ring-[#C6A56B]/40 focus:outline-none dark:bg-[#192336] dark:text-[#F8FAFC] dark:hover:bg-[#C6A56B] dark:hover:text-[#1C1B18]"
                                                     >
                                                         <Eye
                                                             className="size-3.5"
@@ -500,14 +500,14 @@ export const DataTable: React.FC<DataTableProps> = ({
                             <tr>
                                 <td
                                     colSpan={columnCount}
-                                    className="border-b border-[#E9E5DD] px-4 py-12 text-center dark:border-[#1E344F]"
+                                    className="border-b border-[#EAE6DC] px-4 py-12 text-center dark:border-[#1E293B]"
                                 >
                                     {loading ? (
                                         <div
-                                            className="flex flex-col items-center gap-2 text-[#576561] dark:text-[#B3C1BD]"
+                                            className="flex flex-col items-center gap-2 text-[#6B675E] dark:text-[#94A3B8]"
                                             role="status"
                                         >
-                                            <LoaderCircle className="size-6 animate-spin text-[#C6A56B]" />
+                                            <LoaderCircle className="size-6 animate-spin text-[#B69348]" />
                                             <span className="font-semibold">
                                                 Loading records…
                                             </span>
@@ -518,17 +518,17 @@ export const DataTable: React.FC<DataTableProps> = ({
                                             role="alert"
                                         >
                                             <AlertCircle className="size-6 text-[#DC2626]" />
-                                            <p className="font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                                            <p className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                 Unable to load records
                                             </p>
-                                            <p className="max-w-md text-[#576561] dark:text-[#B3C1BD]">
+                                            <p className="max-w-md text-[#6B675E] dark:text-[#94A3B8]">
                                                 {error}
                                             </p>
                                             {onRetry && (
                                                 <button
                                                     type="button"
                                                     onClick={onRetry}
-                                                    className="mt-1 rounded-lg bg-[#101F30] px-3 py-1.5 font-semibold text-white dark:bg-[#C6A56B] dark:text-[#101F30]"
+                                                    className="mt-1 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] px-3.5 py-1.5 font-semibold text-white dark:bg-[#D4AF37] dark:text-[#0B111A] dark:hover:bg-[#E2B94B]"
                                                 >
                                                     Try again
                                                 </button>
@@ -536,17 +536,17 @@ export const DataTable: React.FC<DataTableProps> = ({
                                         </div>
                                     ) : (
                                         <div className="flex flex-col items-center gap-1">
-                                            <p className="text-sm font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                                            <p className="text-sm font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                 {emptyTitle}
                                             </p>
-                                            <p className="text-[#83918D]">
+                                            <p className="text-[#8C877E]">
                                                 {emptyMessage}
                                             </p>
                                             {hasFilters && (
                                                 <button
                                                     type="button"
                                                     onClick={resetFilters}
-                                                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#101F30] px-3 py-1.5 font-semibold text-white dark:bg-[#C6A56B] dark:text-[#101F30]"
+                                                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] px-3.5 py-1.5 font-semibold text-white dark:bg-[#D4AF37] dark:text-[#0B111A] dark:hover:bg-[#E2B94B]"
                                                 >
                                                     <RotateCcw className="size-3.5" />
                                                     Reset filters
@@ -561,7 +561,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                 </table>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E9E5DD] bg-[#FAF8F5]/60 p-3.5 text-xs text-[#576561] dark:border-[#1E344F] dark:bg-[#0A1420]/50 dark:text-[#B3C1BD]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EAE6DC] bg-[#FAF8F4]/70 p-3.5 text-xs text-[#6B675E] dark:border-[#1E293B] dark:bg-[#0B111A]/60 dark:text-[#94A3B8] tabular-nums">
                 <div className="flex flex-wrap items-center gap-4">
                     <span aria-live="polite">
                         Showing {rangeStart} to {rangeEnd} of {totalRecords}{" "}
@@ -593,12 +593,12 @@ export const DataTable: React.FC<DataTableProps> = ({
                         type="button"
                         onClick={() => goToPage(currentPage - 1)}
                         disabled={currentPage === 1 || loading}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#E0DBD2] bg-white px-2.5 py-1.5 font-semibold transition-colors hover:bg-[#EFEAE1] disabled:cursor-not-allowed disabled:opacity-35 dark:border-[#29415E] dark:bg-[#182C43] dark:hover:bg-[#1E344F]"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#EAE6DC] bg-white px-3 py-1.5 font-semibold transition-colors hover:bg-[#F2EFE9] disabled:cursor-not-allowed disabled:opacity-35 dark:border-[#1E293B] dark:bg-[#0B111A] dark:hover:bg-[#1C273A]"
                     >
                         <ChevronLeft className="size-3.5" />
                         <span className="hidden sm:inline">Previous</span>
                     </button>
-                    <span className="min-w-[88px] text-center font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                    <span className="min-w-[88px] text-center font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                         Page {currentPage} of {totalPages}
                     </span>
                     <button
@@ -609,7 +609,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                             totalRecords === 0 ||
                             loading
                         }
-                        className="inline-flex items-center gap-1 rounded-md border border-[#E0DBD2] bg-white px-2.5 py-1.5 font-semibold transition-colors hover:bg-[#EFEAE1] disabled:cursor-not-allowed disabled:opacity-35 dark:border-[#29415E] dark:bg-[#182C43] dark:hover:bg-[#1E344F]"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#EAE6DC] bg-white px-3 py-1.5 font-semibold transition-colors hover:bg-[#F2EFE9] disabled:cursor-not-allowed disabled:opacity-35 dark:border-[#1E293B] dark:bg-[#0B111A] dark:hover:bg-[#1C273A]"
                     >
                         <span className="hidden sm:inline">Next</span>
                         <ChevronRight className="size-3.5" />

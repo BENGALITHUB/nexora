@@ -1,4 +1,6 @@
 import { env } from "../../config/environment";
+import type { SupportAttachment } from "../../components/support/TicketAttachmentPicker";
+import type { SupportTicketMessageItem } from "../../components/support/TicketSupportChatBox";
 
 export interface CustomerPreferences {
     smsUpdates: boolean;
@@ -176,8 +178,10 @@ export interface ServiceCategorySearchResponse {
 export interface ServiceProfessionalItem {
     id: string;
     fullName: string;
+    organizationName?: string;
     mobile?: string;
     profilePhoto: string;
+    travelRadiusKm?: number;
     mainCategory: string;
     additionalCategories: string[];
     skills: string[];
@@ -217,6 +221,7 @@ export interface ProviderPublicReviewItem {
 
 export interface ProviderDetailData extends ServiceProfessionalItem {
     joinedAt?: string;
+    ratingDistribution?: { 5: number; 4: number; 3: number; 2: number; 1: number };
     reviews: ProviderPublicReviewItem[];
 }
 
@@ -344,7 +349,12 @@ export interface CustomerBookingItem {
     paidAt?: string;
     transactionRef?: string;
     confirmedAt?: string;
-    serviceOtp: string;
+    serviceOtp?: string;
+    startJobOtp?: {
+        expiresAt: string;
+        generatedAt: string;
+        attemptsRemaining: number;
+    };
     hasReview?: boolean;
     canCancel?: boolean;
     requiresAdminCancellation?: boolean;
@@ -439,12 +449,38 @@ export interface CustomerReviewItem {
     reviewId: string;
     bookingId: string;
     serviceName: string;
+    reviewerRole?: "customer" | "provider";
+    reviewerName?: string;
+    revieweeRole?: "customer" | "provider";
+    revieweeName?: string;
     providerName: string;
     rating: number;
     comment: string;
+    moderationStatus?: "PUBLISHED" | "FLAGGED" | "HIDDEN" | "REMOVED" | "REVISION_REQUIRED";
+    revisionRequested?: boolean;
+    revisionReason?: string;
+    submittedAt?: string;
     date: string;
     verifiedBooking: boolean;
     providerReply?: string;
+}
+
+export interface ReviewEligibilityResponse {
+    bookingId: string;
+    eligible: boolean;
+    reasonCode: string;
+    reason: string;
+    reviewerRole: "customer" | "provider";
+    revieweeId: string;
+    revieweeRole: "customer" | "provider";
+    revieweeName: string;
+    confirmedAt: string | null;
+    expiresAt: string | null;
+    remainingDays: number;
+    remainingHours: number;
+    windowDays: number;
+    alreadyReviewed: boolean;
+    existingReviewId: string | null;
 }
 
 export interface CustomerSavedAddressItem {
@@ -489,9 +525,12 @@ export interface CustomerComplaintItem {
     subject: string;
     description: string;
     bookingId?: string;
+    attachments?: SupportAttachment[];
     status: "OPEN" | "UNDER_REVIEW" | "RESOLVED" | "REJECTED";
     createdAt: string;
     resolutionNote?: string;
+    messageCount?: number;
+    unreadCount?: number;
 }
 
 export class CustomerApiError extends Error {
@@ -596,6 +635,7 @@ export function formatDisplayDate(value?: string): string {
         return value;
     }
     return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -609,6 +649,7 @@ export function formatDisplayDateTime(value?: string): string {
         return value;
     }
     return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -805,6 +846,8 @@ export interface CreateServiceRequestInput {
     serviceName: string;
     description: string;
     address: string;
+    formattedAddress?: string;
+    placeId?: string;
     city: string;
     pinCode: string;
     latitude?: number;
@@ -831,6 +874,8 @@ export async function createServiceRequest(
         formData.append("serviceName", data.serviceName);
         formData.append("description", data.description);
         formData.append("address", data.address);
+        if (data.formattedAddress) formData.append("formattedAddress", data.formattedAddress);
+        if (data.placeId) formData.append("placeId", data.placeId);
         formData.append("city", data.city);
         formData.append("pinCode", data.pinCode);
         if (typeof data.latitude === "number") formData.append("latitude", String(data.latitude));
@@ -983,10 +1028,16 @@ export function getCustomerPayments(): Promise<CustomerPaymentItem[]> {
 }
 
 // 7. Reviews
+export function checkCustomerReviewEligibility(bookingId: string): Promise<ReviewEligibilityResponse> {
+    return customerApi<ReviewEligibilityResponse>(
+        `/reviews/eligibility/${encodeURIComponent(bookingId)}`
+    );
+}
+
 export function submitReview(data: {
     bookingId: string;
     rating: number;
-    comment: string;
+    comment?: string;
 }): Promise<CustomerReviewItem> {
     return customerApi<CustomerReviewItem>("/customers/reviews", {
         method: "POST",
@@ -996,6 +1047,29 @@ export function submitReview(data: {
 
 export function getCustomerReviews(): Promise<CustomerReviewItem[]> {
     return customerApi<CustomerReviewItem[]>("/customers/reviews");
+}
+
+export function reviseCustomerReview(
+    reviewId: string,
+    comment: string
+): Promise<CustomerReviewItem> {
+    return customerApi<CustomerReviewItem>(
+        `/reviews/${encodeURIComponent(reviewId)}/revise`,
+        {
+            method: "PATCH",
+            body: JSON.stringify({ comment }),
+        }
+    );
+}
+
+export function getCustomerReceivedReviews(): Promise<{
+    summary: { totalReviews: number; averageRating: number };
+    items: CustomerReviewItem[];
+}> {
+    return customerApi<{
+        summary: { totalReviews: number; averageRating: number };
+        items: CustomerReviewItem[];
+    }>("/reviews/received");
 }
 
 // 8. Messages & Conversations
@@ -1095,9 +1169,92 @@ export function createComplaint(data: {
     subject: string;
     description: string;
     bookingId?: string;
+    attachments?: File[];
 }): Promise<CustomerComplaintItem> {
+    if (data.attachments && data.attachments.length > 0) {
+        const formData = new FormData();
+        formData.append("category", data.category);
+        formData.append("subject", data.subject);
+        formData.append("description", data.description);
+        if (data.bookingId) {
+            formData.append("bookingId", data.bookingId);
+        }
+        for (const file of data.attachments) {
+            formData.append("attachments", file);
+        }
+        return customerApi<CustomerComplaintItem>("/customers/support", {
+            method: "POST",
+            body: formData,
+        });
+    }
+
     return customerApi<CustomerComplaintItem>("/customers/support", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+            category: data.category,
+            subject: data.subject,
+            description: data.description,
+            ...(data.bookingId ? { bookingId: data.bookingId } : {}),
+        }),
     });
+}
+
+export async function getCustomerTicketMessages(
+    ticketId: string
+): Promise<SupportTicketMessageItem[]> {
+    const data = await customerApi<{ messages: SupportTicketMessageItem[] }>(
+        `/customers/support/${encodeURIComponent(ticketId)}/messages`
+    );
+    return data.messages ?? [];
+}
+
+export function sendCustomerTicketMessage(
+    ticketId: string,
+    text: string,
+    attachments: File[] = []
+): Promise<SupportTicketMessageItem> {
+    if (attachments.length > 0) {
+        const formData = new FormData();
+        formData.append("text", text);
+        for (const file of attachments) {
+            formData.append("attachments", file);
+        }
+        return customerApi<SupportTicketMessageItem>(
+            `/customers/support/${encodeURIComponent(ticketId)}/messages`,
+            {
+                method: "POST",
+                body: formData,
+            }
+        );
+    }
+
+    return customerApi<SupportTicketMessageItem>(
+        `/customers/support/${encodeURIComponent(ticketId)}/messages`,
+        {
+            method: "POST",
+            body: JSON.stringify({ text }),
+        }
+    );
+}
+
+export interface ProviderServiceabilityResult {
+    serviceable: boolean;
+    distanceKm?: number;
+    travelRadiusKm?: number;
+    code?: string;
+    message?: string;
+}
+
+export async function checkProviderServiceability(
+    providerId: string,
+    latitude: number,
+    longitude: number
+): Promise<ProviderServiceabilityResult> {
+    return customerApi<ProviderServiceabilityResult>(
+        `/customers/providers/${encodeURIComponent(providerId)}/check-serviceability`,
+        {
+            method: "POST",
+            body: JSON.stringify({ latitude, longitude }),
+        }
+    );
 }

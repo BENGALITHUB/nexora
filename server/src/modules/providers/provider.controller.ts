@@ -42,6 +42,20 @@ export class ProviderController {
         }
     }
 
+    async uploadAvatar(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const file = (req as Request & { file?: Express.Multer.File }).file;
+            if (!file) {
+                throw new ApiError(400, "MISSING_FILE", "Please provide an avatar image file.");
+            }
+            const data = await providerService.uploadProviderAvatar(userId, file);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     async submitKyc(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);
@@ -84,11 +98,45 @@ export class ProviderController {
         }
     }
 
+    async getSchedule(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const view = typeof req.query?.view === "string" ? req.query.view : undefined;
+            const date = typeof req.query?.date === "string" ? req.query.date : undefined;
+            const data = await providerService.getSchedule(userId, { view, date });
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
     async getBookings(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);
             const filter = String((req.query as any)?.filter || "ALL");
             const data = await providerService.getBookings(userId, filter);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getBookingLocation(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const bookingId = String(req.params?.bookingId || "");
+            const data = await providerService.getBookingLocation(userId, bookingId);
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getBookingDirections(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const bookingId = String(req.params?.bookingId || "");
+            const data = await providerService.getBookingDirections(userId, bookingId, req.body);
             res.status(200).json({ success: true, data });
         } catch (error) {
             next(error);
@@ -141,7 +189,10 @@ export class ProviderController {
     async createSupportTicket(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);
-            const data = await providerService.createSupportTicket(userId, req.body);
+            const files = Array.isArray(req.files)
+                ? (req.files as Express.Multer.File[])
+                : [];
+            const data = await providerService.createSupportTicket(userId, req.body, files);
             res.status(201).json({ success: true, data });
         } catch (error) {
             next(error);
@@ -153,6 +204,39 @@ export class ProviderController {
             const userId = getUserId(req);
             const data = await providerService.getSupportTickets(userId);
             res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getSupportTicketMessages(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const data = await providerService.getSupportTicketMessages(
+                userId,
+                String(req.params?.ticketId || "")
+            );
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async sendSupportTicketMessage(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const senderName = (req as any).auth?.user?.fullName as string | undefined;
+            const files = Array.isArray(req.files)
+                ? (req.files as Express.Multer.File[])
+                : [];
+            const data = await providerService.sendSupportTicketMessage(
+                userId,
+                String(req.params?.ticketId || ""),
+                senderName,
+                String(req.body?.text || ""),
+                files
+            );
+            res.status(201).json({ success: true, data });
         } catch (error) {
             next(error);
         }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
 import { DetailDrawer } from "../../components/admin/DetailDrawer";
@@ -10,6 +11,7 @@ import {
     matchAdminServiceRequest,
     assignAdminServiceRequestProvider,
     cancelAdminServiceRequest,
+    adminConfirmBookingPayment,
     type AdminServiceRequestItem,
     type AdminServiceRequestsResponse,
     type AdminServiceRequestDetailsResponse,
@@ -275,6 +277,27 @@ export const RequestsPage: React.FC = () => {
         }
     };
 
+    const handleConfirmBookingPayment = async () => {
+        const bookingId = details?.booking?.bookingId;
+        if (!bookingId || !selectedRequest) return;
+        setActionBusy(true);
+        try {
+            await adminConfirmBookingPayment(bookingId);
+            showToast(
+                `Payment verified for booking ${bookingId}. Provider can now finalize completion.`,
+                "success"
+            );
+            await refreshAll(selectedRequest.offerId);
+        } catch (err) {
+            showToast(
+                err instanceof Error ? err.message : "Payment confirmation failed.",
+                "error"
+            );
+        } finally {
+            setActionBusy(false);
+        }
+    };
+
     const handleExportCsv = () => {
         if (!requests.length) {
             showToast("No service requests to export.", "info");
@@ -351,16 +374,22 @@ export const RequestsPage: React.FC = () => {
     const isTerminal = ["REJECTED", "CANCELLED", "COMPLETED", "CUSTOMER_CONFIRMED"].includes(
         currentStatus
     );
+    const canConfirmBookingPayment =
+        Boolean(details?.booking?.bookingId) &&
+        ["SERVICE_COMPLETED", "CUSTOMER_CONFIRMED"].includes(
+            String(details?.booking?.status || "").toUpperCase()
+        ) &&
+        !details?.booking?.adminPaymentVerified;
 
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <AdminHeaderBanner>
                 <div>
-                    <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Live Service Requests
                     </h1>
-                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Review customer requests, run radius matching, dispatch offers, and link bookings
                     </p>
                 </div>
@@ -369,12 +398,12 @@ export const RequestsPage: React.FC = () => {
                     type="button"
                     onClick={() => loadRequests()}
                     disabled={isLoading}
-                    className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#FAF8F5] dark:hover:bg-[#182C43]"
+                    className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors"
                 >
                     <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
                     <span>Refresh</span>
                 </button>
-            </div>
+            </AdminHeaderBanner>
 
             {/* Real MongoDB KPI Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -461,20 +490,24 @@ export const RequestsPage: React.FC = () => {
                 type="request"
                 onClose={() => setIsDrawerOpen(false)}
                 topActionLabel={
-                    currentStatus === "PENDING_REVIEW" ||
-                    currentStatus === "NEEDS_CLARIFICATION"
-                        ? "Approve Request"
-                        : !isTerminal
-                          ? "Start / Retry Provider Matching"
-                          : undefined
+                    canConfirmBookingPayment
+                        ? "Verify Payment"
+                        : currentStatus === "PENDING_REVIEW" ||
+                            currentStatus === "NEEDS_CLARIFICATION"
+                          ? "Approve Request"
+                          : !isTerminal
+                            ? "Start / Retry Provider Matching"
+                            : undefined
                 }
                 onTopAction={
-                    currentStatus === "PENDING_REVIEW" ||
-                    currentStatus === "NEEDS_CLARIFICATION"
-                        ? handleApproveRequest
-                        : !isTerminal
-                          ? () => handleStartMatching()
-                          : undefined
+                    canConfirmBookingPayment
+                        ? () => void handleConfirmBookingPayment()
+                        : currentStatus === "PENDING_REVIEW" ||
+                            currentStatus === "NEEDS_CLARIFICATION"
+                          ? handleApproveRequest
+                          : !isTerminal
+                            ? () => handleStartMatching()
+                            : undefined
                 }
                 primaryActionLabel={!isTerminal ? "Assign Provider" : "View Bookings"}
                 onPrimaryAction={
@@ -501,15 +534,15 @@ export const RequestsPage: React.FC = () => {
 
             {/* Quick Contextual Controls Bar when Drawer is Open */}
             {isDrawerOpen && selectedRequest && !isTerminal && (
-                <div className="fixed bottom-24 right-[28rem] z-[55] hidden xl:flex flex-col gap-2 bg-white dark:bg-[#101F30] p-3 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] shadow-xl text-xs w-64">
-                    <div className="font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                <div className="fixed bottom-24 right-[28rem] z-[55] hidden xl:flex flex-col gap-2 bg-white dark:bg-[#131B29] p-3 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] shadow-xl text-xs w-64">
+                    <div className="font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Workflow Controls ({selectedRequest.offerId})
                     </div>
                     <button
                         type="button"
                         disabled={actionBusy}
                         onClick={() => setIsClarifyModalOpen(true)}
-                        className="w-full py-1.5 px-3 rounded-lg border border-amber-500/40 text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1.5 hover:bg-amber-500/10"
+                        className="w-full py-1.5 px-3 rounded-xl border border-amber-500/40 text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1.5 hover:bg-amber-500/10"
                     >
                         <MessageSquareWarning className="w-3.5 h-3.5" />
                         <span>Request Clarification</span>
@@ -518,18 +551,18 @@ export const RequestsPage: React.FC = () => {
                         type="button"
                         disabled={actionBusy}
                         onClick={() => handleStartMatching(2)}
-                        className="w-full py-1.5 px-3 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] font-semibold flex items-center gap-1.5 hover:bg-[#FAF8F5] dark:hover:bg-[#182C43]"
+                        className="w-full py-1.5 px-3 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] font-semibold flex items-center gap-1.5 hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A]"
                     >
-                        <Radar className="w-3.5 h-3.5 text-[#C6A56B]" />
+                        <Radar className="w-3.5 h-3.5 text-[#B69348]" />
                         <span>Retry Round 2 (5–10 km)</span>
                     </button>
                     <button
                         type="button"
                         disabled={actionBusy}
                         onClick={() => handleStartMatching(3)}
-                        className="w-full py-1.5 px-3 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] font-semibold flex items-center gap-1.5 hover:bg-[#FAF8F5] dark:hover:bg-[#182C43]"
+                        className="w-full py-1.5 px-3 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] font-semibold flex items-center gap-1.5 hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A]"
                     >
-                        <Radar className="w-3.5 h-3.5 text-[#C6A56B]" />
+                        <Radar className="w-3.5 h-3.5 text-[#B69348]" />
                         <span>Retry Round 3 (10–20 km)</span>
                     </button>
                     {details?.booking?.bookingId && (
@@ -539,7 +572,7 @@ export const RequestsPage: React.FC = () => {
                                 setIsDrawerOpen(false);
                                 navigate("/admin/bookings");
                             }}
-                            className="w-full py-1.5 px-3 rounded-lg border border-[#C6A56B]/50 text-[#9E7F46] dark:text-[#E0C797] font-semibold flex items-center gap-1.5"
+                            className="w-full py-1.5 px-3 rounded-xl border border-[#C6A56B]/40 dark:border-[#D4AF37]/40 text-[#9E7F46] dark:text-[#E2B94B] hover:bg-[#FAF1DA] dark:hover:bg-[#C6A56B]/20 font-semibold flex items-center gap-1.5 transition-colors"
                         >
                             <ExternalLink className="w-3.5 h-3.5" />
                             <span>View Booking ({details.booking.bookingId})</span>
@@ -558,20 +591,20 @@ export const RequestsPage: React.FC = () => {
 
             {/* Manual Provider Assignment Modal */}
             {isAssignModalOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0A1420]/65 backdrop-blur-xs">
-                    <div className="rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-xl max-w-lg w-full overflow-hidden">
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
+                    <div className="rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-xl max-w-lg w-full overflow-hidden">
                         <div className="p-5 space-y-3">
-                            <h3 className="font-headline text-base font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                            <h3 className="text-base font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                                 Manual Provider Assignment — {selectedRequest?.offerId}
                             </h3>
                             <div className="flex flex-wrap items-center gap-2 text-xs">
                                 <div className="relative flex-1 min-w-[180px]">
-                                    <Search className="w-3.5 h-3.5 text-[#83918D] absolute left-3 top-1/2 -translate-y-1/2" />
+                                    <Search className="w-3.5 h-3.5 text-[#8C877E] dark:text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
                                     <input
                                         value={providerSearch}
                                         onChange={(e) => setProviderSearch(e.target.value)}
                                         placeholder="Search by name, skill, area..."
-                                        className="w-full pl-8 pr-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#182C43]"
+                                        className="w-full pl-8 pr-3 py-2 rounded-full border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                                     />
                                 </div>
                                 <label className="flex items-center gap-1.5 font-semibold cursor-pointer">
@@ -586,7 +619,7 @@ export const RequestsPage: React.FC = () => {
 
                             <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                                 {eligibleList.length === 0 ? (
-                                    <p className="text-xs text-[#83918D] py-6 text-center">
+                                    <p className="text-xs text-[#8C877E] dark:text-[#94A3B8] py-6 text-center">
                                         No KYC-verified active providers match the current filter.
                                     </p>
                                 ) : (
@@ -595,8 +628,8 @@ export const RequestsPage: React.FC = () => {
                                             key={prov.id}
                                             className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-colors ${
                                                 selectedProviderId === prov.id
-                                                    ? "border-[#C6A56B] bg-[#C6A56B]/10"
-                                                    : "border-[#E9E5DD] dark:border-[#1E344F] hover:bg-[#FAF8F5] dark:hover:bg-[#182C43]"
+                                                    ? "border-[#C6A56B] bg-[#FAF1DA] dark:bg-[#D4AF37]/20"
+                                                    : "border-[#EAE6DC] dark:border-[#1E293B] hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A]"
                                             }`}
                                         >
                                             <div className="flex items-center gap-3">
@@ -609,10 +642,10 @@ export const RequestsPage: React.FC = () => {
                                                     className="accent-[#C6A56B]"
                                                 />
                                                 <div>
-                                                    <div className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                                    <div className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                                         {prov.name} {prov.categoryMatch ? "★" : ""}
                                                     </div>
-                                                    <div className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                                                    <div className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                                                         {prov.category} • {prov.area} • {prov.yearsExperience}y exp
                                                         {prov.distanceKm !== null ? ` • ${prov.distanceKm} km` : ""}
                                                     </div>
@@ -622,8 +655,8 @@ export const RequestsPage: React.FC = () => {
                                                 <span
                                                     className={`text-[10px] font-semibold px-2 py-0.5 rounded ${
                                                         prov.isAvailable
-                                                            ? "text-[#16A34A] bg-[#DCFCE7] dark:bg-[#16A34A]/20"
-                                                            : "text-[#83918D] bg-[#F2EFE9] dark:bg-[#182C43]"
+                                                            ? "text-[#16A34A] bg-[#E6F4EC] dark:bg-[#16A34A]/20"
+                                                            : "text-[#8C877E] bg-[#F2EFE9] dark:bg-[#192336]"
                                                     }`}
                                                 >
                                                     {prov.isAvailable ? "AVAILABLE" : "OFFLINE"}
@@ -655,30 +688,30 @@ export const RequestsPage: React.FC = () => {
                                         checked={assignMode === "OFFER"}
                                         onChange={() => setAssignMode("OFFER")}
                                     />
-                                    <Send className="w-3.5 h-3.5 text-[#C6A56B]" />
+                                    <Send className="w-3.5 h-3.5 text-[#B69348]" />
                                     <span>Send Job Offer</span>
                                 </label>
                             </div>
 
-                            <div className="p-2.5 rounded-lg bg-[#FAF8F5] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-[11px] text-[#576561] dark:text-[#B3C1BD] flex items-center gap-2">
-                                <AlertCircle className="w-4 h-4 text-[#C6A56B] shrink-0" />
+                            <div className="p-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EDE0C2] dark:border-[#D4AF37]/35 text-[11px] text-[#6B675E] dark:text-[#94A3B8] flex items-center gap-2">
+                                <AlertCircle className="w-4 h-4 text-[#B69348] shrink-0" />
                                 <span>
                                     Only active, approved, KYC-verified providers are eligible.
                                 </span>
                             </div>
                         </div>
 
-                        <div className="p-4 border-t border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex items-center justify-end gap-3">
+                        <div className="p-4 border-t border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] flex items-center justify-end gap-3">
                             <button
                                 onClick={() => setIsAssignModalOpen(false)}
-                                className="px-4 py-2 rounded-lg text-xs font-semibold border border-[#E9E5DD] dark:border-[#1E344F]"
+                                className="px-4 py-2 rounded-lg text-xs font-semibold border border-[#EAE6DC] dark:border-[#1E293B]"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={handleConfirmAssign}
                                 disabled={!selectedProviderId || actionBusy}
-                                className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] disabled:opacity-50"
+                                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] disabled:opacity-50 transition-colors"
                             >
                                 {actionBusy
                                     ? "Processing..."
@@ -693,8 +726,8 @@ export const RequestsPage: React.FC = () => {
 
             {/* Reject Modal */}
             {isRejectModalOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-xs">
-                    <div className="w-full max-w-md rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-5 space-y-4 text-xs">
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
+                    <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-5 space-y-4 text-xs shadow-xl">
                         <div className="flex items-center gap-2 text-red-600 font-bold text-sm">
                             <XCircle className="w-4 h-4" />
                             <span>Reject Service Request</span>
@@ -704,12 +737,12 @@ export const RequestsPage: React.FC = () => {
                             value={rejectReason}
                             onChange={(e) => setRejectReason(e.target.value)}
                             placeholder="Enter mandatory rejection reason (min 5 characters)..."
-                            className="w-full p-2.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43]"
+                            className="w-full p-2.5 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                         />
                         <div className="flex justify-end gap-2">
                             <button
                                 onClick={() => setIsRejectModalOpen(false)}
-                                className="px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F]"
+                                className="px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] text-[#6B675E] dark:text-[#94A3B8] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors"
                             >
                                 Cancel
                             </button>
@@ -727,27 +760,27 @@ export const RequestsPage: React.FC = () => {
 
             {/* Clarification Modal */}
             {isClarifyModalOpen && (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#0A1420]/70 backdrop-blur-xs">
-                    <div className="w-full max-w-md rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] p-5 space-y-4 text-xs">
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs">
+                    <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] p-5 space-y-4 text-xs shadow-xl">
                         <h3 className="font-bold text-sm">Request Customer Clarification</h3>
                         <textarea
                             rows={3}
                             value={clarifyNote}
                             onChange={(e) => setClarifyNote(e.target.value)}
                             placeholder="Specify what details the customer needs to clarify..."
-                            className="w-full p-2.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43]"
+                            className="w-full p-2.5 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                         />
                         <div className="flex justify-end gap-2">
                             <button
                                 onClick={() => setIsClarifyModalOpen(false)}
-                                className="px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F]"
+                                className="px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] text-[#6B675E] dark:text-[#94A3B8] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 disabled={actionBusy || clarifyNote.trim().length < 5}
                                 onClick={handleClarifyRequest}
-                                className="px-4 py-2 rounded-lg bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] font-bold disabled:opacity-50"
+                                className="px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] font-semibold disabled:opacity-50 transition-colors"
                             >
                                 Send Clarification
                             </button>

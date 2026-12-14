@@ -430,6 +430,48 @@ export function resolveAssetUrl(
     return secureUrl ?? undefined;
 }
 
+export const DEFAULT_ATTACHMENT_TTL_SECONDS = 15 * 60;
+
+/**
+ * Generates a short-lived, time-limited Cloudinary download URL using
+ * `cloudinary.utils.private_download_url` for `authenticated` assets.
+ */
+export function generateTimeLimitedAssetUrl(
+    asset: {
+        publicId?: string | null;
+        format?: string | null;
+        resourceType?: string | null;
+        originalName?: string | null;
+    },
+    ttlSeconds: number = DEFAULT_ATTACHMENT_TTL_SECONDS
+): { url: string; expiresAt: number; expiresInSeconds: number } {
+    if (!asset?.publicId) {
+        throw new Error("ATTACHMENT_PUBLIC_ID_MISSING");
+    }
+    if (!isCloudinaryConfigured || asset.publicId.startsWith("mock_")) {
+        throw new Error("CLOUDINARY_NOT_CONFIGURED");
+    }
+
+    const clampedTtl = Math.max(60, Math.min(ttlSeconds, 30 * 60));
+    const expiresAt = Math.floor(Date.now() / 1000) + clampedTtl;
+    const extFromName =
+        asset.originalName && asset.originalName.includes(".")
+            ? asset.originalName.split(".").pop()?.toLowerCase() || ""
+            : "";
+    const format = asset.format || extFromName || "";
+    const resourceType =
+        (asset.resourceType as "image" | "raw" | "video") || "image";
+
+    const url = cloudinary.utils.private_download_url(asset.publicId, format, {
+        resource_type: resourceType,
+        type: "authenticated",
+        expires_at: expiresAt,
+        attachment: false,
+    });
+
+    return { url, expiresAt, expiresInSeconds: clampedTtl };
+}
+
 /* -------------------------------------------------------------------------- */
 /*                    MULTER UPLOAD MIDDLEWARE INTEGRATION                    */
 /* -------------------------------------------------------------------------- */

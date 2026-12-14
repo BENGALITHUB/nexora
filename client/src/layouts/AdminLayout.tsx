@@ -151,7 +151,7 @@ export const AdminLayout: React.FC = () => {
     };
 
     return (
-        <div className="flex min-h-screen bg-[#F8F6F1] dark:bg-[#0A1420] text-[#101F30] dark:text-[#F8F6F1] font-body antialiased selection:bg-[#C6A56B] selection:text-[#101F30] dark:selection:bg-[#C6A56B] dark:selection:text-[#101F30] transition-colors duration-200">
+        <div className="flex min-h-screen bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] font-['Inter','Manrope',system-ui,sans-serif] antialiased selection:bg-[#B89A56] selection:text-white dark:selection:bg-[#D4AF37] dark:selection:text-[#0B111A] transition-colors duration-200">
             {/* Collapsible / Responsive Sidebar */}
             <AdminSidebar
                 isCollapsed={isCollapsed}
@@ -163,7 +163,18 @@ export const AdminLayout: React.FC = () => {
             />
 
             {/* Main Workspace Content Column */}
-            <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+            <div className="relative flex-1 flex flex-col min-w-0 min-h-screen">
+                <div
+                    aria-hidden="true"
+                    className="dark:hidden pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-75"
+                    style={{ backgroundImage: "url('/images/dashboard-bg-silk.jpg')" }}
+                />
+                <div
+                    aria-hidden="true"
+                    className="hidden dark:block pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat opacity-75"
+                    style={{ backgroundImage: "url('/images/dashboard-bg-silk-dark.jpg')" }}
+                />
+
                 {/* Top Navbar */}
                 <AdminHeader
                     currentModuleTitle={currentTitle}
@@ -175,12 +186,14 @@ export const AdminLayout: React.FC = () => {
                 />
 
                 {/* Dynamic Outlet Body */}
-                <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+                <main className="relative z-10 flex-1 p-2.5 md:p-3 lg:p-4 w-full space-y-5">
                     <Outlet context={outletContext} />
                 </main>
 
                 {/* Footer */}
-                <AdminFooter />
+                <div className="relative z-[1]">
+                    <AdminFooter />
+                </div>
             </div>
 
             {/* Global Quick Action Modal */}

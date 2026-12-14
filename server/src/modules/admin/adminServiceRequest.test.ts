@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Types } from "mongoose";
 import { AdminAuditLogModel } from "./adminAuditLog.model.js";
 import { PlatformPreferencesModel } from "./platformPreferences.model.js";
-import { adminServiceRequestService } from "./adminServiceRequest.service.js";
+import { adminServiceRequestService, deriveDispatchStatus } from "./adminServiceRequest.service.js";
 import {
     BookingModel,
     ProviderNotificationModel,
@@ -140,6 +140,8 @@ describe("Admin Service Request Management", () => {
             category: "Plumber",
             serviceName: "Pipe Leak",
             address: "Dinhata",
+            latitude: 26.3242,
+            longitude: 89.451,
             requestedDate: "2026-12-05",
             preferredTime: "10:00 AM",
             reviewStatus: "APPROVED",
@@ -154,6 +156,7 @@ describe("Admin Service Request Management", () => {
         vi.spyOn(ServiceOfferModel, "findOne")
             .mockResolvedValueOnce(offerDoc as never)
             .mockReturnValueOnce({ lean: vi.fn().mockResolvedValue(offerDoc) } as never);
+        vi.spyOn(UserModel, "aggregate").mockResolvedValue([] as never);
         vi.spyOn(UserModel, "find").mockReturnValue({
             select: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue([]) }),
         } as never);
@@ -237,5 +240,114 @@ describe("Admin Service Request Management", () => {
         await expect(
             providerService.respondToRequest(String(PROVIDER_2_ID), "REQ-4001", "accept")
         ).rejects.toMatchObject({ code: "OFFER_ALREADY_ASSIGNED", statusCode: 409 });
+    });
+
+    it("synchronizes Admin dispatchStatus with Customer and Provider ServiceOffer/Booking transitions", () => {
+        expect(
+            deriveDispatchStatus({ status: "NO_MATCH", dispatchStatus: "PENDING_REVIEW" })
+        ).toBe("NO_MATCH");
+
+        expect(
+            deriveDispatchStatus(
+                { status: "ACCEPTED", dispatchStatus: "PROVIDER_ASSIGNED" },
+                { status: "PROVIDER_ACCEPTED" }
+            )
+        ).toBe("PROVIDER_ACCEPTED");
+
+        expect(
+            deriveDispatchStatus(
+                { status: "ACCEPTED", dispatchStatus: "PROVIDER_ASSIGNED" },
+                { status: "PROVIDER_EN_ROUTE" }
+            )
+        ).toBe("IN_PROGRESS");
+
+        expect(
+            deriveDispatchStatus(
+                { status: "ACCEPTED", dispatchStatus: "ASSIGNED" },
+                { status: "SERVICE_COMPLETED" }
+            )
+        ).toBe("COMPLETED");
+
+        expect(
+            deriveDispatchStatus(
+                { status: "ACCEPTED", dispatchStatus: "ASSIGNED" },
+                { status: "CUSTOMER_CONFIRMED" }
+            )
+        ).toBe("CUSTOMER_CONFIRMED");
+
+        expect(
+            deriveDispatchStatus(
+                { status: "CANCELLED", dispatchStatus: "ASSIGNED" },
+                { status: "CANCELLED" }
+            )
+        ).toBe("CANCELLED");
+    });
+
+    it("verifies payment by Admin and then allows Provider to mark work and payment complete", async () => {
+        const bookingDoc: any = {
+            bookingId: "BK-9001",
+            offerId: "REQ-9001",
+            customerId: CUSTOMER_ID,
+            providerId: PROVIDER_1_ID,
+            serviceName: "Inverter Repair",
+            amount: 1200,
+            paymentMethod: "CASH",
+            paymentStatus: "PENDING",
+            adminPaymentVerified: false,
+            status: "CUSTOMER_CONFIRMED",
+            scheduledDate: "2026-12-07",
+            timeline: [],
+            save: vi.fn().mockResolvedValue(true),
+            toObject: function () {
+                return this;
+            },
+        };
+
+        // Provider cannot complete payment before Admin verification
+        vi.spyOn(BookingModel, "findOne").mockResolvedValueOnce(bookingDoc as never);
+        await expect(
+            providerService.updateBookingStatus(
+                PROVIDER_1_ID.toHexString(),
+                "BK-9001",
+                "PAYMENT_COMPLETED"
+            )
+        ).rejects.toMatchObject({ statusCode: 409, code: "PAYMENT_NOT_VERIFIED_BY_ADMIN" });
+
+        // Admin verifies the payment
+        vi.spyOn(BookingModel, "findOne").mockResolvedValueOnce(bookingDoc as never);
+        const verified = await providerService.adminConfirmBookingPayment(
+            ADMIN_USER,
+            "BK-9001",
+            { transactionRef: "CASH-RCPT-9001", note: "Verified cash receipt" }
+        );
+
+        expect(verified.adminPaymentVerified).toBe(true);
+        expect(verified.adminPaymentVerifiedBy).toBe(ADMIN_USER.fullName);
+        expect(verified.status).toBe("CUSTOMER_CONFIRMED");
+        expect(verified.paymentStatus).toBe("PENDING");
+        expect(verified.transactionRef).toBe("CASH-RCPT-9001");
+
+        // Provider now clicks Complete -> marks work & payment complete
+        vi.spyOn(BookingModel, "findOne").mockResolvedValueOnce(bookingDoc as never);
+        vi.spyOn(ServiceOfferModel, "updateOne").mockResolvedValue({} as never);
+        const completed = await providerService.updateBookingStatus(
+            PROVIDER_1_ID.toHexString(),
+            "BK-9001",
+            "PAYMENT_COMPLETED"
+        );
+
+        expect(completed.status).toBe("PAYMENT_COMPLETED");
+        expect(completed.paymentStatus).toBe("PAID");
+        expect(completed.paidAt).toBeInstanceOf(Date);
+        expect(bookingDoc.timeline.at(-1).status).toBe("PAYMENT_COMPLETED");
+
+        // Rejects verifying payment before service completion
+        vi.spyOn(BookingModel, "findOne").mockResolvedValueOnce({
+            bookingId: "BK-9002",
+            status: "PROVIDER_ACCEPTED",
+        } as never);
+        await expect(
+            providerService.adminConfirmBookingPayment(ADMIN_USER, "BK-9002")
+        ).rejects.toMatchObject({ statusCode: 409, code: "INVALID_BOOKING_STATE" });
     });
 });

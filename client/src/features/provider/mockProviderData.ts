@@ -163,16 +163,29 @@ export interface NotificationItem {
     createdAt: string;
 }
 
+export interface SupportTicketAttachment {
+    publicId: string;
+    secureUrl: string;
+    resourceType: string;
+    format?: string;
+    originalName?: string;
+    mimeType?: string;
+    bytes?: number;
+}
+
 export interface SupportTicketItem {
     id: string;
     ticketId: string;
     category: "PAYMENT_DISPUTE" | "CUSTOMER_ISSUE" | "KYC_INQUIRY" | "APP_ISSUE" | "SAFETY_REPORT";
     subject: string;
     description: string;
-    status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+    attachments?: SupportTicketAttachment[];
+    status: "OPEN" | "UNDER_REVIEW" | "IN_PROGRESS" | "RESOLVED" | "REJECTED" | "CLOSED";
     createdAt: string;
-    updatedAt: string;
+    updatedAt?: string;
     resolutionNote?: string;
+    messageCount?: number;
+    unreadCount?: number;
 }
 
 export const INITIAL_PROVIDER_PROFILE: ProviderProfileData = {
@@ -543,7 +556,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     {
         id: "NOTIF-02",
         type: "KYC",
-        title: "KYC Dossier Verified & Approved",
+        title: "KYC Profile Verified & Approved",
         message: "Your Aadhaar and Trade Credential documents have been verified by Cooch Behar Regional Operations.",
         link: "/provider/kyc",
         read: false,

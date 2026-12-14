@@ -7,6 +7,10 @@ import {
     AuthLoadingButton,
 } from "../../features/auth/loginComponents";
 import {
+    isSafeCustomerReturnPath,
+    loadBookingIntent,
+} from "../../features/customer/bookingIntent";
+import {
     credentialInputClass,
     PasswordField,
 } from "../../features/auth/PasswordField";
@@ -33,6 +37,7 @@ export function LoginPage() {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [role, setRole] = useState<PublicLoginRole>("customer");
+    const pendingBooking = loadBookingIntent();
 
     async function signIn(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -46,6 +51,14 @@ export function LoginPage() {
             );
             if (user.mustChangePassword) {
                 navigate("/change-password", { replace: true });
+                return;
+            }
+            if (
+                user.role === "customer" &&
+                pendingBooking &&
+                isSafeCustomerReturnPath(pendingBooking.returnPath)
+            ) {
+                navigate(pendingBooking.returnPath, { replace: true });
                 return;
             }
             navigate(
@@ -83,6 +96,16 @@ export function LoginPage() {
                     role="status"
                 >
                     Your password has been saved. You can now sign in.
+                </p>
+            )}
+            {pendingBooking && (
+                <p
+                    className="mb-5 rounded-xl border border-[#16866A]/30 bg-[#16866A]/8 p-3 text-sm font-medium text-[#101F30]"
+                    role="status"
+                >
+                    Sign in as a Customer to continue booking{" "}
+                    <strong>{pendingBooking.organizationName}</strong> (
+                    {pendingBooking.serviceName}).
                 </p>
             )}
 

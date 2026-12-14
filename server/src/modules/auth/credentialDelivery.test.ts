@@ -39,7 +39,7 @@ describe("NEXORA Registration Email & Automatic Login Credential Delivery", () =
         expect(/[!@#$%^&*_\-+=]/.test(pwd)).toBe(true);
     });
 
-    it("dispatches registration confirmation email immediately for new customer without credentials", async () => {
+    it("auto-activates new customer and dispatches ready email with login credentials", async () => {
         vi.spyOn(UserModel, "exists").mockResolvedValue(null as never);
         vi.spyOn(OtpChallengeModel, "updateOne").mockResolvedValue({ modifiedCount: 1 } as never);
         const mockUser = {
@@ -48,12 +48,20 @@ describe("NEXORA Registration Email & Automatic Login Credential Delivery", () =
             email: "aarav@example.com",
             fullName: "Aarav Sharma",
             role: "customer",
-            status: "pending",
-            approvalStatus: "pending",
+            status: "active",
+            accountStatus: "active",
+            approvalStatus: "approved",
+            activationSource: "automatic",
+            activatedAt: new Date(),
+            approvedAt: new Date(),
             emailVerified: true,
             phoneVerified: false,
         };
         vi.spyOn(UserModel, "create").mockResolvedValue(mockUser as never);
+        vi.spyOn(UserModel, "findOneAndUpdate").mockResolvedValue({
+            ...mockUser,
+            mustChangePassword: true,
+        } as never);
         vi.spyOn(SavedAddressModel, "create").mockResolvedValue({} as never);
         vi.spyOn(UserModel, "updateOne").mockResolvedValue({ modifiedCount: 1 } as never);
 
@@ -97,12 +105,19 @@ describe("NEXORA Registration Email & Automatic Login Credential Delivery", () =
 
         await registerCustomer(req as never, res as never);
 
+        expect(res.status).toHaveBeenCalledWith(201);
+        expect(res.json).toHaveBeenCalledWith(
+            expect.objectContaining({
+                success: true,
+                data: expect.objectContaining({ activated: true }),
+            })
+        );
         expect(sendMailMock).toHaveBeenCalledTimes(1);
         const mailArg = sendMailMock.mock.calls[0][0];
         expect(mailArg.to).toBe("aarav@example.com");
-        expect(mailArg.subject).toBe("NEXORA — Registration Successfully Received");
-        expect(mailArg.text).toContain("awaiting Administrator approval");
-        expect(mailArg.text).not.toContain("Temporary Password");
+        expect(mailArg.subject).toBe("NEXORA — Your Account Is Ready");
+        expect(mailArg.text).not.toContain("awaiting Administrator approval");
+        expect(mailArg.text).toContain("Temporary Password:");
     });
 
     it("dispatches registration confirmation email immediately for new provider", async () => {

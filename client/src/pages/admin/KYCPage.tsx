@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
 import { DetailDrawer } from "../../components/admin/DetailDrawer";
@@ -109,7 +110,7 @@ export const KYCPage: React.FC = () => {
     }, [loadData]);
 
     const columns = [
-        { key: "id", label: "Dossier ID", isMono: true },
+        { key: "id", label: "Application ID", isMono: true },
         { key: "providerName", label: "Provider Name" },
         { key: "category", label: "Trade / Service" },
         { key: "docType", label: "ID Documents" },
@@ -336,12 +337,12 @@ export const KYCPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Page Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <AdminHeaderBanner>
                 <div>
-                    <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Provider KYC &amp; Verification Desk
                     </h1>
-                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Verify Aadhaar cards, government trade wireman licenses,
                         and local identity credentials
                     </p>
@@ -349,14 +350,14 @@ export const KYCPage: React.FC = () => {
                 <button
                     onClick={loadData}
                     disabled={isLoading}
-                    className="self-start sm:self-auto px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43] shadow-2xs transition-colors flex items-center gap-1.5"
+                    className="self-start sm:self-auto px-3.5 py-1.5 text-xs font-semibold rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] shadow-2xs transition-colors flex items-center gap-1.5"
                 >
                     <span
                         className={`w-2 h-2 rounded-full ${isLoading ? "bg-[#C6A56B] animate-ping" : "bg-[#16A34A]"}`}
                     />
                     <span>{isLoading ? "Refreshing..." : "Refresh Queue"}</span>
                 </button>
-            </div>
+            </AdminHeaderBanner>
 
             {/* KPI Metrics */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -403,7 +404,7 @@ export const KYCPage: React.FC = () => {
             </div>
 
             {/* Filter Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-[#E9E5DD] dark:border-[#1E344F]">
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#EAE6DC] dark:border-[#1E293B]">
                 {(
                     [
                         { key: "ALL", label: "ALL", count: stats.total },
@@ -435,10 +436,10 @@ export const KYCPage: React.FC = () => {
                             setActiveTab(tab.key);
                             setPage(1);
                         }}
-                        className={`px-4 py-2 rounded-lg text-xs md:text-sm font-medium transition-all shrink-0 ${
+                        className={`px-4 py-2 rounded-full text-xs md:text-sm font-medium transition-all shrink-0 ${
                             activeTab === tab.key
-                                ? "bg-[#101F30] dark:bg-[#C6A56B] text-white dark:text-[#101F30] shadow-xs font-semibold"
-                                : "text-[#576561] dark:text-[#B3C1BD] hover:text-[#101F30] dark:hover:text-[#F8F6F1] hover:bg-white dark:hover:bg-[#182C43]"
+                                ? "bg-[#1C1B18] dark:bg-[#D4AF37] text-white dark:text-[#0B111A] shadow-2xs font-semibold"
+                                : "text-[#6B675E] dark:text-[#94A3B8] hover:text-[#1C1B18] dark:hover:text-[#F8F6F1] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A]"
                         }`}
                     >
                         {tab.label}
@@ -476,13 +477,13 @@ export const KYCPage: React.FC = () => {
                 }}
                 onInspect={handleInspect}
                 onExport={handleExportLedger}
-                actionLabel="Review Dossier"
+                actionLabel="Review Details"
             />
 
             {/* Verification Drawer */}
             <DetailDrawer
                 isOpen={isDrawerOpen}
-                title="Provider Identity Dossier"
+                title="Provider Identity Details"
                 subtitle="Aadhaar ID and Government Trade License Verification"
                 data={drawerData}
                 type="kyc"
@@ -542,7 +543,7 @@ export const KYCPage: React.FC = () => {
                 onClose={() => setIsRejectModalOpen(false)}
             >
                 <div className="mt-3 space-y-1 text-left">
-                    <label className="text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                    <label className="text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                         Rejection Reason{" "}
                         <span className="text-[#DC2626]">*</span>
                     </label>
@@ -551,9 +552,9 @@ export const KYCPage: React.FC = () => {
                         value={rejectionReason}
                         onChange={(e) => setRejectionReason(e.target.value)}
                         placeholder="Provide clear rationale (minimum 5 characters)..."
-                        className="w-full text-xs p-2.5 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-[#101F30] dark:text-[#F8F6F1] focus:ring-1 focus:ring-[#C6A56B] focus:border-[#C6A56B] outline-none"
+                        className="w-full text-xs p-2.5 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] focus:ring-1 focus:ring-[#C6A56B] focus:border-[#C6A56B] outline-none"
                     />
-                    <p className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                    <p className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                         This reason will be recorded in the administrative audit
                         log and communicated to the provider.
                     </p>

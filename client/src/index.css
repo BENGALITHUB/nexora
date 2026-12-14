@@ -32,7 +32,7 @@
     --color-info-subtle: #dbeafe;
 
     --font-display: "Cormorant Garamond", Georgia, serif;
-    --font-body: "Manrope", system-ui, sans-serif;
+    --font-body: "Inter", "Manrope", system-ui, sans-serif;
     --font-mono: "Red Hat Mono", monospace;
 }
 
@@ -58,6 +58,23 @@ input,
 select,
 textarea {
     font: inherit;
+}
+
+@layer base {
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    input[type="button"]:not(:disabled),
+    input[type="submit"]:not(:disabled),
+    input[type="reset"]:not(:disabled),
+    a[href],
+    select:not(:disabled) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    [role="button"][aria-disabled="true"] {
+        cursor: not-allowed;
+    }
 }
 
 .registration-step-enter {
@@ -88,4 +105,15 @@ textarea {
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    background-color: rgba(10, 20, 32, 0.72);
+    backdrop-filter: blur(3px);
+    overflow: hidden;
+    overscroll-behavior: contain;
 }

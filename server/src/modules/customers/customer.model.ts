@@ -29,10 +29,14 @@ const manpowerRequirementSchema = new Schema(
         requiredSkills: { type: [String], default: [] },
         description: { type: String, required: true, maxlength: 2000 },
         address: { type: String, required: true },
+        formattedAddress: { type: String, trim: true, maxlength: 400 },
+        placeId: { type: String, trim: true, maxlength: 256 },
         city: { type: String, default: "Dinhata" },
         district: { type: String, default: "Cooch Behar" },
         state: { type: String, default: "West Bengal" },
         pinCode: { type: String, default: "736135" },
+        latitude: { type: Number },
+        longitude: { type: Number },
         location: {
             type: {
                 type: String,
@@ -92,7 +96,10 @@ const manpowerRequirementSchema = new Schema(
 manpowerRequirementSchema.index({ location: "2dsphere" }, { sparse: true });
 manpowerRequirementSchema.index(
     { customerId: 1, idempotencyKey: 1 },
-    { unique: true, sparse: true }
+    {
+        unique: true,
+        partialFilterExpression: { idempotencyKey: { $type: "string" } },
+    }
 );
 
 export const ManpowerRequirementModel = model(
@@ -100,30 +107,107 @@ export const ManpowerRequirementModel = model(
     manpowerRequirementSchema
 );
 
-// --- Customer Review Model ---
+// --- Review Model (Two-Way Reviews on `reviews` collection) ---
+const moderationHistoryEntrySchema = new Schema(
+    {
+        status: {
+            type: String,
+            enum: ["PUBLISHED", "FLAGGED", "HIDDEN", "REMOVED", "REVISION_REQUIRED"],
+            required: true,
+        },
+        previousStatus: {
+            type: String,
+            enum: ["PUBLISHED", "FLAGGED", "HIDDEN", "REMOVED", "REVISION_REQUIRED"],
+        },
+        actorId: { type: Schema.Types.ObjectId, ref: "User" },
+        actorRole: { type: String },
+        actorName: { type: String },
+        reason: { type: String, maxlength: 500 },
+        timestamp: { type: Date, default: Date.now },
+    },
+    { _id: false }
+);
+
 const customerReviewSchema = new Schema(
     {
         reviewId: { type: String, required: true, unique: true, index: true },
         bookingId: { type: String, required: true, index: true },
-        customerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
-        customerName: { type: String, required: true },
-        providerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
-        providerName: { type: String, required: true },
+        reviewerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+        reviewerRole: {
+            type: String,
+            enum: ["customer", "provider"],
+            required: true,
+            index: true,
+        },
+        reviewerName: { type: String, required: true },
+        revieweeId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+        revieweeRole: {
+            type: String,
+            enum: ["customer", "provider"],
+            required: true,
+            index: true,
+        },
+        revieweeName: { type: String, required: true },
+        // Compatibility fields for existing customer/provider discovery queries
+        customerId: { type: Schema.Types.ObjectId, ref: "User", index: true },
+        customerName: { type: String },
+        providerId: { type: Schema.Types.ObjectId, ref: "User", index: true },
+        providerName: { type: String },
         serviceName: { type: String, required: true },
         rating: { type: Number, required: true, min: 1, max: 5 },
         comment: { type: String, default: "", maxlength: 1000 },
+        originalComment: { type: String, default: "", maxlength: 1000 },
+        filteredComment: { type: String, default: "", maxlength: 1000 },
+        matchedRules: [
+            {
+                ruleId: { type: String, required: true },
+                term: { type: String, required: true },
+                severity: { type: String, required: true },
+                action: { type: String, enum: ["MASK", "HOLD"], required: true },
+                _id: false,
+            },
+        ],
+        moderatedAt: { type: Date },
+        moderationStatus: {
+            type: String,
+            enum: ["PUBLISHED", "FLAGGED", "HIDDEN", "REMOVED", "REVISION_REQUIRED"],
+            default: "PUBLISHED",
+            index: true,
+        },
+        submittedAt: { type: Date, default: Date.now },
+        moderationHistory: { type: [moderationHistoryEntrySchema], default: [] },
+        revisionRequested: { type: Boolean, default: false },
+        revisionReason: { type: String, maxlength: 500 },
+        revisionRequestedAt: { type: Date },
+        revisionRequestedBy: { type: Schema.Types.ObjectId, ref: "User" },
+        revisionHistory: [
+            {
+                previousOriginalComment: { type: String, default: "" },
+                previousFilteredComment: { type: String, default: "" },
+                revisedOriginalComment: { type: String, default: "" },
+                revisedFilteredComment: { type: String, default: "" },
+                moderationStatus: { type: String },
+                reason: { type: String },
+                revisedAt: { type: Date, default: Date.now },
+                _id: false,
+            },
+        ],
         verifiedBooking: { type: Boolean, default: true },
         providerReply: String,
     },
-    { timestamps: true }
+    { timestamps: true, collection: "reviews" }
 );
 
-customerReviewSchema.index({ bookingId: 1, customerId: 1 }, { unique: true });
+customerReviewSchema.index({ bookingId: 1, reviewerId: 1 }, { unique: true });
+customerReviewSchema.index({ revieweeId: 1, revieweeRole: 1, moderationStatus: 1, createdAt: -1 });
+customerReviewSchema.index({ reviewerId: 1, createdAt: -1 });
 
 export const CustomerReviewModel = model(
     "CustomerReview",
     customerReviewSchema
 );
+
+export const ReviewModel = CustomerReviewModel;
 
 // --- Customer Message Model ---
 const customerMessageSchema = new Schema(
@@ -171,7 +255,7 @@ const customerNotificationSchema = new Schema(
         customerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
         type: {
             type: String,
-            enum: ["BOOKING", "MATCH", "PAYMENT", "SYSTEM", "MANPOWER"],
+            enum: ["BOOKING", "MATCH", "PAYMENT", "SYSTEM", "MANPOWER", "ONGOING_ENQUIRY"],
             required: true,
         },
         title: { type: String, required: true },
@@ -192,7 +276,10 @@ const customerNotificationSchema = new Schema(
 
 customerNotificationSchema.index(
     { customerId: 1, eventKey: 1 },
-    { unique: true, sparse: true }
+    {
+        unique: true,
+        partialFilterExpression: { eventKey: { $type: "string" } },
+    }
 );
 
 export const CustomerNotificationModel = model(

@@ -4,7 +4,6 @@ export { FindProfessionalsPage } from "./FindProfessionalsPage";
 export { ProviderProfileDetailPage } from "./ProviderProfileDetailPage";
 export { ServiceRequestsPage } from "./ServiceRequestsPage";
 export { CustomerBookingsPage } from "./CustomerBookingsPage";
-export { ManpowerRequirementsPage } from "./ManpowerRequirementsPage";
 export { CustomerMessagesPage } from "./CustomerMessagesPage";
 export { CustomerNotificationsPage } from "./CustomerNotificationsPage";
 export { CustomerPaymentsPage } from "./CustomerPaymentsPage";

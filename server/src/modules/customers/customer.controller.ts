@@ -146,6 +146,10 @@ export class CustomerController {
                 maxPrice: parseQueryNum(q.maxPrice),
                 sortBy,
                 ...parseLocationContext(q),
+                acceptingOngoingEnquiries:
+                    parseQueryStr(q.acceptingOngoingEnquiries) === "true"
+                        ? true
+                        : undefined,
                 page: parseQueryNum(q.page),
                 limit: parseQueryNum(q.limit),
             };
@@ -173,6 +177,28 @@ export class CustomerController {
                 providerId,
                 parseLocationContext(q)
             );
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async checkProviderServiceability(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            getUserId(req);
+            const providerId = String(req.params?.providerId || "");
+            const latitude =
+                typeof req.body?.latitude === "number"
+                    ? req.body.latitude
+                    : Number(req.body?.latitude);
+            const longitude =
+                typeof req.body?.longitude === "number"
+                    ? req.body.longitude
+                    : Number(req.body?.longitude);
+            const data = await customerService.checkProviderServiceability(providerId, {
+                latitude: Number.isFinite(latitude) ? latitude : undefined,
+                longitude: Number.isFinite(longitude) ? longitude : undefined,
+            });
             res.status(200).json({ success: true, data });
         } catch (error) {
             next(error);
@@ -442,7 +468,10 @@ export class CustomerController {
     async createSupportTicket(req: Request, res: Response, next: NextFunction): Promise<void> {
         try {
             const userId = getUserId(req);
-            const data = await customerService.createSupportTicket(userId, req.body);
+            const files = Array.isArray(req.files)
+                ? (req.files as Express.Multer.File[])
+                : [];
+            const data = await customerService.createSupportTicket(userId, req.body, files);
             res.status(201).json({ success: true, data });
         } catch (error) {
             next(error);
@@ -454,6 +483,39 @@ export class CustomerController {
             const userId = getUserId(req);
             const data = await customerService.getSupportTickets(userId);
             res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async getSupportTicketMessages(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const data = await customerService.getSupportTicketMessages(
+                userId,
+                String(req.params?.ticketId || "")
+            );
+            res.status(200).json({ success: true, data });
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async sendSupportTicketMessage(req: Request, res: Response, next: NextFunction): Promise<void> {
+        try {
+            const userId = getUserId(req);
+            const senderName = (req as any).auth?.user?.fullName as string | undefined;
+            const files = Array.isArray(req.files)
+                ? (req.files as Express.Multer.File[])
+                : [];
+            const data = await customerService.sendSupportTicketMessage(
+                userId,
+                String(req.params?.ticketId || ""),
+                senderName,
+                String(req.body?.text || ""),
+                files
+            );
+            res.status(201).json({ success: true, data });
         } catch (error) {
             next(error);
         }

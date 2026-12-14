@@ -2,6 +2,8 @@ import express from "express";
 import { providerController } from "../modules/providers/provider.controller.js";
 import { authenticate } from "../middleware/authenticate.js";
 import { authorize } from "../middleware/authorize.js";
+import { requireTrustedOrigin } from "../middleware/trustedOrigin.js";
+import { memoryUpload, memoryDocumentUpload } from "../middleware/upload.js";
 import { validateBody } from "../middleware/validate.js";
 import {
     updateAvailabilitySchema,
@@ -10,6 +12,7 @@ import {
     adminUpdateKycSchema,
     respondRequestSchema,
     updateBookingStatusSchema,
+    bookingDirectionsSchema,
     createSupportTicketSchema,
 } from "../modules/providers/provider.validation.js";
 
@@ -27,6 +30,7 @@ providerRouter.get(
 
 providerRouter.put(
     "/availability",
+    requireTrustedOrigin,
     authorize("provider"),
     validateBody(updateAvailabilitySchema),
     providerController.updateAvailability.bind(providerController)
@@ -34,9 +38,26 @@ providerRouter.put(
 
 providerRouter.put(
     "/profile",
+    requireTrustedOrigin,
     authorize("provider"),
     validateBody(updateProfileSchema),
     providerController.updateProfile.bind(providerController)
+);
+
+providerRouter.patch(
+    "/profile",
+    requireTrustedOrigin,
+    authorize("provider"),
+    validateBody(updateProfileSchema),
+    providerController.updateProfile.bind(providerController)
+);
+
+providerRouter.post(
+    "/profile/avatar",
+    requireTrustedOrigin,
+    authorize("provider"),
+    memoryUpload.single("avatar"),
+    providerController.uploadAvatar.bind(providerController)
 );
 
 // KYC Verification
@@ -69,6 +90,13 @@ providerRouter.post(
     providerController.respondToRequest.bind(providerController)
 );
 
+// Schedule (Daily / Weekly dynamic intervals)
+providerRouter.get(
+    "/schedule",
+    authorize("provider"),
+    providerController.getSchedule.bind(providerController)
+);
+
 // Bookings & Lifecycle
 providerRouter.get(
     "/bookings",
@@ -81,6 +109,19 @@ providerRouter.put(
     authorize("provider"),
     validateBody(updateBookingStatusSchema),
     providerController.updateBookingStatus.bind(providerController)
+);
+
+providerRouter.get(
+    "/bookings/:bookingId/location",
+    authorize("provider"),
+    providerController.getBookingLocation.bind(providerController)
+);
+
+providerRouter.post(
+    "/bookings/:bookingId/directions",
+    authorize("provider"),
+    validateBody(bookingDirectionsSchema),
+    providerController.getBookingDirections.bind(providerController)
 );
 
 // Financials & Settlements
@@ -112,7 +153,9 @@ providerRouter.put(
 // Grievance & Support Tickets
 providerRouter.post(
     "/support",
+    requireTrustedOrigin,
     authorize("provider"),
+    memoryDocumentUpload.array("attachments", 3),
     validateBody(createSupportTicketSchema),
     providerController.createSupportTicket.bind(providerController)
 );
@@ -121,6 +164,20 @@ providerRouter.get(
     "/support",
     authorize("provider"),
     providerController.getSupportTickets.bind(providerController)
+);
+
+providerRouter.get(
+    "/support/:ticketId/messages",
+    authorize("provider"),
+    providerController.getSupportTicketMessages.bind(providerController)
+);
+
+providerRouter.post(
+    "/support/:ticketId/messages",
+    requireTrustedOrigin,
+    authorize("provider"),
+    memoryDocumentUpload.array("attachments", 3),
+    providerController.sendSupportTicketMessage.bind(providerController)
 );
 
 export default providerRouter;

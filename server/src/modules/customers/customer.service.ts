@@ -15,20 +15,33 @@ import {
     emitChatMessage,
     emitChatRead,
     emitCustomerNotificationRead,
+    emitProviderScheduleUpdated,
 } from "../../socket/chatEmitter.js";
 import { createCustomerNotification } from "./notificationDispatcher.js";
+import { supportTicketService } from "../support/supportTicket.service.js";
 import {
     BOOKING_STATUSES,
     PLATFORM_COMMISSION_PERCENT,
 } from "../providers/provider.constants.js";
 import { getPlatformPreferences } from "../admin/platformPreferences.model.js";
 import { categoryService } from "../categories/category.service.js";
+import { OngoingEngagementModel } from "../ongoingEnquiries/ongoingEngagement.model.js";
+import {
+    canQueryModel,
+    getEngagementOccurrenceForDate,
+    intervalsOverlap,
+    parseTimeToMinutes,
+    resolveOneTimeServiceDurationMinutes,
+} from "../ongoingEnquiries/recurringSchedule.service.js";
 import {
     haversineDistanceKm,
+    validateProviderServiceArea,
     locationService,
     resolveKnownCoordinates,
 } from "../locations/location.service.js";
-import { UserModel } from "../users/user.model.js";
+import { UserModel, resolveProviderDisplayName } from "../users/user.model.js";
+import { isProviderAvailableForSlot } from "../providers/provider.service.js";
+import { extractCustomerStartJobOtpView } from "../providers/startJobOtp.service.js";
 import {
     ServiceOfferModel,
     BookingModel,
@@ -42,6 +55,7 @@ import {
     SavedAddressModel,
     CustomerNotificationModel,
 } from "./customer.model.js";
+import { reviewService } from "../reviews/review.service.js";
 
 const ACTIVE_BOOKING_STATUSES = [
     "REQUESTED",
@@ -72,7 +86,7 @@ export const ADMIN_CANCELLATION_REQUIRED_BOOKING_STATUSES = [
 ];
 
 const PROVIDER_BOOKING_POPULATE =
-    "fullName mobile profilePhoto location.city providerProfile.mainCategory providerProfile.averageRating providerProfile.yearsExperience providerProfile.serviceArea";
+    "fullName mobile profilePhoto location.city providerProfile.organizationName providerProfile.mainCategory providerProfile.averageRating providerProfile.yearsExperience providerProfile.serviceArea";
 
 function escapeRegex(input: string): string {
     return input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -120,7 +134,8 @@ function toCustomerProfileDto(
 function formatBookingDto(
     b: any,
     reviewedSet?: Set<string>,
-    extra?: { subcategory?: string; description?: string }
+    extra?: { subcategory?: string; description?: string },
+    authenticatedCustomerId?: string
 ) {
     const prov = b.providerId && typeof b.providerId === "object" && "fullName" in b.providerId
         ? b.providerId
@@ -174,7 +189,7 @@ function formatBookingDto(
         description: extra?.description || undefined,
         providerId,
         providerName:
-            prov?.fullName ||
+            (prov ? resolveProviderDisplayName(prov) : null) ||
             (b.status === "REQUESTED"
                 ? "Awaiting Provider Assignment"
                 : "Assigned Provider"),
@@ -197,10 +212,28 @@ function formatBookingDto(
         paymentMethod: b.paymentMethod,
         paymentStatus: b.paymentStatus,
         settlementStatus: b.settlementStatus || "PENDING",
+        adminPaymentVerified: Boolean(b.adminPaymentVerified),
+        adminPaymentVerifiedAt: b.adminPaymentVerifiedAt
+            ? new Date(b.adminPaymentVerifiedAt).toISOString()
+            : undefined,
         paidAt: b.paidAt ? new Date(b.paidAt).toISOString() : undefined,
         transactionRef: b.transactionRef || undefined,
         confirmedAt: b.confirmedAt ? new Date(b.confirmedAt).toISOString() : undefined,
-        serviceOtp: b.serviceOtp,
+        serviceOtp: (() => {
+            const view = extractCustomerStartJobOtpView(b, authenticatedCustomerId);
+            if (view) return view.otp;
+            if (b.startJobOtp?.otpId) return undefined;
+            return b.serviceOtp && b.serviceOtp !== "4920" ? b.serviceOtp : undefined;
+        })(),
+        startJobOtp: (() => {
+            const view = extractCustomerStartJobOtpView(b, authenticatedCustomerId);
+            if (!view) return undefined;
+            return {
+                expiresAt: view.expiresAt,
+                generatedAt: view.generatedAt,
+                attemptsRemaining: view.attemptsRemaining,
+            };
+        })(),
         status: b.status,
         hasReview: reviewedSet ? reviewedSet.has(b.bookingId) : b.status === "RATING_COMPLETED",
         canCancel,
@@ -384,15 +417,28 @@ export class CustomerService {
             throw new ApiError(404, "CUSTOMER_NOT_FOUND", "Customer account not found.");
         }
 
+        const overviewBookingsQuery = BookingModel.find({ customerId: user._id });
+        const overviewBookingsExec =
+            typeof (overviewBookingsQuery as any)?.select === "function"
+                ? overviewBookingsQuery.select("+startJobOtp.encryptedOtp")
+                : overviewBookingsQuery;
+
         const [bookings, offers, manpowerReqs, reviews] = await Promise.all([
-            BookingModel.find({ customerId: user._id })
+            overviewBookingsExec
                 .populate("providerId", "fullName mobile profilePhoto providerProfile.mainCategory")
                 .sort({ createdAt: -1 }),
             ServiceOfferModel.find({ customerId: user._id })
                 .populate("providerId", "fullName mobile providerProfile.averageRating")
                 .sort({ createdAt: -1 }),
             ManpowerRequirementModel.find({ customerId: user._id }).sort({ createdAt: -1 }),
-            CustomerReviewModel.find({ customerId: user._id }).select("bookingId").lean(),
+            CustomerReviewModel.find({
+                $or: [
+                    { reviewerId: user._id, reviewerRole: "customer" },
+                    { customerId: user._id, reviewerRole: { $exists: false } },
+                ],
+            })
+                .select("bookingId")
+                .lean(),
         ]);
 
         const reviewedSet = new Set(reviews.map((r) => r.bookingId));
@@ -412,11 +458,11 @@ export class CustomerService {
         const upcomingBookings = bookings
             .filter((b) => ACTIVE_BOOKING_STATUSES.includes(b.status))
             .slice(0, 3)
-            .map((b) => formatBookingDto(b, reviewedSet));
+            .map((b) => formatBookingDto(b, reviewedSet, undefined, userId));
 
         const recentBookings = bookings
             .slice(0, 5)
-            .map((b) => formatBookingDto(b, reviewedSet));
+            .map((b) => formatBookingDto(b, reviewedSet, undefined, userId));
 
         return {
             customer: toCustomerProfileDto(user, stats),
@@ -620,6 +666,7 @@ export class CustomerService {
         location?: string;
         latitude?: number;
         longitude?: number;
+        acceptingOngoingEnquiries?: boolean;
         page?: number;
         limit?: number;
     }) {
@@ -630,6 +677,9 @@ export class CustomerService {
             approvalStatus: { $in: ["approved", null] },
             "providerProfile.kycStatus": "verified",
         };
+        if (filter?.acceptingOngoingEnquiries === true) {
+            query["providerProfile.acceptingOngoingEnquiries"] = true;
+        }
 
         const rawCategory = (filter?.serviceType || filter?.category || "").trim();
         if (rawCategory && rawCategory.toLowerCase() !== "all") {
@@ -690,7 +740,18 @@ export class CustomerService {
         const providerIds = providers.map((p) => p._id);
         const [reviewStats, bookingStats] = await Promise.all([
             CustomerReviewModel.aggregate([
-                { $match: { providerId: { $in: providerIds } } },
+                {
+                    $match: {
+                        providerId: { $in: providerIds },
+                        moderationStatus: {
+                            $in: ["PUBLISHED", "HIDDEN", "FLAGGED", "REVISION_REQUIRED", null],
+                        },
+                        $or: [
+                            { revieweeRole: "provider" },
+                            { reviewerRole: { $exists: false } },
+                        ],
+                    },
+                },
                 {
                     $group: {
                         _id: "$providerId",
@@ -759,8 +820,11 @@ export class CustomerService {
 
             return {
                 id: pid,
-                fullName: p.fullName,
+                fullName: resolveProviderDisplayName(p),
+                organizationName: pp.organizationName || undefined,
                 profilePhoto: p.profilePhoto?.secureUrl || "",
+                travelRadiusKm:
+                    typeof pp.travelRadiusKm === "number" ? pp.travelRadiusKm : undefined,
                 mainCategory: pp.mainCategory || "",
                 additionalCategories: Array.isArray(pp.additionalCategories)
                     ? pp.additionalCategories
@@ -783,6 +847,7 @@ export class CustomerService {
                 workingStart: pp.workingStart || "",
                 workingEnd: pp.workingEnd || "",
                 kycVerified: pp.kycStatus === "verified",
+                acceptingOngoingEnquiries: pp.acceptingOngoingEnquiries === true,
                 distanceKm,
                 bio: pp.bio || "",
                 location: {
@@ -945,7 +1010,16 @@ export class CustomerService {
         }
 
         const [reviews, completedBookingsCount] = await Promise.all([
-            CustomerReviewModel.find({ providerId: provider._id })
+            CustomerReviewModel.find({
+                providerId: provider._id,
+                moderationStatus: {
+                    $in: ["PUBLISHED", "HIDDEN", "FLAGGED", "REVISION_REQUIRED", null],
+                },
+                $or: [
+                    { revieweeRole: "provider" },
+                    { reviewerRole: { $exists: false } },
+                ],
+            })
                 .sort({ createdAt: -1 })
                 .limit(25)
                 .lean(),
@@ -954,6 +1028,20 @@ export class CustomerService {
                 status: { $in: [...COMPLETED_BOOKING_STATUSES] },
             } as any),
         ]);
+
+        const ratingDistribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+        for (const r of reviews) {
+            const star = Math.min(5, Math.max(1, Math.round(Number(r.rating || 0)))) as
+                | 1
+                | 2
+                | 3
+                | 4
+                | 5;
+            ratingDistribution[star] += 1;
+        }
+        const publishedReviews = reviews.filter(
+            (r: any) => !r.moderationStatus || r.moderationStatus === "PUBLISHED"
+        );
 
         const pp = (provider.providerProfile || {}) as Record<string, any>;
         const completedCount =
@@ -1011,8 +1099,11 @@ export class CustomerService {
 
         return {
             id: provider.id as string,
-            fullName: provider.fullName,
+            fullName: resolveProviderDisplayName(provider),
+            organizationName: pp.organizationName || undefined,
             profilePhoto: provider.profilePhoto?.secureUrl || "",
+            travelRadiusKm:
+                typeof pp.travelRadiusKm === "number" ? pp.travelRadiusKm : undefined,
             mainCategory: pp.mainCategory || "",
             additionalCategories: Array.isArray(pp.additionalCategories)
                 ? pp.additionalCategories
@@ -1022,6 +1113,7 @@ export class CustomerService {
                 typeof pp.yearsExperience === "number" ? pp.yearsExperience : 0,
             averageRating: avgFromReviews,
             reviewCount,
+            ratingDistribution,
             completedJobsCount: completedCount,
             expectedCharges:
                 typeof pp.expectedCharges === "number" ? pp.expectedCharges : 0,
@@ -1042,19 +1134,75 @@ export class CustomerService {
                 state: provider.location?.state || "",
                 pinCode: provider.location?.pinCode || "",
             },
-            reviews: reviews.map((r) => ({
+            reviews: publishedReviews.map((r) => ({
                 id: String(r._id),
                 reviewId: r.reviewId,
                 bookingId: r.bookingId,
                 customerName: r.customerName,
                 serviceName: r.serviceName,
                 rating: r.rating,
-                comment: r.comment,
+                comment: (r as any).filteredComment ?? r.comment ?? "",
                 verifiedBooking: Boolean(r.verifiedBooking),
                 providerReply: r.providerReply || undefined,
                 date: r.createdAt ? new Date(r.createdAt).toISOString() : "",
             })),
         };
+    }
+
+    async checkProviderServiceability(
+        providerId: string,
+        location: { latitude?: number; longitude?: number }
+    ): Promise<{
+        serviceable: boolean;
+        distanceKm?: number;
+        travelRadiusKm?: number;
+        code?: string;
+        message?: string;
+    }> {
+        if (!Types.ObjectId.isValid(providerId)) {
+            throw new ApiError(400, "INVALID_PROVIDER_ID", "Selected provider ID is invalid.");
+        }
+        const provider = await UserModel.findOne({
+            _id: providerId,
+            role: "provider",
+            status: "active",
+            accountStatus: { $in: ["active", null] },
+            approvalStatus: { $in: ["approved", null] },
+            "providerProfile.kycStatus": "verified",
+        })
+            .select("location.latitude location.longitude providerProfile.coordinates providerProfile.workingLocation providerProfile.travelRadiusKm")
+            .lean();
+
+        if (!provider) {
+            throw new ApiError(
+                404,
+                "PREFERRED_PROVIDER_NOT_FOUND",
+                "The requested provider is not active or KYC-verified."
+            );
+        }
+
+        try {
+            const result = validateProviderServiceArea(provider as any, location);
+            return {
+                serviceable: true,
+                distanceKm: result.distanceKm,
+                travelRadiusKm: result.travelRadiusKm,
+            };
+        } catch (err: any) {
+            if (
+                err instanceof ApiError &&
+                (err.code === "SERVICE_AREA_NOT_COVERED" ||
+                    err.code === "PROVIDER_LOCATION_NOT_CONFIGURED" ||
+                    err.code === "PROVIDER_RADIUS_NOT_CONFIGURED")
+            ) {
+                return {
+                    serviceable: false,
+                    code: err.code,
+                    message: err.message,
+                };
+            }
+            throw err;
+        }
     }
 
     /**
@@ -1075,6 +1223,12 @@ export class CustomerService {
             String(data.preferredDate || ""),
             String(data.preferredTime || ""),
             urgency
+        );
+
+        const resolvedCatalogue = await categoryService.validateActiveServiceSelection(
+            String(data.category || ""),
+            data.serviceName ? String(data.serviceName) : undefined,
+            data.subcategory ? String(data.subcategory) : undefined
         );
 
         // Validate & upload optional photo/video attachments
@@ -1133,13 +1287,22 @@ export class CustomerService {
         const expiresAt = new Date(Date.now() + timeoutMs);
 
         const safeCategory = new RegExp(
-            `^${escapeRegex(String(data.category || "").trim())}$`,
+            `^${escapeRegex(String(resolvedCatalogue.categoryName || data.category || "").trim())}$`,
             "i"
         );
         const safeCategoryNorm = new RegExp(
-            `^${escapeRegex(String(data.category || "").replace(/-/g, " ").trim())}$`,
+            `^${escapeRegex(String(resolvedCatalogue.categoryName || data.category || "").replace(/-/g, " ").trim())}$`,
             "i"
         );
+        const safeServiceSkill = data.serviceName
+            ? new RegExp(`^${escapeRegex(String(data.serviceName).trim())}$`, "i")
+            : null;
+        const safeSubSkill = resolvedCatalogue.subcategoryName || data.subcategory
+            ? new RegExp(
+                  `^${escapeRegex(String(resolvedCatalogue.subcategoryName || data.subcategory).trim())}$`,
+                  "i"
+              )
+            : null;
 
         // Reuse existing provider eligibility rules: ACTIVE, APPROVED, KYC VERIFIED & available
         const rawCandidates = await UserModel.find({
@@ -1155,6 +1318,8 @@ export class CustomerService {
                 { "providerProfile.mainCategory": safeCategoryNorm },
                 { "providerProfile.additionalCategories": safeCategory },
                 { "providerProfile.additionalCategories": safeCategoryNorm },
+                ...(safeServiceSkill ? [{ "providerProfile.skills": safeServiceSkill }] : []),
+                ...(safeSubSkill ? [{ "providerProfile.skills": safeSubSkill }] : []),
             ],
         }).limit(50);
 
@@ -1171,56 +1336,185 @@ export class CustomerService {
             ? String(data.preferredProviderId).trim()
             : undefined;
 
-        const evaluated = rawCandidates
-            .map((cand) => {
-                const pp = (cand.providerProfile || {}) as Record<string, any>;
-                const provCoords = resolveKnownCoordinates({
-                    latitude: (cand.location as any)?.latitude,
-                    longitude: (cand.location as any)?.longitude,
-                    pinCode: cand.location?.pinCode,
-                    city: cand.location?.city,
-                    district: cand.location?.district,
-                    area: pp.serviceArea,
-                });
-                const dist =
-                    requestCoords && provCoords
-                        ? haversineDistanceKm(
-                              requestCoords.lat,
-                              requestCoords.lng,
-                              provCoords.lat,
-                              provCoords.lng
-                          )
-                        : null;
+        const reqStartMins = parseTimeToMinutes(data.preferredTime);
+        const reqDurationMins = await resolveOneTimeServiceDurationMinutes({
+            serviceName: data.serviceName,
+            category: data.category,
+        });
 
-                const exactPinMatch = Boolean(targetPin && cand.location?.pinCode === targetPin);
-                const cityMatch = Boolean(
-                    targetCity &&
-                        (cand.location?.city?.toLowerCase() === targetCity ||
-                            String(pp.serviceArea || "").toLowerCase().includes(targetCity))
+        let provider: any = undefined;
+        let matchedDist: number | null = null;
+        let evaluated: Array<{ cand: any; dist: number | null; withinRadius: boolean; score: number }> = [];
+
+        if (preferredProviderId) {
+            if (!Types.ObjectId.isValid(preferredProviderId)) {
+                throw new ApiError(400, "INVALID_PROVIDER_ID", "Selected provider ID is invalid.");
+            }
+            const prefProvider = await UserModel.findOne({
+                _id: preferredProviderId,
+                role: "provider",
+                status: "active",
+                accountStatus: { $in: ["active", null] },
+                approvalStatus: { $in: ["approved", null] },
+                "providerProfile.kycStatus": "verified",
+            });
+            if (!prefProvider) {
+                throw new ApiError(
+                    404,
+                    "PREFERRED_PROVIDER_NOT_FOUND",
+                    "The requested provider is not active or KYC-verified."
                 );
-                const withinRadius =
-                    dist !== null ? dist <= secondaryRadiusKm : exactPinMatch || cityMatch || !requestCoords;
+            }
+            const pp = (prefProvider.providerProfile || {}) as Record<string, any>;
+            if (pp.isAvailable === false || pp.availability === "unavailable") {
+                throw new ApiError(
+                    409,
+                    "PREFERRED_PROVIDER_UNAVAILABLE",
+                    `${prefProvider.fullName} is currently offline or unavailable for new bookings.`
+                );
+            }
+            if (!isProviderAvailableForSlot(pp, data.preferredDate, data.preferredTime, urgency)) {
+                throw new ApiError(
+                    409,
+                    "PREFERRED_PROVIDER_UNAVAILABLE",
+                    `${prefProvider.fullName} is not available at ${data.preferredDate} ${data.preferredTime}. Please choose another time slot or submit without selecting a specific provider.`
+                );
+            }
 
-                let score = 0;
-                if (preferredProviderId && (cand.id === preferredProviderId || String(cand._id) === preferredProviderId)) {
-                    score += 50;
+            const existingBookingConflict =
+                canQueryModel(BookingModel)
+                    ? await BookingModel.findOne({
+                          providerId: prefProvider._id,
+                          scheduledDate: data.preferredDate,
+                          scheduledTime: data.preferredTime,
+                          status: { $in: ACTIVE_BOOKING_STATUSES },
+                      } as any)
+                          .select("bookingId")
+                          .lean()
+                    : null;
+            if (existingBookingConflict) {
+                throw new ApiError(
+                    409,
+                    "PREFERRED_PROVIDER_BUSY",
+                    `${prefProvider.fullName} already has a conflicting booking at ${data.preferredDate} ${data.preferredTime}.`
+                );
+            }
+
+            if (reqStartMins !== null && canQueryModel(OngoingEngagementModel)) {
+                const activeOngoing = await OngoingEngagementModel.find({
+                    providerId: prefProvider._id,
+                    status: "ACTIVE",
+                })
+                    .select("providerId agreedFrequency startDate endDate durationType recurringSchedule")
+                    .lean();
+                const reqEndMins = reqStartMins + reqDurationMins;
+                for (const eng of activeOngoing as any[]) {
+                    const occ = getEngagementOccurrenceForDate(eng, data.preferredDate);
+                    if (occ && intervalsOverlap(reqStartMins, reqEndMins, occ.startMinutes, occ.endMinutes)) {
+                        throw new ApiError(
+                            409,
+                            "PREFERRED_PROVIDER_BUSY",
+                            `${prefProvider.fullName} has an ongoing schedule commitment at ${data.preferredDate} ${data.preferredTime}.`
+                        );
+                    }
                 }
-                if (exactPinMatch) score += 10;
-                if (cityMatch) score += 6;
-                if (dist !== null) {
-                    if (dist <= primaryRadiusKm) score += 8;
-                    else if (dist <= secondaryRadiusKm) score += 4;
+            }
+
+            const customerLat =
+                typeof data.latitude === "number" ? data.latitude : requestCoords?.lat;
+            const customerLng =
+                typeof data.longitude === "number" ? data.longitude : requestCoords?.lng;
+            const areaCheck = validateProviderServiceArea(prefProvider, {
+                latitude: customerLat,
+                longitude: customerLng,
+            });
+            matchedDist = areaCheck.distanceKm;
+
+            provider = prefProvider;
+            evaluated = [{ cand: prefProvider, dist: matchedDist, withinRadius: true, score: 100 }];
+        } else {
+            const baseScheduleFiltered = rawCandidates.filter((cand) =>
+                isProviderAvailableForSlot(
+                    cand.providerProfile,
+                    data.preferredDate,
+                    data.preferredTime,
+                    urgency
+                )
+            );
+
+            let ongoingBusyProviderIds = new Set<string>();
+            if (
+                baseScheduleFiltered.length > 0 &&
+                reqStartMins !== null &&
+                canQueryModel(OngoingEngagementModel)
+            ) {
+                const activeOngoing = await OngoingEngagementModel.find({
+                    providerId: { $in: baseScheduleFiltered.map((c) => c._id) },
+                    status: "ACTIVE",
+                })
+                    .select("providerId agreedFrequency startDate endDate durationType recurringSchedule")
+                    .lean();
+                const reqEndMins = reqStartMins + reqDurationMins;
+                for (const eng of activeOngoing as any[]) {
+                    const occ = getEngagementOccurrenceForDate(eng, data.preferredDate);
+                    if (occ && intervalsOverlap(reqStartMins, reqEndMins, occ.startMinutes, occ.endMinutes)) {
+                        ongoingBusyProviderIds.add(String(eng.providerId));
+                    }
                 }
-                if (typeof pp.averageRating === "number") score += pp.averageRating;
+            }
 
-                return { cand, dist, withinRadius, score };
-            })
-            .filter((item) => item.withinRadius)
-            .sort((a, b) => b.score - a.score);
+            const scheduleFilteredCandidates = baseScheduleFiltered.filter(
+                (cand) => !ongoingBusyProviderIds.has(String(cand._id))
+            );
 
-        const topMatch = evaluated[0];
-        const provider = topMatch?.cand;
-        const matchedDist = topMatch?.dist ?? null;
+            evaluated = scheduleFilteredCandidates
+                .map((cand) => {
+                    const pp = (cand.providerProfile || {}) as Record<string, any>;
+                    const provCoords = resolveKnownCoordinates({
+                        latitude: (cand.location as any)?.latitude,
+                        longitude: (cand.location as any)?.longitude,
+                        pinCode: cand.location?.pinCode,
+                        city: cand.location?.city,
+                        district: cand.location?.district,
+                        area: pp.serviceArea,
+                    });
+                    const dist =
+                        requestCoords && provCoords
+                            ? haversineDistanceKm(
+                                  requestCoords.lat,
+                                  requestCoords.lng,
+                                  provCoords.lat,
+                                  provCoords.lng
+                              )
+                            : null;
+
+                    const exactPinMatch = Boolean(targetPin && cand.location?.pinCode === targetPin);
+                    const cityMatch = Boolean(
+                        targetCity &&
+                            (cand.location?.city?.toLowerCase() === targetCity ||
+                                String(pp.serviceArea || "").toLowerCase().includes(targetCity))
+                    );
+                    const withinRadius =
+                        dist !== null ? dist <= secondaryRadiusKm : exactPinMatch || cityMatch || !requestCoords;
+
+                    let score = 0;
+                    if (exactPinMatch) score += 10;
+                    if (cityMatch) score += 6;
+                    if (dist !== null) {
+                        if (dist <= primaryRadiusKm) score += 8;
+                        else if (dist <= secondaryRadiusKm) score += 4;
+                    }
+                    if (typeof pp.averageRating === "number") score += pp.averageRating;
+
+                    return { cand, dist, withinRadius, score };
+                })
+                .filter((item) => item.withinRadius)
+                .sort((a, b) => b.score - a.score);
+
+            const topMatch = evaluated[0];
+            provider = topMatch?.cand;
+            matchedDist = topMatch?.dist ?? null;
+        }
 
         let radiusTierKm = secondaryRadiusKm;
         if (matchedDist !== null && matchedDist <= primaryRadiusKm) {
@@ -1234,9 +1528,21 @@ export class CustomerService {
                   data.city || `PIN ${data.pinCode}`
               }.`;
 
-        const formattedAddress = [data.address, data.city, data.pinCode]
-            .filter(Boolean)
-            .join(", ");
+        const formattedAddress =
+            (typeof data.formattedAddress === "string" && data.formattedAddress.trim()) ||
+            [data.address, data.city, data.pinCode].filter(Boolean).join(", ");
+        const hasValidCoords =
+            typeof data.latitude === "number" &&
+            typeof data.longitude === "number" &&
+            Number.isFinite(data.latitude) &&
+            Number.isFinite(data.longitude) &&
+            !(data.latitude === 0 && data.longitude === 0);
+        const locationCoords = hasValidCoords
+            ? {
+                  type: "Point" as const,
+                  coordinates: [data.longitude as number, data.latitude as number],
+              }
+            : undefined;
 
         const parsedBudget =
             typeof data.budget === "number" && Number.isFinite(data.budget)
@@ -1256,6 +1562,11 @@ export class CustomerService {
         const commission = Math.round((bookingAmount * commissionRate) / 100);
         const providerNet = bookingAmount - commission;
 
+        const resolvedServiceDurationMinutes = await resolveOneTimeServiceDurationMinutes({
+            serviceName: resolvedCatalogue.serviceName || data.serviceName,
+            category: resolvedCatalogue.categoryName || data.category,
+        });
+
         const booking = await BookingModel.create({
             bookingId,
             offerId,
@@ -1268,6 +1579,7 @@ export class CustomerService {
             address: formattedAddress,
             scheduledDate: data.preferredDate,
             scheduledTime: data.preferredTime,
+            durationMinutes: resolvedServiceDurationMinutes,
             amount: bookingAmount,
             commission,
             providerNet,
@@ -1296,19 +1608,26 @@ export class CustomerService {
                 preferredProviderId && Types.ObjectId.isValid(preferredProviderId)
                     ? preferredProviderId
                     : undefined,
-            serviceName: data.serviceName,
-            category: data.category,
-            subcategory: data.subcategory,
+            serviceId: resolvedCatalogue.serviceId,
+            serviceName: resolvedCatalogue.serviceName || data.serviceName,
+            categoryId: resolvedCatalogue.categoryId,
+            category: resolvedCatalogue.categoryName || data.category,
+            subcategoryId: resolvedCatalogue.subcategoryId,
+            subcategory: resolvedCatalogue.subcategoryName || data.subcategory,
             description: data.description,
             address: formattedAddress,
+            formattedAddress,
+            placeId: typeof data.placeId === "string" && data.placeId.trim() ? data.placeId.trim() : undefined,
             city: data.city,
             pinCode: data.pinCode,
-            latitude: typeof data.latitude === "number" ? data.latitude : undefined,
-            longitude: typeof data.longitude === "number" ? data.longitude : undefined,
+            latitude: hasValidCoords ? data.latitude : undefined,
+            longitude: hasValidCoords ? data.longitude : undefined,
+            locationCoords,
             distanceKm: typeof matchedDist === "number" ? matchedDist : undefined,
             urgency,
             requestedDate: data.preferredDate,
             preferredTime: data.preferredTime,
+            durationMinutes: resolvedServiceDurationMinutes,
             budget: parsedBudget,
             mediaAttachments,
             questionResponses: Array.isArray(data.questionResponses)
@@ -1341,6 +1660,13 @@ export class CustomerService {
         );
 
         if (provider) {
+            emitProviderScheduleUpdated(String(provider._id), {
+                reason: "BOOKING_ASSIGNED",
+                offerId,
+                bookingId: booking.bookingId,
+                scheduledDate: booking.scheduledDate,
+                updatedAt: new Date().toISOString(),
+            });
             await ProviderNotificationModel.create({
                 recipientId: provider._id,
                 type: "OFFER",
@@ -1453,6 +1779,12 @@ export class CustomerService {
                 ? offer.providerId._id
                 : offer.providerId;
         if (assignedProviderId) {
+            emitProviderScheduleUpdated(String(assignedProviderId), {
+                reason: "BOOKING_CANCELLED",
+                offerId: offer.offerId,
+                scheduledDate: offer.requestedDate,
+                updatedAt: new Date().toISOString(),
+            });
             await ProviderNotificationModel.create({
                 recipientId: assignedProviderId,
                 type: "BOOKING",
@@ -1523,23 +1855,30 @@ export class CustomerService {
 
         const [bookings, reviews] = await Promise.all([
             BookingModel.find(query)
+                .select("+startJobOtp.encryptedOtp")
                 .populate("providerId", PROVIDER_BOOKING_POPULATE)
                 .sort({ createdAt: -1 }),
-            CustomerReviewModel.find({ customerId: userId }).select("bookingId").lean(),
+            CustomerReviewModel.find({
+                $or: [
+                    { reviewerId: userId, reviewerRole: "customer" },
+                    { customerId: userId, reviewerRole: { $exists: false } },
+                ],
+            })
+                .select("bookingId")
+                .lean(),
         ]);
 
         const reviewedSet = new Set(reviews.map((r) => r.bookingId));
-        return bookings.map((b) => formatBookingDto(b, reviewedSet));
+        return bookings.map((b) => formatBookingDto(b, reviewedSet, undefined, userId));
     }
 
     /**
      * Get single booking detail owned by authenticated Customer
      */
     async getBookingById(userId: string, bookingId: string) {
-        const booking = await BookingModel.findOne({ bookingId, customerId: userId }).populate(
-            "providerId",
-            PROVIDER_BOOKING_POPULATE
-        );
+        const booking = await BookingModel.findOne({ bookingId, customerId: userId })
+            .select("+startJobOtp.encryptedOtp")
+            .populate("providerId", PROVIDER_BOOKING_POPULATE);
         if (!booking) {
             throw new ApiError(404, "BOOKING_NOT_FOUND", "Booking not found.");
         }
@@ -1557,7 +1896,7 @@ export class CustomerService {
         return formatBookingDto(booking, reviewedSet, {
             subcategory: linkedOffer?.subcategory || undefined,
             description: linkedOffer?.description || undefined,
-        });
+        }, userId);
     }
 
     /**
@@ -1700,6 +2039,12 @@ export class CustomerService {
                 ? (booking.providerId as any)._id
                 : booking.providerId;
         if (assignedProviderId) {
+            emitProviderScheduleUpdated(String(assignedProviderId), {
+                reason: "BOOKING_CANCELLED",
+                bookingId: booking.bookingId,
+                scheduledDate: booking.scheduledDate,
+                updatedAt: new Date().toISOString(),
+            });
             await ProviderNotificationModel.create({
                 recipientId: assignedProviderId,
                 type: "BOOKING",
@@ -1831,129 +2176,20 @@ export class CustomerService {
     }
 
     /**
-     * Submit Review for an eligible PAYMENT_COMPLETED booking and update Provider rating in MongoDB
+     * Submit Review for an eligible confirmed booking (independent of payment status)
      */
     async createReview(
         userId: string,
         data: { bookingId: string; rating: number; comment?: string }
     ) {
-        const user = await UserModel.findById(userId);
-        if (!user) {
-            throw new ApiError(404, "CUSTOMER_NOT_FOUND", "Customer account not found.");
-        }
-
-        const booking = await BookingModel.findOne({
-            bookingId: data.bookingId,
-            customerId: user._id,
-        }).populate("providerId", "fullName");
-
-        if (!booking) {
-            throw new ApiError(404, "BOOKING_NOT_FOUND", "Eligible completed booking not found.");
-        }
-
-        const existingReview = await CustomerReviewModel.exists({
-            bookingId: data.bookingId,
-            customerId: user._id,
-        });
-        if (existingReview || booking.status === "RATING_COMPLETED") {
-            throw new ApiError(409, "ALREADY_REVIEWED", "You have already reviewed this booking.");
-        }
-
-        if (booking.status !== "PAYMENT_COMPLETED") {
-            throw new ApiError(
-                400,
-                "PAYMENT_REQUIRED_FOR_REVIEW",
-                "Reviews can only be submitted after payment is completed (PAYMENT_COMPLETED)."
-            );
-        }
-
-        const prov =
-            booking.providerId && typeof booking.providerId === "object" && "fullName" in booking.providerId
-                ? (booking.providerId as any)
-                : null;
-        const providerId = prov?._id || booking.providerId;
-        const providerName = prov?.fullName || "Service Provider";
-        const cleanComment = typeof data.comment === "string" ? data.comment.trim() : "";
-
-        const reviewId = `REV-${Math.floor(1000 + Math.random() * 9000)}-${Date.now().toString().slice(-3)}`;
-        let review;
-        try {
-            review = await CustomerReviewModel.create({
-                reviewId,
-                bookingId: data.bookingId,
-                customerId: user._id,
-                customerName: user.fullName,
-                providerId,
-                providerName,
-                serviceName: booking.serviceName,
-                rating: data.rating,
-                comment: cleanComment,
-                verifiedBooking: true,
-            });
-        } catch (err: any) {
-            if (err?.code === 11000) {
-                throw new ApiError(
-                    409,
-                    "ALREADY_REVIEWED",
-                    "You have already reviewed this booking."
-                );
-            }
-            throw err;
-        }
-
-        booking.status = "RATING_COMPLETED";
-        booking.timeline.push({
-            status: "RATING_COMPLETED",
-            timestamp: new Date(),
-            note: `${data.rating}★ review submitted by customer.`,
-        });
-        await booking.save();
-
-        // Update provider's real aggregate rating in MongoDB
-        if (providerId) {
-            const [agg] = await CustomerReviewModel.aggregate([
-                { $match: { providerId: new Types.ObjectId(String(providerId)) } },
-                { $group: { _id: "$providerId", avgRating: { $avg: "$rating" } } },
-            ]);
-            if (agg) {
-                await UserModel.updateOne(
-                    { _id: providerId },
-                    { $set: { "providerProfile.averageRating": Number(agg.avgRating.toFixed(2)) } }
-                ).catch(() => {});
-            }
-        }
-
-        return {
-            id: String(review._id),
-            reviewId: review.reviewId,
-            bookingId: review.bookingId,
-            serviceName: review.serviceName,
-            providerName: review.providerName,
-            rating: review.rating,
-            comment: review.comment,
-            date: review.createdAt ? new Date(review.createdAt).toISOString() : "",
-            verifiedBooking: review.verifiedBooking,
-            providerReply: review.providerReply || undefined,
-        };
+        return reviewService.submitReview(userId, "customer", data);
     }
 
     /**
      * Get Reviews authored by authenticated Customer
      */
     async getReviews(userId: string) {
-        const reviews = await CustomerReviewModel.find({ customerId: userId }).sort({ createdAt: -1 });
-        return reviews.map((r) => ({
-            id: String(r._id),
-            reviewId: r.reviewId,
-            bookingId: r.bookingId,
-            serviceName: r.serviceName,
-            providerName: r.providerName,
-            rating: r.rating,
-            comment: r.comment,
-            date: r.createdAt ? new Date(r.createdAt).toISOString() : "",
-            verifiedBooking: r.verifiedBooking,
-            providerReply: r.providerReply || undefined,
-        }));
+        return reviewService.getSubmittedReviews(userId);
     }
 
     /**
@@ -2446,59 +2682,40 @@ export class CustomerService {
     /**
      * Create Support Grievance Complaint
      */
-    async createSupportTicket(userId: string, data: any) {
-        const ticketId = `TKT-${Math.floor(1000 + Math.random() * 9000)}-${Date.now().toString().slice(-3)}`;
-        const ticket = await SupportTicketModel.create({
-            ticketId,
-            providerId: userId, // polymorphic creator id
-            category: data.category,
-            subject: data.subject,
-            description: data.description,
-            bookingId: data.bookingId || undefined,
-            status: "OPEN",
-        });
-
-        await createCustomerNotification(
-            userId,
-            "SYSTEM",
-            `Support Ticket Opened: #${ticketId}`,
-            `Your support complaint "${data.subject}" has been logged with the NEXORA team.`,
-            "/customer/support",
-            {
-                emailEventType: "COMPLAINT_UPDATED",
-                idempotencyKey: `ticket-open-${ticketId}`,
-            }
-        );
-
-        return {
-            id: String(ticket._id),
-            ticketId: ticket.ticketId,
-            category: ticket.category,
-            subject: ticket.subject,
-            description: ticket.description,
-            bookingId: ticket.bookingId || undefined,
-            status: ticket.status,
-            createdAt: ticket.createdAt ? new Date(ticket.createdAt).toISOString() : "",
-            resolutionNote: ticket.adminRemarks || undefined,
-        };
+    async createSupportTicket(
+        userId: string,
+        data: any,
+        files: Express.Multer.File[] = []
+    ) {
+        return supportTicketService.createTicket(userId, "customer", data, files);
     }
 
     /**
      * Get Support Tickets for authenticated Customer
      */
     async getSupportTickets(userId: string) {
-        const docs = await SupportTicketModel.find({ providerId: userId }).sort({ createdAt: -1 });
-        return docs.map((t) => ({
-            id: String(t._id),
-            ticketId: t.ticketId,
-            category: t.category,
-            subject: t.subject,
-            description: t.description,
-            bookingId: t.bookingId || undefined,
-            status: t.status,
-            createdAt: t.createdAt ? new Date(t.createdAt).toISOString() : "",
-            resolutionNote: t.adminRemarks || undefined,
-        }));
+        return supportTicketService.getUserTickets(userId);
+    }
+
+    async getSupportTicketMessages(userId: string, ticketId: string) {
+        return supportTicketService.getTicketMessages(ticketId, userId, "customer");
+    }
+
+    async sendSupportTicketMessage(
+        userId: string,
+        ticketId: string,
+        senderName: string | undefined,
+        text: string,
+        files: Express.Multer.File[] = []
+    ) {
+        return supportTicketService.sendTicketMessage(
+            ticketId,
+            userId,
+            "customer",
+            senderName,
+            text,
+            files
+        );
     }
 }
 

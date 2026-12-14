@@ -30,7 +30,11 @@ export function errorHandler(
         return;
     }
 
-    const maybeMulterError = error as { name?: string; code?: string; message?: string };
+    const maybeMulterError = error as {
+        name?: string;
+        code?: string;
+        message?: string;
+    };
     if (maybeMulterError?.name === "MulterError") {
         const message =
             maybeMulterError.code === "LIMIT_FILE_SIZE"
@@ -45,14 +49,28 @@ export function errorHandler(
         });
         return;
     }
-
-    const maybeMongoError = error as { code?: number; name?: string };
+    const maybeMongoError = error as {
+        code?: number;
+        name?: string;
+        keyPattern?: Record<string, unknown>;
+        keyValue?: Record<string, unknown>;
+    };
     if (maybeMongoError?.code === 11000) {
+        const keys = Object.keys(
+            maybeMongoError.keyPattern || maybeMongoError.keyValue || {}
+        );
+        const isAccountDuplicate =
+            keys.length === 0 ||
+            keys.includes("email") ||
+            keys.includes("normalizedEmail") ||
+            keys.includes("mobile");
         res.status(409).json({
             success: false,
             error: {
-                code: "DUPLICATE_ACCOUNT",
-                message: "An account with these details already exists.",
+                code: isAccountDuplicate ? "DUPLICATE_ACCOUNT" : "DUPLICATE_RECORD",
+                message: isAccountDuplicate
+                    ? "An account with these details already exists."
+                    : "A record with these unique details already exists.",
             },
         });
         return;

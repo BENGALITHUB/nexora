@@ -6,8 +6,10 @@ import {
     LoaderCircle,
     LockKeyhole,
     RotateCcw,
+    Shield,
     UserRound,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import {
     useRef,
     type ClipboardEvent,
@@ -43,7 +45,7 @@ export function AccountTypeSelector({
             <legend className="mb-2.5 text-xs font-extrabold uppercase tracking-[0.14em] text-[#83918D]">
                 Account Portal Type
             </legend>
-            <div className="grid grid-cols-2 rounded-2xl border border-[#101F30]/10 bg-[#E9E5DD]/35 p-1.5 shadow-2xs backdrop-blur-xs">
+            <div className="grid grid-cols-3 gap-1 rounded-2xl border border-[#101F30]/10 bg-[#E9E5DD]/35 p-1.5 shadow-2xs backdrop-blur-xs">
                 {accountTypes.map((account) => {
                     const Icon = account.icon;
                     const selected = account.value === value;
@@ -85,6 +87,17 @@ export function AccountTypeSelector({
                         </label>
                     );
                 })}
+                <Link
+                    to="/admin/login"
+                    className="relative flex min-h-[3.25rem] cursor-pointer items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold text-[#576561] transition-all duration-300 hover:bg-white/60 hover:text-[#101F30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
+                >
+                    <Shield
+                        className="text-[#83918D] transition-colors"
+                        aria-hidden="true"
+                        size={17}
+                    />
+                    <span>Admin</span>
+                </Link>
             </div>
         </fieldset>
     );

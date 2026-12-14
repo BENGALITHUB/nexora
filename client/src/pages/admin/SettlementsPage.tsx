@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { StatCard } from "../../components/admin/StatCard";
 import { DataTable } from "../../components/admin/DataTable";
 import { ConfirmationModal } from "../../components/admin/ConfirmationModal";
@@ -113,12 +114,12 @@ export const SettlementsPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <AdminHeaderBanner>
                 <div>
-                    <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Commission &amp; Provider Settlements
                     </h1>
-                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Manage provider earnings, 10% platform commission
                         retention, and automated bank IMPS transfers
                     </p>
@@ -130,7 +131,7 @@ export const SettlementsPage: React.FC = () => {
                         isProcessing ||
                         settlements.every((s) => s.status === "PROCESSED")
                     }
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#101F30] hover:bg-[#182C43] disabled:opacity-50 text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs md:text-sm font-semibold shadow-xs transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] disabled:opacity-50 text-white dark:text-[#0B111A] text-xs md:text-sm font-semibold shadow-2xs transition-colors"
                 >
                     <Send className="w-4 h-4" />
                     <span>
@@ -139,7 +140,7 @@ export const SettlementsPage: React.FC = () => {
                             : "Release Batch IMPS Payouts"}
                     </span>
                 </button>
-            </div>
+            </AdminHeaderBanner>
 
             {/* KPI Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -204,7 +205,7 @@ export const SettlementsPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => handleDisburseSingle(item)}
-                            className="rounded bg-[#101F30] px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[#182C43] dark:bg-[#C6A56B] dark:text-[#101F30] dark:hover:bg-[#E0C797]"
+                            className="rounded-xl bg-[#1C1B18] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:text-[#0B111A] dark:hover:bg-[#E2B94B]"
                         >
                             Release IMPS
                         </button>
@@ -216,19 +217,19 @@ export const SettlementsPage: React.FC = () => {
                 }}
             />
 
-            <div className="hidden p-5 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-4 transition-colors">
-                <div className="flex items-center justify-between border-b border-[#E9E5DD] dark:border-[#1E344F] pb-3">
+            <div className="hidden p-5 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-4 transition-colors">
+                <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
                     <div>
-                        <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
-                            <Landmark className="w-5 h-5 text-[#C6A56B]" />
+                        <h2 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
+                            <Landmark className="w-5 h-5 text-[#B69348]" />
                             Technician Payout Queue (Direct Bank IMPS)
                         </h2>
-                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                             Net earnings after deducting 10% platform commission
                             on completed customer jobs
                         </p>
                     </div>
-                    <span className="text-xs font-semibold text-[#9E7F46] dark:text-[#E0C797] bg-[#C6A56B]/15 px-2.5 py-1 rounded-md">
+                    <span className="text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B] bg-[#FAF1DA] dark:bg-[#D4AF37]/20 border border-[#EDE0C2] dark:border-[#D4AF37]/35 px-2.5 py-1 rounded-full">
                         Cycle: Weekly
                     </span>
                 </div>
@@ -236,7 +237,7 @@ export const SettlementsPage: React.FC = () => {
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                            <tr className="border-b border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5]/80 dark:bg-[#0A1420]/80 text-[#576561] dark:text-[#B3C1BD]">
+                            <tr className="border-b border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-[#6B675E] dark:text-[#94A3B8]">
                                 <th className="py-3 px-3 font-semibold uppercase text-[10px]">
                                     Queue ID
                                 </th>
@@ -266,49 +267,49 @@ export const SettlementsPage: React.FC = () => {
                                 </th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E9E5DD] dark:divide-[#1E344F]">
+                        <tbody className="divide-y divide-[#EAE6DC] dark:divide-[#1E293B]">
                             {settlements.map((item) => (
                                 <tr
                                     key={item.id}
-                                    className="hover:bg-[#FAF8F5]/60 dark:hover:bg-[#182C43]/40 transition-colors"
+                                    className="hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A]/40 transition-colors"
                                 >
-                                    <td className="py-3 px-3 font-mono font-bold text-[#83918D] dark:text-[#697B76]">
+                                    <td className="py-3 px-3 font-mono font-bold tabular-nums text-[#8C877E] dark:text-[#94A3B8]">
                                         {item.id}
                                     </td>
                                     <td className="py-3 px-3">
-                                        <span className="font-bold text-[#101F30] dark:text-[#F8F6F1] block">
+                                        <span className="font-bold text-[#1C1B18] dark:text-[#F8FAFC] block">
                                             {item.provider}
                                         </span>
-                                        <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                                        <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                                             {item.phone}
                                         </span>
                                     </td>
                                     <td className="py-3 px-3">
-                                        <span className="font-medium text-[#101F30] dark:text-[#F8F6F1] block">
+                                        <span className="font-medium text-[#1C1B18] dark:text-[#F8FAFC] block">
                                             {item.bank}
                                         </span>
-                                        <span className="font-mono text-[11px] text-[#576561] dark:text-[#B3C1BD]">
+                                        <span className="font-mono text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
                                             A/C: {item.accountNo} • IFSC:{" "}
                                             {item.ifsc}
                                         </span>
                                     </td>
-                                    <td className="py-3 px-3 font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                                    <td className="py-3 px-3 font-semibold tabular-nums text-[#1C1B18] dark:text-[#F8FAFC]">
                                         {item.jobsCount} Jobs
                                     </td>
-                                    <td className="py-3 px-3 font-mono font-medium text-[#576561] dark:text-[#B3C1BD]">
+                                    <td className="py-3 px-3 font-mono font-medium tabular-nums text-[#6B675E] dark:text-[#94A3B8]">
                                         {item.grossAmount}
                                     </td>
-                                    <td className="py-3 px-3 font-mono font-medium text-[#9E7F46] dark:text-[#E0C797]">
+                                    <td className="py-3 px-3 font-mono font-medium tabular-nums text-[#9E7F46] dark:text-[#E2B94B]">
                                         {item.commission}
                                     </td>
-                                    <td className="py-3 px-3 font-mono font-bold text-[#16A34A] dark:text-[#4ADE80] text-sm">
+                                    <td className="py-3 px-3 font-mono font-bold tabular-nums text-[#16A34A] dark:text-[#4ADE80] text-sm">
                                         {item.netPayout}
                                     </td>
                                     <td className="py-3 px-3">
                                         <span
-                                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                                                 item.status === "PROCESSED"
-                                                    ? "bg-[#DCFCE7] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80]"
+                                                    ? "bg-[#E6F4EC] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80]"
                                                     : "bg-[#FEF3C7] dark:bg-[#D97706]/20 text-[#D97706] dark:text-[#FBBF24]"
                                             }`}
                                         >
@@ -321,7 +322,7 @@ export const SettlementsPage: React.FC = () => {
                                                 onClick={() =>
                                                     handleDisburseSingle(item)
                                                 }
-                                                className="px-2.5 py-1 rounded bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] font-medium text-[11px] transition-colors"
+                                                className="px-3 py-1.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] font-semibold text-[11px] transition-colors"
                                             >
                                                 Release IMPS
                                             </button>
