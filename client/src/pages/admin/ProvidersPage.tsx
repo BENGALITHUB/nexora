@@ -113,8 +113,8 @@ export const ProvidersPage: React.FC = () => {
 
     const columns = [
         { key: "id", label: "Provider ID", isMono: true },
-        { key: "fullName", label: "Technician / Artisan" },
-        { key: "trade", label: "Primary Trade" },
+        { key: "fullName", label: "Organization / Provider" },
+        { key: "trade", label: "Services Offered" },
         { key: "locationDisplay", label: "Base Location" },
         { key: "experience", label: "Experience" },
         { key: "kycBadge", label: "KYC Status" },
@@ -129,11 +129,17 @@ export const ProvidersPage: React.FC = () => {
             p.approvalStatus === "approved" &&
             kycStatus === "verified"
         );
+        const servicesOffered = [
+            p.providerProfile?.mainCategory,
+            ...(p.providerProfile?.additionalCategories || []),
+        ]
+            .filter(Boolean)
+            .join(", ");
 
         return {
             ...p,
             id: p.id.slice(-8).toUpperCase(),
-            trade: p.providerProfile?.mainCategory || "General",
+            trade: servicesOffered || "General",
             experience: p.providerProfile?.yearsExperience
                 ? `${p.providerProfile.yearsExperience} yrs`
                 : "Fresher",
@@ -418,21 +424,45 @@ export const ProvidersPage: React.FC = () => {
             {selectedProvider && (
                 <DetailDrawer
                     isOpen={isDrawerOpen}
-                    title="Provider Profile Details"
-                    subtitle={`Artisan credentials and verification status for ${selectedProvider.fullName}`}
+                    title="Provider Organization Details"
+                    subtitle={`Organization credentials and verification status for ${selectedProvider.providerProfile?.organizationName || selectedProvider.fullName}`}
                     data={{
                         id: selectedProvider.id,
+                        organizationName:
+                            selectedProvider.providerProfile?.organizationName ||
+                            selectedProvider.fullName,
+                        authorizedContactPerson:
+                            selectedProvider.providerProfile
+                                ?.authorizedContactPerson || "Not specified",
                         fullName: selectedProvider.fullName,
                         email: selectedProvider.email,
                         mobile: selectedProvider.mobile,
                         role: "provider",
-                        mainTrade:
-                            selectedProvider.providerProfile?.mainCategory ||
-                            "General",
+                        servicesOffered:
+                            [
+                                selectedProvider.providerProfile?.mainCategory,
+                                ...(selectedProvider.providerProfile
+                                    ?.additionalCategories || []),
+                            ]
+                                .filter(Boolean)
+                                .join(", ") || "General",
                         additionalSkills:
-                            selectedProvider.providerProfile?.skills?.join(
-                                ", "
-                            ) || "None",
+                            selectedProvider.providerProfile?.skillCapabilities?.length
+                                ? selectedProvider.providerProfile.skillCapabilities
+                                      .map(
+                                          (c) =>
+                                              `${c.skill} (${c.verificationStatus})`
+                                      )
+                                      .join(", ")
+                                : selectedProvider.providerProfile?.skills?.join(
+                                      ", "
+                                  ) || "None",
+                        capabilitiesUpdatedAt:
+                            selectedProvider.providerProfile?.capabilitiesUpdatedAt
+                                ? new Date(
+                                      selectedProvider.providerProfile.capabilitiesUpdatedAt
+                                  ).toLocaleString()
+                                : "At registration",
                         yearsExperience: selectedProvider.providerProfile
                             ?.yearsExperience
                             ? `${selectedProvider.providerProfile.yearsExperience} Years`
@@ -440,6 +470,13 @@ export const ProvidersPage: React.FC = () => {
                         serviceArea:
                             selectedProvider.providerProfile?.serviceArea ||
                             "Municipal Area",
+                        coverageRadius: selectedProvider.providerProfile
+                            ?.travelRadiusKm
+                            ? `${selectedProvider.providerProfile.travelRadiusKm} km`
+                            : "Default",
+                        workingLocation:
+                            selectedProvider.providerProfile?.workingAddress ||
+                            selectedProvider.locationDisplay,
                         expectedDailyRate: selectedProvider.providerProfile
                             ?.expectedCharges
                             ? `₹${selectedProvider.providerProfile.expectedCharges}`

@@ -1,5 +1,9 @@
 import type { Request, Response } from "express";
-import { UserModel, type UserDocument } from "../users/user.model.js";
+import {
+    UserModel,
+    resolveProviderDisplayName,
+    type UserDocument,
+} from "../users/user.model.js";
 import { AuthSessionModel } from "../auth/authSession.model.js";
 import { clearPasswordLink } from "../auth/passwordLink.service.js";
 import { isEligiblePublicAccount } from "../auth/passwordPolicy.js";
@@ -159,6 +163,8 @@ export async function listRegistrations(
         const term = query.search.trim();
         filter.$or = [
             { fullName: { $regex: term, $options: "i" } },
+            { "providerProfile.organizationName": { $regex: term, $options: "i" } },
+            { "providerProfile.authorizedContactPerson": { $regex: term, $options: "i" } },
             { email: { $regex: term, $options: "i" } },
             { mobile: { $regex: term, $options: "i" } },
             { "location.city": { $regex: term, $options: "i" } },
@@ -181,7 +187,9 @@ export async function listRegistrations(
     const formatted = users.map((u: any) => ({
         id: u._id.toString(),
         userId: u._id.toString(),
-        fullName: u.fullName,
+        fullName: u.role === "provider" ? resolveProviderDisplayName(u) : u.fullName,
+        organizationName: u.providerProfile?.organizationName || undefined,
+        authorizedContactPerson: u.providerProfile?.authorizedContactPerson || undefined,
         email: u.email,
         mobile: u.mobile,
         role: u.role,
@@ -207,11 +215,18 @@ export async function listRegistrations(
         rejectedBy: u.rejectedBy ? { id: u.rejectedBy._id, name: u.rejectedBy.fullName, email: u.rejectedBy.email } : null,
         profilePhoto: u.profilePhoto,
         providerProfile: u.providerProfile ? {
+            organizationName: u.providerProfile.organizationName,
+            authorizedContactPerson: u.providerProfile.authorizedContactPerson,
+            serviceCategoryIds: u.providerProfile.serviceCategoryIds || [],
             mainCategory: u.providerProfile.mainCategory,
             additionalCategories: u.providerProfile.additionalCategories || [],
             skills: u.providerProfile.skills || [],
+            skillCapabilities: u.providerProfile.skillCapabilities || [],
+            capabilitiesUpdatedAt: u.providerProfile.capabilitiesUpdatedAt || null,
             yearsExperience: u.providerProfile.yearsExperience,
             serviceArea: u.providerProfile.serviceArea,
+            travelRadiusKm: u.providerProfile.travelRadiusKm,
+            workingAddress: u.providerProfile.workingAddress,
             expectedCharges: u.providerProfile.expectedCharges,
             availability: u.providerProfile.availability,
             isAvailable: Boolean(u.providerProfile.isAvailable),
@@ -278,6 +293,10 @@ export async function getRegistrationById(
 
     if (!user || user.role === "admin") {
         throw new ApiError(404, "REGISTRATION_NOT_FOUND", "Registration application not found.");
+    }
+
+    if (user.role === "provider") {
+        (user as any).fullName = resolveProviderDisplayName(user as any);
     }
 
     if (user.providerProfile?.identityDocument) {
@@ -418,6 +437,21 @@ export async function approveRegistration(
 
     if (isProvider) {
         updatePayload["providerProfile.isAvailable"] = kycVerified;
+        if (
+            kycVerified &&
+            Array.isArray(existingUser.providerProfile?.skillCapabilities) &&
+            existingUser.providerProfile.skillCapabilities.length > 0
+        ) {
+            updatePayload["providerProfile.skillCapabilities"] =
+                existingUser.providerProfile.skillCapabilities.map((cap: any) => ({
+                    ...cap,
+                    verificationStatus:
+                        cap?.verificationStatus === "REJECTED"
+                            ? "REJECTED"
+                            : "VERIFIED",
+                    updatedAt: new Date(),
+                }));
+        }
     }
 
     const updatedUser = await UserModel.findOneAndUpdate(

@@ -21,6 +21,14 @@ interface OutletContextType {
 export const MyProfilePage: React.FC = () => {
     const { profile, setProfile, showToast } = useOutletContext<OutletContextType>();
 
+    const [organizationName, setOrganizationName] = useState(
+        profile.providerProfile.organizationName || profile.organizationName || ""
+    );
+    const [authorizedContactPerson, setAuthorizedContactPerson] = useState(
+        profile.providerProfile.authorizedContactPerson ||
+            profile.authorizedContactPerson ||
+            ""
+    );
     const [fullName, setFullName] = useState(profile.fullName);
     const [mobile, setMobile] = useState(profile.mobile);
     const [bio, setBio] = useState(profile.bio);
@@ -36,7 +44,13 @@ export const MyProfilePage: React.FC = () => {
         setSaving(true);
         try {
             const updated = await updateProviderProfile({
-                fullName,
+                ...(organizationName.trim()
+                    ? { organizationName: organizationName.trim() }
+                    : {}),
+                ...(authorizedContactPerson.trim()
+                    ? { authorizedContactPerson: authorizedContactPerson.trim() }
+                    : {}),
+                fullName: organizationName.trim() || fullName,
                 mobile,
                 bio,
                 address,
@@ -83,16 +97,23 @@ export const MyProfilePage: React.FC = () => {
                 <div className="space-y-1.5 text-center sm:text-left">
                     <div className="flex items-center justify-center sm:justify-start gap-2">
                         <h3 className="text-lg font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
-                            {profile.fullName}
+                            {profile.providerProfile.organizationName || profile.fullName}
                         </h3>
                         {profile.providerProfile.kycStatus === "verified" && (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F4EC] dark:bg-emerald-500/20 text-[#177A4D] dark:text-emerald-400 border border-[#CBE7D6] dark:border-emerald-500/30">
-                                <ShieldCheck className="w-3 h-3" /> Verified Pro
+                                <ShieldCheck className="w-3 h-3" /> Verified Organization
                             </span>
                         )}
                     </div>
                     <p className="text-xs text-[#9E7F46] font-semibold">
-                        Master {profile.providerProfile.mainCategory} • {profile.location.city}, West Bengal
+                        {[
+                            profile.providerProfile.mainCategory,
+                            ...(profile.providerProfile.additionalCategories || []),
+                        ]
+                            .filter(Boolean)
+                            .join(", ")}{" "}
+                        • {profile.location.city}
+                        {profile.location.state ? `, ${profile.location.state}` : ""}
                     </p>
                     <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         ID: <strong className="font-mono text-[#1C1B18] dark:text-[#F8FAFC]">{profile.id}</strong> • Member since Oct 2026
@@ -100,21 +121,45 @@ export const MyProfilePage: React.FC = () => {
                 </div>
             </div>
 
-            {/* Personal Details */}
+            {/* Organization & Contact Details */}
             <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-4">
                 <h3 className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
-                    Personal & Contact Information
+                    Organization &amp; Contact Information
                 </h3>
+
+                {profile.needsOrganizationProfile ? (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+                        Please complete your Company / Organization Name and Authorized Contact Person below to keep your agency profile up to date.
+                    </div>
+                ) : null}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">Full Name</label>
+                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">
+                            Company / Organization Name
+                        </label>
                         <input
                             type="text"
                             required
-                            value={fullName}
-                            onChange={(e) => setFullName(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
+                            value={organizationName || fullName}
+                            onChange={(e) => {
+                                setOrganizationName(e.target.value);
+                                setFullName(e.target.value);
+                            }}
+                            placeholder="e.g. ABC Home Services"
+                            className="w-full px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-sm font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
+                        />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-bold text-[#6B675E] dark:text-[#94A3B8] mb-1 uppercase">
+                            Authorized Contact Person
+                        </label>
+                        <input
+                            type="text"
+                            value={authorizedContactPerson}
+                            onChange={(e) => setAuthorizedContactPerson(e.target.value)}
+                            placeholder="Authorized representative name"
+                            className="w-full px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] text-sm font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] focus:outline-hidden"
                         />
                     </div>
 

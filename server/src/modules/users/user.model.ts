@@ -102,9 +102,27 @@ const userSchema = new Schema(
             longitude: { type: Number },
         },
         providerProfile: {
+            organizationName: { type: String, trim: true, maxlength: 150 },
+            authorizedContactPerson: { type: String, trim: true, maxlength: 100 },
+            serviceCategoryIds: [String],
             mainCategory: String,
             additionalCategories: [String],
             skills: [String],
+            skillCapabilities: [
+                {
+                    skill: { type: String, required: true, trim: true },
+                    category: { type: String, trim: true },
+                    categoryId: { type: String, trim: true },
+                    verificationStatus: {
+                        type: String,
+                        enum: ["PENDING_VERIFICATION", "VERIFIED", "REJECTED"],
+                        default: "PENDING_VERIFICATION",
+                    },
+                    updatedAt: { type: Date, default: Date.now },
+                    _id: false,
+                },
+            ],
+            capabilitiesUpdatedAt: Date,
             bio: { type: String, trim: true, maxlength: 1000 },
             yearsExperience: Number,
             serviceArea: String,
@@ -252,13 +270,44 @@ export const UserModel = model("User", userSchema);
 export type UserDocument = InstanceType<typeof UserModel>;
 export type UserFilter = QueryFilter<InferSchemaType<typeof userSchema>>;
 
+export function resolveProviderDisplayName(
+    user:
+        | {
+              role?: string | null;
+              fullName?: string | null;
+              providerProfile?: {
+                  organizationName?: string | null;
+              } | null;
+          }
+        | null
+        | undefined
+): string {
+    if (!user) return "Service Provider";
+    const orgName = user.providerProfile?.organizationName?.trim();
+    if (orgName) return orgName;
+    return user.fullName?.trim() || "Service Provider";
+}
+
 export function toSafeUser(user: UserDocument) {
+    const isProvider = user.role === "provider";
     return {
         id: user.id as string,
         email: user.email as string,
         normalizedEmail:
             user.normalizedEmail || (user.email ? user.email.toLowerCase().trim() : ""),
-        fullName: user.fullName as string,
+        fullName: isProvider
+            ? resolveProviderDisplayName(user)
+            : (user.fullName as string),
+        ...(isProvider
+            ? {
+                  organizationName:
+                      user.providerProfile?.organizationName || undefined,
+                  authorizedContactPerson:
+                      user.providerProfile?.authorizedContactPerson || undefined,
+                  needsOrganizationProfile:
+                      !user.providerProfile?.organizationName?.trim(),
+              }
+            : {}),
         role: user.role as UserRole,
         status: user.status as AccountStatus,
         accountStatus: (user.accountStatus || user.status) as AccountStatus,

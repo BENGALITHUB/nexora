@@ -1,7 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, CheckCircle2, LoaderCircle, PartyPopper } from "lucide-react";
+import { Check, CheckCircle2, LoaderCircle, MapPin, PartyPopper } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import GoogleMapsLocationPicker, {
+    type ConfirmedGoogleLocation,
+} from "../../components/customer/GoogleMapsLocationPicker";
 import {
     AuthApiError,
     registerCustomer,
@@ -24,7 +27,6 @@ import {
     FieldShell,
     FileUploadField,
     inputClass,
-    LocationUnavailableCard,
     RegistrationStepper,
     ReviewSection,
 } from "./registrationComponents";
@@ -73,6 +75,7 @@ export function CustomerRegistration({
     const [standalonePolicyModal, setStandalonePolicyModal] =
         useState<PolicyKind | null>(null);
     const [currentStep, setCurrentStep] = useState(0);
+    const [showMapPicker, setShowMapPicker] = useState(false);
     const [isPreviewComplete, setIsPreviewComplete] = useState(false);
     const [verifiedChallengeId, setVerifiedChallengeId] = useState<string | null>(null);
     const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
@@ -104,6 +107,8 @@ export function CustomerRegistration({
             division: "",
             region: "",
             address: "",
+            latitude: undefined,
+            longitude: undefined,
             termsAccepted: false,
             privacyAcknowledged: false,
         },
@@ -203,7 +208,7 @@ export function CustomerRegistration({
                 <div className="mt-7">
                     <Link
                         className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#101F30] px-6 text-sm font-extrabold text-white transition hover:bg-[#182C43] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] shadow-md"
-                        to="/login"
+                        to="/login?intent=booking"
                     >
                         Sign in to your account
                     </Link>
@@ -480,7 +485,87 @@ export function CustomerRegistration({
                                 </FieldShell>
                             </div>
                         </div>
-                        <LocationUnavailableCard />
+                        <div className="mt-5 rounded-2xl border border-[#101F30]/10 bg-white p-4 sm:p-5 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 className="text-sm font-extrabold text-[#101F30]">
+                                        Pin Location on Map
+                                    </h3>
+                                    <p className="text-xs text-[#697B76]">
+                                        Optionally pin your exact service address on Google Maps for accurate provider matching.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowMapPicker((prev) => !prev)}
+                                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#101F30] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#182C43]"
+                                >
+                                    <MapPin size={14} />
+                                    <span>
+                                        {showMapPicker
+                                            ? "Hide Map Picker"
+                                            : typeof values.latitude === "number"
+                                              ? "Change Map Pin"
+                                              : "Pin Location on Google Maps"}
+                                    </span>
+                                </button>
+                            </div>
+
+                            {typeof values.latitude === "number" &&
+                            typeof values.longitude === "number" ? (
+                                <div className="rounded-xl bg-[#FAF8F4] border border-[#EAE6DC] px-3.5 py-2 text-xs text-[#101F30] flex flex-wrap items-center justify-between gap-2">
+                                    <span>
+                                        <strong>Pinned Coordinates:</strong>{" "}
+                                        {values.latitude.toFixed(5)}, {values.longitude.toFixed(5)}
+                                    </span>
+                                    <span className="text-[11px] font-semibold text-[#16866A]">
+                                        Map pin connected
+                                    </span>
+                                </div>
+                            ) : null}
+
+                            {showMapPicker ? (
+                                <GoogleMapsLocationPicker
+                                    initialLatitude={values.latitude}
+                                    initialLongitude={values.longitude}
+                                    initialAddress={values.address}
+                                    initialCity={values.city}
+                                    initialPinCode={values.pinCode}
+                                    title="Pin Your Service Location"
+                                    subtitle="Search or click on the map to set your exact address coordinates."
+                                    confirmLabel="Use This Map Pin"
+                                    onConfirmLocation={(loc: ConfirmedGoogleLocation) => {
+                                        setValue("latitude", loc.latitude, {
+                                            shouldDirty: true,
+                                        });
+                                        setValue("longitude", loc.longitude, {
+                                            shouldDirty: true,
+                                        });
+                                        if (!values.address?.trim() && (loc.formattedAddress || loc.addressLine)) {
+                                            setValue("address", loc.formattedAddress || loc.addressLine, {
+                                                shouldValidate: true,
+                                                shouldDirty: true,
+                                            });
+                                        }
+                                        if (!values.city?.trim() && loc.city) {
+                                            setValue("city", loc.city, {
+                                                shouldValidate: true,
+                                                shouldDirty: true,
+                                            });
+                                        }
+                                        if (!values.pinCode?.trim() && loc.pinCode) {
+                                            setValue("pinCode", loc.pinCode, {
+                                                shouldValidate: true,
+                                                shouldDirty: true,
+                                            });
+                                        }
+                                        setShowMapPicker(false);
+                                        onStatus("Map pin location confirmed.");
+                                    }}
+                                    onClose={() => setShowMapPicker(false)}
+                                />
+                            ) : null}
+                        </div>
                     </section>
                 ) : null}
 

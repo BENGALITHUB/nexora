@@ -13,7 +13,6 @@ import {
     createServiceRequestSchema,
     cancelServiceRequestSchema,
     cancelBookingSchema,
-    createManpowerRequirementSchema,
     createReviewSchema,
     createComplaintSchema,
     savedAddressSchemaValidation,
@@ -186,20 +185,6 @@ customerRouter.put(
     authorize("customer", "admin"),
     validateBody(cancelBookingSchema),
     customerController.cancelBooking.bind(customerController)
-);
-
-customerRouter.post(
-    "/manpower",
-    requireTrustedOrigin,
-    authorize("customer", "admin"),
-    validateBody(createManpowerRequirementSchema),
-    customerController.createManpowerRequirement.bind(customerController)
-);
-
-customerRouter.get(
-    "/manpower",
-    authorize("customer", "admin"),
-    customerController.getManpowerRequirements.bind(customerController)
 );
 
 customerRouter.get(

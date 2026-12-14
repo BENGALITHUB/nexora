@@ -178,8 +178,10 @@ export interface ServiceCategorySearchResponse {
 export interface ServiceProfessionalItem {
     id: string;
     fullName: string;
+    organizationName?: string;
     mobile?: string;
     profilePhoto: string;
+    travelRadiusKm?: number;
     mainCategory: string;
     additionalCategories: string[];
     skills: string[];

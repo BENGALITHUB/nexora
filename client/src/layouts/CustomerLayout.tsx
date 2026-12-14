@@ -42,7 +42,6 @@ export const CustomerLayout: React.FC = () => {
         if (path.includes("/professionals")) return "Find Service Professionals";
         if (path.includes("/requests")) return "My Service Requests";
         if (path.includes("/bookings")) return "My Bookings";
-        if (path.includes("/manpower")) return "Manpower Requirements";
         if (path.includes("/messages")) return "Messages & Chat";
         if (path.includes("/notifications")) return "Notifications";
         if (path.includes("/payments")) return "Payment History";

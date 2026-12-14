@@ -177,10 +177,7 @@ export const faqItems: FaqItem[] = [
 export const navigationItems = [
     { label: "Home", href: "#hero" },
     { label: "Services", href: "#services" },
-    { label: "How It Works", href: "#how-it-works" },
     { label: "Professionals", href: "#professionals" },
-    { label: "Manpower", href: "#post-requirement" },
-    { label: "Locations", href: "#locations" },
     { label: "FAQ", href: "#faq" },
 ];
 

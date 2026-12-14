@@ -155,11 +155,11 @@ export const ProviderProfileDetailPage: React.FC = () => {
                         <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
                                 <h1 className="text-xl sm:text-2xl font-extrabold text-[#1C1B18] dark:text-[#F8FAFC]">
-                                    {provider.fullName}
+                                    {provider.organizationName || provider.fullName}
                                 </h1>
                                 {provider.kycVerified && (
                                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B] text-[11px] font-bold">
-                                        <ShieldCheck className="w-3.5 h-3.5" /> KYC Verified
+                                        <ShieldCheck className="w-3.5 h-3.5" /> Verified Organization
                                     </span>
                                 )}
                                 <span

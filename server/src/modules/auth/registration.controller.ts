@@ -14,6 +14,10 @@ import {
 import { UserModel, toSafeUser } from "../users/user.model.js";
 import { SavedAddressModel } from "../customers/customer.model.js";
 import { ProviderNotificationModel } from "../providers/provider.model.js";
+import { ServiceCategoryModel } from "../categories/category.model.js";
+import { categoryService } from "../categories/category.service.js";
+import { INITIAL_SERVICE_CATALOGUE } from "../categories/category.seed.js";
+import { isValidLatLng } from "../locations/location.service.js";
 import {
     claimRegistrationChallenge,
     releaseRegistrationChallenge,
@@ -158,6 +162,7 @@ export async function registerCustomer(
             CLOUDINARY_FOLDERS.AVATARS
         );
 
+        const hasCustomerCoords = isValidLatLng(data.latitude, data.longitude);
         const now = new Date();
         const user = await UserModel.create({
             email: normalizedEmail,
@@ -186,6 +191,9 @@ export async function registerCustomer(
                 ...(data.block ? { block: data.block } : {}),
                 ...(data.division ? { division: data.division } : {}),
                 ...(data.region ? { region: data.region } : {}),
+                ...(hasCustomerCoords
+                    ? { latitude: data.latitude, longitude: data.longitude }
+                    : {}),
             },
             customerProfile: {
                 totalBookingsCount: 0,
@@ -205,6 +213,9 @@ export async function registerCustomer(
                 city: data.city,
                 pinCode: data.pinCode,
                 state: data.state,
+                ...(hasCustomerCoords
+                    ? { latitude: data.latitude, longitude: data.longitude }
+                    : {}),
                 isDefault: true,
             });
         } catch {
@@ -261,6 +272,47 @@ export async function registerProvider(
         );
     }
 
+    const uniqueCategoryIds = Array.from(
+        new Set(data.serviceCategoryIds.map((id) => id.trim()).filter(Boolean))
+    );
+    const activeCatalogue =
+        ServiceCategoryModel.db.readyState === 1
+            ? await categoryService.getActiveCatalogue()
+            : INITIAL_SERVICE_CATALOGUE.filter((c) => c.active !== false).map((c) => ({
+                  id: c.categoryId,
+                  name: c.name,
+              }));
+    const catalogueById = new Map(activeCatalogue.map((cat) => [cat.id, cat]));
+    const selectedCategories = uniqueCategoryIds
+        .map((id) => catalogueById.get(id))
+        .filter((cat): cat is { id: string; name: string } => Boolean(cat));
+
+    if (selectedCategories.length !== uniqueCategoryIds.length || selectedCategories.length === 0) {
+        throw new ApiError(
+            400,
+            "INVALID_SERVICE_CATEGORIES",
+            "One or more selected service categories are invalid or inactive."
+        );
+    }
+
+    const selectedNames = selectedCategories.map((cat) => cat.name);
+    const resolvedMainCategory =
+        data.mainCategory && selectedNames.includes(data.mainCategory)
+            ? data.mainCategory
+            : selectedNames[0];
+    const resolvedAdditionalCategories = selectedNames.filter(
+        (name) => name !== resolvedMainCategory
+    );
+
+    const hasCoordinates = isValidLatLng(data.latitude, data.longitude);
+    if ((data.latitude !== undefined || data.longitude !== undefined) && !hasCoordinates) {
+        throw new ApiError(
+            400,
+            "INVALID_COORDINATES",
+            "Please select a valid working location on the map."
+        );
+    }
+
     const files = (req.files || {}) as FilesMap;
     if (!files.profilePhoto?.[0] || !files.identityDocument?.[0]) {
         throw new ApiError(
@@ -288,7 +340,7 @@ export async function registerProvider(
         const user = await UserModel.create({
             email: normalizedEmail,
             normalizedEmail,
-            fullName: data.fullName,
+            fullName: data.organizationName,
             mobile: normalizedMobile,
             role: "provider",
             status: "pending",
@@ -309,13 +361,40 @@ export async function registerProvider(
                 ...(data.block ? { block: data.block } : {}),
                 ...(data.division ? { division: data.division } : {}),
                 ...(data.region ? { region: data.region } : {}),
+                ...(hasCoordinates
+                    ? { latitude: data.latitude, longitude: data.longitude }
+                    : {}),
             },
             providerProfile: {
-                mainCategory: data.mainCategory,
-                additionalCategories: data.additionalCategories,
+                organizationName: data.organizationName,
+                authorizedContactPerson: data.authorizedContactPerson,
+                serviceCategoryIds: uniqueCategoryIds,
+                mainCategory: resolvedMainCategory,
+                additionalCategories: resolvedAdditionalCategories,
                 skills: data.skills,
+                skillCapabilities: data.skills.map((skill) => ({
+                    skill,
+                    category: resolvedMainCategory,
+                    verificationStatus: "PENDING_VERIFICATION",
+                    updatedAt: new Date(),
+                })),
+                capabilitiesUpdatedAt: new Date(),
                 yearsExperience: data.yearsExperience,
                 serviceArea: data.serviceArea,
+                ...(data.workingAddress ? { workingAddress: data.workingAddress } : {}),
+                ...(data.workingPlaceId ? { workingPlaceId: data.workingPlaceId } : {}),
+                ...(typeof data.travelRadiusKm === "number"
+                    ? { travelRadiusKm: data.travelRadiusKm }
+                    : {}),
+                ...(hasCoordinates
+                    ? {
+                          workingLocationUpdatedAt: new Date(),
+                          coordinates: {
+                              type: "Point",
+                              coordinates: [data.longitude!, data.latitude!],
+                          },
+                      }
+                    : {}),
                 workingStart: data.workingStart,
                 workingEnd: data.workingEnd,
                 expectedCharges: data.expectedCharges,

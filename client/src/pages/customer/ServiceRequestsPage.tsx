@@ -19,6 +19,10 @@ import {
     Edit3,
     XCircle,
 } from "lucide-react";
+import {
+    clearBookingIntent,
+    loadBookingIntent,
+} from "../../features/customer/bookingIntent";
 import { LocationManagerPanel } from "../../components/customer/LocationManagerPanel";
 import {
     GoogleMapsLocationPicker,
@@ -173,6 +177,32 @@ export const ServiceRequestsPage: React.FC = () => {
     const [cancellingId, setCancellingId] = useState<string | null>(null);
     const [checkingServiceability, setCheckingServiceability] = useState(false);
     const [serviceabilityError, setServiceabilityError] = useState<string | null>(null);
+
+    useEffect(() => {
+        const intent = loadBookingIntent();
+        if (!intent) return;
+        if (intent.category) {
+            setCategory(intent.category);
+        }
+        if (intent.serviceName) {
+            setServiceName(intent.serviceName);
+        }
+        if (intent.location) {
+            setAddress(
+                intent.location.addressLine || intent.location.formattedAddress
+            );
+            setCity(intent.location.city || "");
+            setPinCode(intent.location.pinCode || "");
+            setLatitude(intent.location.latitude);
+            setLongitude(intent.location.longitude);
+            setFormattedAddress(intent.location.formattedAddress);
+            setPlaceId(intent.location.placeId);
+            setLocationConfirmed(true);
+        }
+        setActiveTab("NEW");
+        setFormStep("EDIT");
+        clearBookingIntent();
+    }, []);
 
     useEffect(() => {
         if (!queryProviderId || latitude === undefined || longitude === undefined) {
@@ -685,41 +715,6 @@ const ACCEPTED_OR_BEYOND_BOOKING_STATUSES = new Set([
 
     return (
         <div className="w-full space-y-6">
-            {/* Workflow Selector: One-Time vs Ongoing */}
-            <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl border-2 border-[#1C1B18] dark:border-[#D4AF37]/70 bg-white dark:bg-[#162032] p-4 shadow-sm transition-colors">
-                    <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1C1B18] dark:text-[#F8FAFC]">
-                            <Zap className="h-4 w-4 text-[#9E7F46] dark:text-[#E2B94B]" />
-                            One-Time / Immediate Service
-                        </span>
-                        <span className="rounded-full bg-[#1C1B18] dark:bg-[#D4AF37] px-2.5 py-0.5 text-[10px] font-bold text-[#E0C797] dark:text-[#0B111A]">
-                            Active
-                        </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#6B675E] dark:text-[#94A3B8]">
-                        Instant or scheduled single-visit service with sequential provider matching.
-                    </p>
-                </div>
-                <Link
-                    to="/customer/ongoing-enquiries?create=1"
-                    className="rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#131B29] p-4 shadow-sm transition hover:border-[#B89A56] dark:hover:border-[#D4AF37]/50"
-                >
-                    <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1C1B18] dark:text-[#F8FAFC]">
-                            <RefreshCw className="h-4 w-4 text-[#9E7F46] dark:text-[#E2B94B]" />
-                            Ongoing / Long-Term Service
-                        </span>
-                        <span className="text-xs font-bold text-[#9E7F46] dark:text-[#E2B94B]">
-                            Open Flow →
-                        </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#6B675E] dark:text-[#94A3B8]">
-                        Daily, weekly, monthly, or indefinite recurring enquiries with multi-provider proposals.
-                    </p>
-                </Link>
-            </div>
-
             <PortalHeaderBanner>
                 <div>
                     <h2 className="text-2xl font-extrabold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">

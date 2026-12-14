@@ -1,39 +1,36 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useOutletContext, Link } from "react-router-dom";
-import { MapPin, Users, HardHat, ShieldAlert, ArrowRight } from "lucide-react";
-import {
-    overviewStats as defaultOverviewStats,
-    bookingTrendsData,
-    categoryDistributionData,
-    locationAvailabilityData,
-    mockBookings,
-} from "../../data/mockAdminData";
+import { MapPin, ShieldAlert, ArrowRight } from "lucide-react";
 import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { StatCard } from "../../components/admin/StatCard";
-import { StatusBadge } from "../../components/admin/StatusBadge";
 import { DataTable } from "../../components/admin/DataTable";
 import {
-    fetchRegistrationStats,
-    type RegistrationStatsResponse,
-} from "../../features/admin/adminRegistrationApi";
+    getAdminOverviewTelemetry,
+    type AdminOverviewTelemetryResponse,
+} from "../../features/admin/adminManagementApi";
 
 export const OverviewPage: React.FC = () => {
     const { showToast } = useOutletContext<{
         showToast: (msg: string, type?: "success" | "error" | "info") => void;
     }>();
 
-    const [regStats, setRegStats] = useState<RegistrationStatsResponse | null>(
-        null
-    );
-    const [isLoading, setIsLoading] = useState(false);
+    const [telemetry, setTelemetry] =
+        useState<AdminOverviewTelemetryResponse | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const loadLiveStats = useCallback(async () => {
         setIsLoading(true);
+        setLoadError(null);
         try {
-            const data = await fetchRegistrationStats();
-            setRegStats(data);
-        } catch {
-            // Silently fall back to static/mock telemetry if API error occurs
+            const data = await getAdminOverviewTelemetry();
+            setTelemetry(data);
+        } catch (err) {
+            const message =
+                err instanceof Error
+                    ? err.message
+                    : "Failed to load live platform telemetry.";
+            setLoadError(message);
         } finally {
             setIsLoading(false);
         }
@@ -43,34 +40,137 @@ export const OverviewPage: React.FC = () => {
         loadLiveStats();
     }, [loadLiveStats]);
 
-    // Merge live MongoDB statistics into primary stat cards
-    const primaryStats = defaultOverviewStats.slice(0, 5).map((stat) => {
-        if (stat.id === "cust" && regStats) {
-            return {
-                ...stat,
-                value: String(regStats.customer.total),
-                change: `${regStats.customer.pending} pending approval`,
-                isPositive: regStats.customer.pending === 0,
-                subtext: `${regStats.customer.approved} approved accounts`,
-            };
-        }
-        if (stat.id === "prv" && regStats) {
-            return {
-                ...stat,
-                value: String(regStats.provider.total),
-                change: `${regStats.provider.pending} pending approval`,
-                isPositive: regStats.provider.pending === 0,
-                subtext: `${regStats.provider.approved} approved (${regStats.provider.kycVerified} KYC verified)`,
-            };
-        }
-        return stat;
-    });
+    const cust = telemetry?.customer ?? { total: 0, pending: 0, approved: 0 };
+    const prov = telemetry?.provider ?? {
+        total: 0,
+        pending: 0,
+        approved: 0,
+        kycVerified: 0,
+        kycPending: 0,
+        kycUnderReview: 0,
+        onlineActive: 0,
+    };
+    const bks = telemetry?.bookings ?? {
+        total: 0,
+        completed: 0,
+        completionRate: 0,
+        grossRevenue: 0,
+        platformCommission: 0,
+        standardCommissionPercent: 10,
+    };
+    const sup = telemetry?.support ?? {
+        openComplaints: 0,
+        underReviewComplaints: 0,
+    };
 
-    const pendingTotal = regStats
-        ? regStats.customer.pending +
-          regStats.provider.pending +
-          regStats.provider.kycPending
-        : 0;
+    const onlineRate =
+        prov.total > 0 ? Math.round((prov.onlineActive / prov.total) * 100) : 0;
+    const pendingKycTotal = prov.kycPending + prov.kycUnderReview;
+
+    const primaryStats = [
+        {
+            id: "cust",
+            title: "Total Customers",
+            value: cust.total.toLocaleString("en-IN"),
+            change: `${cust.pending} pending approval`,
+            isPositive: cust.pending === 0,
+            icon: "Users",
+            subtext: `${cust.approved} approved accounts`,
+        },
+        {
+            id: "prv",
+            title: "Total Service Providers",
+            value: prov.total.toLocaleString("en-IN"),
+            change: `${prov.pending} pending approval`,
+            isPositive: prov.pending === 0,
+            icon: "HardHat",
+            subtext: `${prov.approved} approved (${prov.kycVerified} KYC verified)`,
+        },
+        {
+            id: "act",
+            title: "Active Providers Online",
+            value: prov.onlineActive.toLocaleString("en-IN"),
+            change: `${onlineRate}% availability`,
+            isPositive: prov.onlineActive > 0,
+            icon: "Radio",
+            subtext: `${prov.kycVerified} KYC-verified organizations`,
+        },
+        {
+            id: "kyc",
+            title: "Pending KYC Applications",
+            value: pendingKycTotal.toLocaleString("en-IN"),
+            change: `${prov.kycUnderReview} under review`,
+            isPositive: pendingKycTotal === 0,
+            icon: "ShieldAlert",
+            subtext: "Awaiting verification",
+        },
+        {
+            id: "bk",
+            title: "Total Bookings",
+            value: bks.total.toLocaleString("en-IN"),
+            change: `${bks.completed} completed`,
+            isPositive: true,
+            icon: "CalendarCheck",
+            subtext: "All-time MongoDB records",
+        },
+    ];
+
+    const secondaryStats = [
+        {
+            id: "comp_bk",
+            title: "Completed Bookings",
+            value: bks.completed.toLocaleString("en-IN"),
+            change: `${bks.completionRate}% completion rate`,
+            isPositive: true,
+            icon: "CheckCircle2",
+            subtext: "Verified job closures",
+        },
+        {
+            id: "rev",
+            title: "Gross Revenue (GMV)",
+            value: `₹${bks.grossRevenue.toLocaleString("en-IN")}`,
+            change: `${bks.completed} paid/completed jobs`,
+            isPositive: true,
+            icon: "IndianRupee",
+            subtext: "Completed booking volume",
+        },
+        {
+            id: "comm",
+            title: "Platform Commission",
+            value: `₹${bks.platformCommission.toLocaleString("en-IN")}`,
+            change: `${bks.standardCommissionPercent}% standard rate`,
+            isPositive: true,
+            icon: "TrendingUp",
+            subtext: "Net platform margin",
+        },
+        {
+            id: "comp",
+            title: "Open Support Complaints",
+            value: sup.openComplaints.toLocaleString("en-IN"),
+            change: `${sup.underReviewComplaints} under review`,
+            isPositive: sup.openComplaints === 0,
+            icon: "LifeBuoy",
+            subtext: "Active support tickets",
+        },
+    ];
+
+    const pendingTotal = cust.pending + prov.pending + prov.kycPending;
+    const weeklyTrends = telemetry?.weeklyTrends ?? [];
+    const maxTrendBookings = Math.max(
+        1,
+        ...weeklyTrends.map((t) => t.bookings)
+    );
+    const sevenDayTotalRevenue = weeklyTrends.reduce(
+        (sum, t) => sum + t.revenue,
+        0
+    );
+    const peakTrend = weeklyTrends.reduce(
+        (best, cur) => (cur.bookings > best.bookings ? cur : best),
+        { day: "—", bookings: 0 }
+    );
+    const categoryDistribution = telemetry?.categoryDistribution ?? [];
+    const locationAvailability = telemetry?.locationAvailability ?? [];
+    const recentBookings = telemetry?.recentBookings ?? [];
 
     return (
         <div className="space-y-6">
@@ -81,8 +181,7 @@ export const OverviewPage: React.FC = () => {
                         NEXORA Operational Command Centre
                     </h1>
                     <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
-                        Real-time telemetry for on-demand home services &amp;
-                        manpower across Cooch Behar Sadar &amp; Dinhata
+                        Real-time MongoDB telemetry across all registered organizations, bookings, and support tickets
                     </p>
                 </div>
 
@@ -107,7 +206,23 @@ export const OverviewPage: React.FC = () => {
                 </div>
             </AdminHeaderBanner>
 
-            {/* Pending Approvals Action Banner (Only visible if approvals/KYC pending) */}
+            {loadError && (
+                <div
+                    role="alert"
+                    className="rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 p-4 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3"
+                >
+                    <span>{loadError}</span>
+                    <button
+                        type="button"
+                        onClick={loadLiveStats}
+                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#131B29] border border-rose-300 dark:border-rose-800 font-semibold"
+                    >
+                        Retry
+                    </button>
+                </div>
+            )}
+
+            {/* Pending Approvals Action Banner */}
             {pendingTotal > 0 && (
                 <div className="rounded-2xl border border-[#EDE0C2] dark:border-[#D4AF37]/35 bg-[#FAF1DA]/70 dark:bg-[#131B29] p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
@@ -120,61 +235,47 @@ export const OverviewPage: React.FC = () => {
                                 Awaiting Administrative Review
                             </h3>
                             <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
-                                New accounts and provider credentials must be
-                                verified and approved before users can log in or
-                                dispatch.
+                                {cust.pending} pending customers,{" "}
+                                {prov.pending} pending providers, and{" "}
+                                {prov.kycPending} provider KYC document sets
+                                require verification before account activation.
                             </p>
                         </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {regStats && regStats.customer.pending > 0 && (
-                            <Link
-                                to="/admin/customers"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#1C1B18] text-white hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:text-[#0B111A] dark:hover:bg-[#E2B94B] transition-colors"
-                            >
-                                <Users className="w-3.5 h-3.5" />
-                                <span>
-                                    {regStats.customer.pending} Customers
-                                </span>
-                                <ArrowRight className="w-3 h-3" />
-                            </Link>
-                        )}
-                        {regStats && regStats.provider.pending > 0 && (
-                            <Link
-                                to="/admin/providers"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#1C1B18] text-white hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:text-[#0B111A] dark:hover:bg-[#E2B94B] transition-colors"
-                            >
-                                <HardHat className="w-3.5 h-3.5" />
-                                <span>
-                                    {regStats.provider.pending} Providers
-                                </span>
-                                <ArrowRight className="w-3 h-3" />
-                            </Link>
-                        )}
-                        {regStats && regStats.provider.kycPending > 0 && (
-                            <Link
-                                to="/admin/kyc"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#C6A56B]/40 dark:border-[#D4AF37]/40 bg-white dark:bg-[#0B111A] text-[#9E7F46] dark:text-[#E2B94B] hover:bg-[#FAF1DA] dark:hover:bg-[#C6A56B]/20 transition-colors"
-                            >
-                                <span>
-                                    {regStats.provider.kycPending} KYC
-                                    Applications
-                                </span>
-                                <ArrowRight className="w-3 h-3" />
-                            </Link>
-                        )}
+                    <div className="flex items-center gap-2 shrink-0">
+                        <Link
+                            to="/admin/providers"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs font-semibold transition-colors shadow-xs"
+                        >
+                            <span>Review Providers</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                        <Link
+                            to="/admin/kyc"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#1C273A] text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#243044] text-xs font-semibold transition-colors"
+                        >
+                            <span>KYC Ledger</span>
+                        </Link>
                     </div>
                 </div>
             )}
 
-            {/* Primary KPI Metrics Grid */}
+            {/* Primary KPI Cards Grid */}
             <section className="space-y-3">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#8C877E] dark:text-[#94A3B8]">
                     Core Marketplace Volume &amp; Capacity
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
                     {primaryStats.map((stat) => (
-                        <StatCard key={stat.id} {...stat} />
+                        <StatCard
+                            key={stat.id}
+                            title={stat.title}
+                            value={stat.value}
+                            change={stat.change}
+                            isPositive={stat.isPositive}
+                            icon={stat.icon}
+                            subtext={stat.subtext}
+                        />
                     ))}
                 </div>
             </section>
@@ -184,9 +285,17 @@ export const OverviewPage: React.FC = () => {
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#8C877E] dark:text-[#94A3B8]">
                     Fulfillment, Revenue &amp; Support Telemetry
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-                    {defaultOverviewStats.slice(5).map((stat) => (
-                        <StatCard key={stat.id} {...stat} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    {secondaryStats.map((stat) => (
+                        <StatCard
+                            key={stat.id}
+                            title={stat.title}
+                            value={stat.value}
+                            change={stat.change}
+                            isPositive={stat.isPositive}
+                            icon={stat.icon}
+                            subtext={stat.subtext}
+                        />
                     ))}
                 </div>
             </section>
@@ -201,25 +310,30 @@ export const OverviewPage: React.FC = () => {
                                 Weekly Demand &amp; Gross Booking Trends
                             </h3>
                             <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
-                                7-day rolling volume across local service
-                                categories
+                                7-day rolling volume across active bookings
                             </p>
                         </div>
                         <span className="text-xs font-bold font-mono tabular-nums text-[#9E7F46] dark:text-[#E2B94B] bg-[#FAF1DA] dark:bg-[#D4AF37]/20 px-2.5 py-0.5 rounded-full border border-[#EDE0C2] dark:border-[#D4AF37]/35">
-                            7-Day Total: ₹2,52,500
+                            7-Day Total: ₹{sevenDayTotalRevenue.toLocaleString("en-IN")}
                         </span>
                     </div>
 
-                    {/* Visual Bar Chart using Tailwind CSS */}
                     <div className="pt-2">
                         <div className="grid grid-cols-7 gap-2 items-end h-44 border-b border-[#EAE6DC] dark:border-[#1E293B] pb-2">
-                            {bookingTrendsData.map((item) => {
-                                const heightPercent = Math.round(
-                                    (item.bookings / 100) * 100
-                                );
+                            {weeklyTrends.map((item) => {
+                                const heightPercent =
+                                    item.bookings > 0
+                                        ? Math.max(
+                                              8,
+                                              Math.round(
+                                                  (item.bookings / maxTrendBookings) *
+                                                      100
+                                              )
+                                          )
+                                        : 4;
                                 return (
                                     <div
-                                        key={item.day}
+                                        key={item.key}
                                         className="flex flex-col items-center gap-2 h-full justify-end group"
                                     >
                                         <span className="text-[10px] font-semibold tabular-nums text-[#6B675E] dark:text-[#94A3B8] opacity-0 group-hover:opacity-100 transition-opacity">
@@ -229,16 +343,14 @@ export const OverviewPage: React.FC = () => {
                                             style={{
                                                 height: `${heightPercent}%`,
                                             }}
-                                            className="w-full max-w-[38px] bg-[#1C1B18] dark:bg-gradient-to-b dark:from-[#E2B94B] dark:to-[#9B7A2C] hover:bg-[#C6A56B] dark:hover:from-[#F0CA60] dark:hover:to-[#B89238] rounded-t-md transition-all shadow-xs"
-                                            title={`${item.day}: ${item.bookings} bookings (₹${item.revenue})`}
-                                        />
-                                        <span
-                                            className={`text-xs font-medium ${
-                                                item.day === "Sat"
-                                                    ? "text-[#1C1B18] dark:text-[#E2B94B] font-bold"
-                                                    : "text-[#1C1B18] dark:text-[#94A3B8]"
+                                            className={`w-full max-w-[38px] rounded-t-md transition-all shadow-xs ${
+                                                item.bookings > 0
+                                                    ? "bg-[#1C1B18] dark:bg-gradient-to-b dark:from-[#E2B94B] dark:to-[#9B7A2C] hover:bg-[#C6A56B]"
+                                                    : "bg-[#EAE6DC] dark:bg-[#1E293B]"
                                             }`}
-                                        >
+                                            title={`${item.day} (${item.key}): ${item.bookings} bookings (₹${item.revenue.toLocaleString("en-IN")})`}
+                                        />
+                                        <span className="text-xs font-medium text-[#1C1B18] dark:text-[#94A3B8]">
                                             {item.day}
                                         </span>
                                     </div>
@@ -248,10 +360,12 @@ export const OverviewPage: React.FC = () => {
                         <div className="flex items-center justify-between text-xs text-[#6B675E] dark:text-[#94A3B8] pt-2">
                             <span className="flex items-center gap-1.5">
                                 <span className="w-2.5 h-2.5 rounded-sm bg-[#1C1B18] dark:bg-[#D4AF37]"></span>
-                                <span>Daily Completed Bookings</span>
+                                <span>Daily Bookings</span>
                             </span>
                             <span>
-                                Peak Day: Saturday (92 completed dispatches)
+                                {peakTrend.bookings > 0
+                                    ? `Peak Day: ${peakTrend.day} (${peakTrend.bookings} bookings)`
+                                    : "No bookings recorded in the last 7 days"}
                             </span>
                         </div>
                     </div>
@@ -265,39 +379,49 @@ export const OverviewPage: React.FC = () => {
                                 Category Share
                             </h3>
                             <span className="text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B]">
-                                Active Mix
+                                Live Mix
                             </span>
                         </div>
 
-                        <div className="space-y-3 mt-4">
-                            {categoryDistributionData.map((cat) => (
-                                <div key={cat.name} className="space-y-1">
-                                    <div className="flex justify-between text-xs font-medium">
-                                        <span className="text-[#1C1B18] dark:text-[#F8FAFC]">
-                                            {cat.name}
-                                        </span>
-                                        <span className="text-[#6B675E] dark:text-[#94A3B8] font-semibold">
-                                            {cat.count} jobs ({cat.percent}%)
-                                        </span>
+                        {categoryDistribution.length === 0 ? (
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] py-8 text-center">
+                                No booking category data available yet.
+                            </p>
+                        ) : (
+                            <div className="space-y-3 mt-4">
+                                {categoryDistribution.map((cat) => (
+                                    <div key={cat.name} className="space-y-1">
+                                        <div className="flex justify-between text-xs font-medium">
+                                            <span className="text-[#1C1B18] dark:text-[#F8FAFC]">
+                                                {cat.name}
+                                            </span>
+                                            <span className="text-[#6B675E] dark:text-[#94A3B8] font-semibold">
+                                                {cat.count} jobs ({cat.percent}%)
+                                            </span>
+                                        </div>
+                                        <div className="w-full h-2 rounded-full bg-[#F2EFE9] dark:bg-[#0B111A] overflow-hidden">
+                                            <div
+                                                style={{
+                                                    width: `${cat.percent}%`,
+                                                    backgroundColor: cat.color,
+                                                }}
+                                                className="h-full rounded-full transition-all duration-500"
+                                            />
+                                        </div>
                                     </div>
-                                    <div className="w-full h-2 rounded-full bg-[#F2EFE9] dark:bg-[#0B111A] overflow-hidden">
-                                        <div
-                                            style={{
-                                                width: `${cat.percent}%`,
-                                                backgroundColor: cat.color,
-                                            }}
-                                            className="h-full rounded-full transition-all duration-500"
-                                        />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     <div className="p-3 rounded-lg bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs text-[#6B675E] dark:text-[#94A3B8] flex items-center justify-between">
-                        <span>Electrician &amp; Plumber lead 54% of jobs</span>
+                        <span>
+                            {categoryDistribution[0]
+                                ? `${categoryDistribution[0].name} leads (${categoryDistribution[0].percent}%)`
+                                : "Awaiting bookings"}
+                        </span>
                         <span className="text-[#9E7F46] dark:text-[#E2B94B] font-semibold">
-                            Stable Supply
+                            Live MongoDB
                         </span>
                     </div>
                 </div>
@@ -313,39 +437,45 @@ export const OverviewPage: React.FC = () => {
                             <span>Location-wise Capacity</span>
                         </h3>
                         <span className="text-xs font-semibold text-[#16A34A] dark:text-[#4ADE80]">
-                            All Active
+                            Live
                         </span>
                     </div>
 
-                    <div className="divide-y divide-[#EAE6DC] dark:divide-[#1E293B]">
-                        {locationAvailabilityData.map((loc) => (
-                            <div
-                                key={loc.area}
-                                className="py-2.5 flex items-center justify-between text-xs"
-                            >
-                                <div>
-                                    <div className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
-                                        {loc.area}
+                    {locationAvailability.length === 0 ? (
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] py-8 text-center">
+                            No registered providers yet.
+                        </p>
+                    ) : (
+                        <div className="divide-y divide-[#EAE6DC] dark:divide-[#1E293B]">
+                            {locationAvailability.map((loc) => (
+                                <div
+                                    key={loc.area}
+                                    className="py-2.5 flex items-center justify-between text-xs"
+                                >
+                                    <div>
+                                        <div className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
+                                            {loc.area}
+                                        </div>
+                                        <div className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
+                                            {loc.providers} Registered Providers
+                                        </div>
                                     </div>
-                                    <div className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]">
-                                        {loc.providers} Registered Providers
+                                    <div className="text-right">
+                                        <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/35">
+                                            {loc.activeRate} Online
+                                        </span>
                                     </div>
                                 </div>
-                                <div className="text-right">
-                                    <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/35">
-                                        {loc.activeRate} Online
-                                    </span>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
                 {/* Live Recent Bookings Feed */}
                 <div className="lg:col-span-2">
                     <DataTable
                         title="Recent Service Bookings & Telemetry"
-                        subtitle="Live dispatch updates from field technicians"
+                        subtitle="Live bookings from MongoDB"
                         columns={[
                             { key: "id", label: "Booking ID", isMono: true },
                             { key: "customer", label: "Customer" },
@@ -353,70 +483,36 @@ export const OverviewPage: React.FC = () => {
                             { key: "amount", label: "Amount" },
                             { key: "bookingStatus", label: "Status" },
                         ]}
-                        rows={mockBookings}
-                        onExport={() =>
+                        rows={recentBookings}
+                        loading={isLoading}
+                        onExport={() => {
+                            const csv = [
+                                ["Booking ID", "Customer", "Service", "Amount", "Status"].join(","),
+                                ...recentBookings.map((b) =>
+                                    [
+                                        b.id,
+                                        `"${b.customer}"`,
+                                        `"${b.service}"`,
+                                        `"${b.amount}"`,
+                                        b.bookingStatus,
+                                    ].join(",")
+                                ),
+                            ].join("\n");
+                            const blob = new Blob([csv], {
+                                type: "text/csv;charset=utf-8;",
+                            });
+                            const link = document.createElement("a");
+                            link.href = URL.createObjectURL(blob);
+                            link.setAttribute("download", "nexora_recent_bookings.csv");
+                            document.body.appendChild(link);
+                            link.click();
+                            document.body.removeChild(link);
                             showToast(
-                                "Exported the recent bookings feed.",
+                                "Exported recent bookings CSV.",
                                 "info"
-                            )
-                        }
+                            );
+                        }}
                     />
-                </div>
-
-                <div className="hidden lg:col-span-2 bg-white dark:bg-[#131B29] rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] p-5 shadow-2xs space-y-4 transition-colors">
-                    <div className="flex items-center justify-between border-b border-[#EAE6DC] dark:border-[#1E293B] pb-3">
-                        <div>
-                            <h3 className="font-bold tracking-tight text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
-                                Recent Service Bookings &amp; Telemetry
-                            </h3>
-                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
-                                Live dispatch updates from field technicians
-                            </p>
-                        </div>
-                        <span className="text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B]">
-                            Latest 5 Records
-                        </span>
-                    </div>
-
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr className="bg-[#FAF8F4] dark:bg-[#0B111A] border-b border-[#EAE6DC] dark:border-[#1E293B] text-[#8C877E] dark:text-[#94A3B8] font-semibold">
-                                    <th className="py-2.5 px-3">Booking ID</th>
-                                    <th className="py-2.5 px-3">Customer</th>
-                                    <th className="py-2.5 px-3">Service</th>
-                                    <th className="py-2.5 px-3">Amount</th>
-                                    <th className="py-2.5 px-3">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#EAE6DC] dark:divide-[#1E293B]">
-                                {mockBookings.slice(0, 5).map((bk) => (
-                                    <tr
-                                        key={bk.id}
-                                        className="hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A]/40"
-                                    >
-                                        <td className="py-2.5 px-3 font-mono font-bold text-[#9E7F46] dark:text-[#E2B94B]">
-                                            {bk.id}
-                                        </td>
-                                        <td className="py-2.5 px-3 font-medium text-[#1C1B18] dark:text-[#F8FAFC]">
-                                            {bk.customer}
-                                        </td>
-                                        <td className="py-2.5 px-3 text-[#6B675E] dark:text-[#94A3B8]">
-                                            {bk.service}
-                                        </td>
-                                        <td className="py-2.5 px-3 font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
-                                            {bk.amount}
-                                        </td>
-                                        <td className="py-2.5 px-3">
-                                            <StatusBadge
-                                                status={bk.bookingStatus}
-                                            />
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
                 </div>
             </div>
         </div>

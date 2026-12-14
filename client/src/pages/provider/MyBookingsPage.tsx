@@ -26,12 +26,6 @@ import {
     type ProviderProfileData,
     type ProviderReviewEligibility,
 } from "../../features/provider/providerApi";
-import {
-    fetchProviderManpowerAssignments,
-    recordProviderManpowerAttendance,
-    downloadManpowerPdf,
-    type ManpowerAssignmentRecord,
-} from "../../features/manpower/manpowerApi";
 
 interface OutletContextType {
     profile: ProviderProfileData;
@@ -48,12 +42,11 @@ const TABS = [
 ];
 
 export const MyBookingsPage: React.FC = () => {
-    const { profile, showToast, refreshData } = useOutletContext<OutletContextType>();
+    const { showToast, refreshData } = useOutletContext<OutletContextType>();
     const [searchParams, setSearchParams] = useSearchParams();
     const activeTab = searchParams.get("tab") || "ALL";
 
     const [bookings, setBookings] = useState<ProviderBookingItem[]>([]);
-    const [manpowerAssignments, setManpowerAssignments] = useState<ManpowerAssignmentRecord[]>([]);
     const [otpModalBooking, setOtpModalBooking] = useState<ProviderBookingItem | null>(null);
     const [enteredOtp, setEnteredOtp] = useState("");
     const [otpModalBusy, setOtpModalBusy] = useState(false);
@@ -61,7 +54,6 @@ export const MyBookingsPage: React.FC = () => {
     const [otpResendMessage, setOtpResendMessage] = useState<string | null>(null);
     const [selectedBookingDetails, setSelectedBookingDetails] = useState<ProviderBookingItem | null>(null);
     const [navigationBooking, setNavigationBooking] = useState<ProviderBookingItem | null>(null);
-    const [manpowerNavAssignment, setManpowerNavAssignment] = useState<ManpowerAssignmentRecord | null>(null);
     const [reviewModalBooking, setReviewModalBooking] = useState<ProviderBookingItem | null>(null);
     const [reviewEligibility, setReviewEligibility] = useState<ProviderReviewEligibility | null>(null);
     const [reviewRating, setReviewRating] = useState(5);
@@ -72,12 +64,8 @@ export const MyBookingsPage: React.FC = () => {
 
     const loadBookings = async (filter: string) => {
         try {
-            const [data, assignments] = await Promise.all([
-                getProviderBookings(filter),
-                fetchProviderManpowerAssignments().catch(() => []),
-            ]);
+            const data = await getProviderBookings(filter);
             setBookings(data);
-            setManpowerAssignments(assignments);
             if (requestedBookingId) {
                 const match = data.find(
                     (b) => b.bookingId === requestedBookingId || b.id === requestedBookingId
@@ -604,74 +592,6 @@ export const MyBookingsPage: React.FC = () => {
                 />
             )}
 
-            {manpowerNavAssignment && (
-                <ProviderJobNavigationMap
-                    booking={{
-                        id: manpowerNavAssignment.assignmentId,
-                        bookingId: manpowerNavAssignment.requirementId,
-                        customerName: "Assigned Work Site",
-                        customerPhone: "",
-                        serviceName:
-                            manpowerNavAssignment.requirement?.workTitle ||
-                            manpowerNavAssignment.category,
-                        category: manpowerNavAssignment.category,
-                        address:
-                            manpowerNavAssignment.requirement?.formattedAddress ||
-                            manpowerNavAssignment.requirement?.address ||
-                            "Assigned Work Site",
-                        scheduledDate: manpowerNavAssignment.startDate,
-                        scheduledTime: manpowerNavAssignment.workingHours || "09:00 AM",
-                        amount: manpowerNavAssignment.dailyWage,
-                        commission: 0,
-                        providerNet: manpowerNavAssignment.dailyWage,
-                        paymentMethod: "ONLINE",
-                        paymentStatus: "PENDING",
-                        status: "PROVIDER_ACCEPTED",
-                        timeline: [],
-                    }}
-                    staticLocationData={{
-                        bookingId: manpowerNavAssignment.requirementId,
-                        status: manpowerNavAssignment.status,
-                        address:
-                            manpowerNavAssignment.requirement?.address ||
-                            "Assigned Work Site",
-                        formattedAddress:
-                            manpowerNavAssignment.requirement?.formattedAddress ||
-                            manpowerNavAssignment.requirement?.address ||
-                            "Assigned Work Site",
-                        placeId: manpowerNavAssignment.requirement?.placeId || null,
-                        latitude:
-                            typeof manpowerNavAssignment.requirement?.latitude === "number"
-                                ? manpowerNavAssignment.requirement.latitude
-                                : Array.isArray(
-                                        manpowerNavAssignment.requirement?.location?.coordinates
-                                    )
-                                  ? manpowerNavAssignment.requirement.location.coordinates[1]
-                                  : null,
-                        longitude:
-                            typeof manpowerNavAssignment.requirement?.longitude === "number"
-                                ? manpowerNavAssignment.requirement.longitude
-                                : Array.isArray(
-                                        manpowerNavAssignment.requirement?.location?.coordinates
-                                    )
-                                  ? manpowerNavAssignment.requirement.location.coordinates[0]
-                                  : null,
-                        hasCoordinates:
-                            typeof manpowerNavAssignment.requirement?.latitude === "number" ||
-                            (Array.isArray(
-                                manpowerNavAssignment.requirement?.location?.coordinates
-                            ) &&
-                                manpowerNavAssignment.requirement.location.coordinates.length === 2),
-                        providerWorkingLocation: {
-                            address: profile?.providerProfile?.workingAddress || null,
-                            latitude: profile?.providerProfile?.latitude ?? null,
-                            longitude: profile?.providerProfile?.longitude ?? null,
-                        },
-                    }}
-                    onClose={() => setManpowerNavAssignment(null)}
-                />
-            )}
-
             {reviewModalBooking && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C1B18] dark:bg-[#D4AF37]/75 backdrop-blur-sm">
                     <div className="w-full max-w-md p-6 rounded-2xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] space-y-4">
@@ -847,126 +767,6 @@ export const MyBookingsPage: React.FC = () => {
                     </div>
                 </div>
             )}
-
-            {/* Assigned Manpower Contracts Section */}
-            <div className="pt-6 border-t border-[#EAE6DC] dark:border-[#1E293B] space-y-4">
-                <div>
-                    <h3 className="text-base font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
-                        Assigned Manpower Contracts ({manpowerAssignments.length})
-                    </h3>
-                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
-                        Confirm arrival, start work, log daily attendance, and submit completion
-                    </p>
-                </div>
-
-                {manpowerAssignments.length === 0 ? (
-                    <div className="p-6 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] text-xs text-[#6B675E] dark:text-[#94A3B8] text-center">
-                        No active manpower crew assignments yet.
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {manpowerAssignments.map((a) => (
-                            <div
-                                key={a.assignmentId}
-                                className="p-5 rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-[0_1px_2px_rgba(17,49,34,0.03)] space-y-3"
-                            >
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-[#9E7F46] tracking-tight">
-                                        {a.requirementId} • {a.assignmentId}
-                                    </span>
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF1DA] dark:bg-[#D4AF37]/15 text-[#9E7F46] dark:text-[#E2B94B]">
-                                        {a.status}
-                                    </span>
-                                </div>
-                                <div className="text-sm font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
-                                    {a.requirement?.workTitle || a.category}
-                                </div>
-                                <div className="text-xs text-[#6B675E] dark:text-[#94A3B8] space-y-1">
-                                    <div>Site: {a.requirement?.address || "Assigned Site"}, {a.requirement?.city || ""}</div>
-                                    <div>
-                                        Dates: {a.startDate} to {a.endDate} • {a.workingHours}
-                                    </div>
-                                    <div className="font-semibold text-[#9E7F46] dark:text-[#E2B94B] tabular-nums">
-                                        Daily Wage: ₹{a.dailyWage}/day
-                                    </div>
-                                </div>
-                                <div className="flex flex-wrap gap-2 pt-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => setManpowerNavAssignment(a)}
-                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FAF8F5] dark:bg-[#1C1B18] dark:bg-[#D4AF37] border border-[#C6A56B]/40 text-[#9E7F46] dark:text-[#9E7F46] dark:text-[#E2B94B] text-xs font-bold"
-                                    >
-                                        <Navigation className="w-3 h-3" />
-                                        <span>View Map & Directions</span>
-                                    </button>
-                                    {a.status === "DISPATCHED" || a.status === "CONFIRMED" ? (
-                                        <button
-                                            type="button"
-                                            onClick={async () => {
-                                                try {
-                                                    await recordProviderManpowerAttendance(a.assignmentId, "ARRIVED", "Arrived at work site.");
-                                                    showToast("Arrival confirmed.");
-                                                    await loadBookings(activeTab);
-                                                } catch (e) {
-                                                    showToast(e instanceof Error ? e.message : "Failed");
-                                                }
-                                            }}
-                                            className="px-3.5 py-2 rounded-xl bg-[#1C1B18] dark:bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] text-xs font-semibold"
-                                        >
-                                            Confirm Arrival
-                                        </button>
-                                    ) : null}
-                                    {a.status === "ARRIVED" ? (
-                                        <button
-                                            type="button"
-                                            onClick={async () => {
-                                                try {
-                                                    await recordProviderManpowerAttendance(a.assignmentId, "START_WORK", "Work started on-site.");
-                                                    showToast("Work started.");
-                                                    await loadBookings(activeTab);
-                                                } catch (e) {
-                                                    showToast(e instanceof Error ? e.message : "Failed");
-                                                }
-                                            }}
-                                            className="px-3.5 py-2 rounded-xl bg-[#1C1B18] text-white text-xs font-semibold"
-                                        >
-                                            Start Work
-                                        </button>
-                                    ) : null}
-                                    {a.status === "IN_PROGRESS" ? (
-                                        <button
-                                            type="button"
-                                            onClick={async () => {
-                                                try {
-                                                    await recordProviderManpowerAttendance(a.assignmentId, "COMPLETE_WORK", "Assigned manpower work completed.");
-                                                    showToast("Work marked completed.");
-                                                    await loadBookings(activeTab);
-                                                } catch (e) {
-                                                    showToast(e instanceof Error ? e.message : "Failed");
-                                                }
-                                            }}
-                                            className="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold"
-                                        >
-                                            Mark Work Completed
-                                        </button>
-                                    ) : null}
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            downloadManpowerPdf(a.requirementId, "wage-slip").catch((e) =>
-                                                showToast(e.message)
-                                            )
-                                        }
-                                        className="px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#9E7F46] dark:text-[#E2B94B]"
-                                    >
-                                        Wage Slip PDF
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
         </div>
     );
 };

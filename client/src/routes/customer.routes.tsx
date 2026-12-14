@@ -7,10 +7,7 @@ import {
     FindProfessionalsPage,
     ProviderProfileDetailPage,
     ServiceRequestsPage,
-    OngoingEnquiriesPage,
-    OngoingEngagementsPage,
     CustomerBookingsPage,
-    ManpowerRequirementsPage,
     CustomerMessagesPage,
     CustomerNotificationsPage,
     CustomerPaymentsPage,
@@ -48,11 +45,8 @@ export const customerRoutes = (
                 element={<ProviderProfileDetailPage />}
             />
             <Route path="requests" element={<ServiceRequestsPage />} />
-            <Route path="ongoing-enquiries" element={<OngoingEnquiriesPage />} />
-            <Route path="ongoing-engagements" element={<OngoingEngagementsPage />} />
             <Route path="bookings" element={<CustomerBookingsPage />} />
             <Route path="bookings/:bookingId" element={<CustomerBookingsPage />} />
-            <Route path="manpower" element={<ManpowerRequirementsPage />} />
             <Route path="messages" element={<CustomerMessagesPage />} />
             <Route
                 path="notifications"

@@ -8,7 +8,6 @@ import {
     FolderKanban,
     CalendarCheck,
     CreditCard,
-    HardHat,
     AlertTriangle,
     Bell,
     Settings,
@@ -163,25 +162,6 @@ export const HelpManualPage: React.FC = () => {
                 "Commission rates can be tuned under 'Platform Preferences' and take effect on future accepted offers.",
             ],
             quickLink: { text: "Manage Settlements", path: "/admin/settlements" },
-        },
-        {
-            id: "manpower",
-            title: "Bulk Manpower & Industrial Crews",
-            category: "bookings",
-            icon: HardHat,
-            summary: "Manage corporate and site requirements for construction labor, loading helpers, and multi-day crews.",
-            description:
-                "NEXORA handles bulk labor contracts for construction, commercial warehousing, agricultural logistics, and event setup in North Bengal.",
-            steps: [
-                "Navigate to 'Manpower' to review incoming group workforce requisitions.",
-                "Assign designated site supervisors to coordinate attendance and safety equipment compliance.",
-                "Track daily check-ins and overtime labor calculations.",
-                "Generate consolidated GST tax invoices for commercial enterprise clients.",
-            ],
-            importantNotes: [
-                "Group requirements require 24 hours advance notice unless marked as emergency flood/damage recovery.",
-            ],
-            quickLink: { text: "Open Manpower Desk", path: "/admin/manpower" },
         },
         {
             id: "complaints",

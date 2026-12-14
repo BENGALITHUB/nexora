@@ -4,6 +4,7 @@ import {
     Check,
     Clock3,
     IndianRupee,
+    MapPin,
     Plus,
     ShieldCheck,
     Wrench,
@@ -11,6 +12,9 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
+import GoogleMapsLocationPicker, {
+    type ConfirmedGoogleLocation,
+} from "../../components/customer/GoogleMapsLocationPicker";
 import {
     AuthApiError,
     registerProvider,
@@ -50,12 +54,13 @@ import {
 } from "./PostalLocationFields";
 import { usePinCodeLookup } from "./usePinCodeLookup";
 
-const steps = ["Personal", "Professional", "Documents", "Review"] as const;
+const steps = ["Organization", "Services & Area", "Documents", "Review"] as const;
 
 const stepFields: readonly (readonly FieldPath<ProviderRegistrationValues>[])[] =
     [
         [
-            "fullName",
+            "organizationName",
+            "authorizedContactPerson",
             "mobile",
             "email",
             "profilePhoto",
@@ -70,11 +75,11 @@ const stepFields: readonly (readonly FieldPath<ProviderRegistrationValues>[])[] 
             "region",
         ],
         [
-            "mainCategory",
-            "additionalCategories",
+            "serviceCategoryIds",
             "skills",
             "yearsExperience",
             "serviceArea",
+            "travelRadiusKm",
             "workingStart",
             "workingEnd",
             "expectedCharges",
@@ -126,7 +131,8 @@ export function ProviderRegistration({
         resolver: zodResolver(providerRegistrationSchema),
         mode: "onTouched",
         defaultValues: {
-            fullName: "",
+            organizationName: "",
+            authorizedContactPerson: "",
             mobile: "",
             email: "",
             profilePhoto: undefined,
@@ -139,8 +145,14 @@ export function ProviderRegistration({
             block: "",
             division: "",
             region: "",
+            serviceCategoryIds: [],
             mainCategory: undefined,
             additionalCategories: [],
+            workingAddress: "",
+            workingPlaceId: "",
+            latitude: undefined,
+            longitude: undefined,
+            travelRadiusKm: 15,
             skills: [],
             yearsExperience: undefined,
             serviceArea: "",
@@ -163,27 +175,34 @@ export function ProviderRegistration({
 
     const values = useWatch({ control });
     const skills = values.skills ?? [];
+    const selectedCategoryIds = values.serviceCategoryIds ?? [];
     const additionalCategories = values.additionalCategories ?? [];
+    const [showMapPicker, setShowMapPicker] = useState(false);
     const pinLookup = usePinCodeLookup({
         pinCode: values.pinCode ?? "",
         setValue,
         onStatus,
     });
 
-    const [availableCategories, setAvailableCategories] = useState<string[]>([
-        ...serviceCategoryValues,
-    ]);
+    const [availableCategories, setAvailableCategories] = useState<
+        Array<{ id: string; name: string }>
+    >(() =>
+        serviceCategoryValues.map((name) => ({
+            id: `cat-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+            name,
+        }))
+    );
 
     useEffect(() => {
         let mounted = true;
         fetchPublicCatalogue()
             .then((items) => {
                 if (!mounted) return;
-                const activeNames = items
+                const activeCats = items
                     .filter((cat) => cat.active !== false)
-                    .map((cat) => cat.name);
-                if (activeNames.length > 0) {
-                    setAvailableCategories(activeNames);
+                    .map((cat) => ({ id: cat.id, name: cat.name }));
+                if (activeCats.length > 0) {
+                    setAvailableCategories(activeCats);
                 }
             })
             .catch(() => {
@@ -193,6 +212,39 @@ export function ProviderRegistration({
             mounted = false;
         };
     }, []);
+
+    const toggleServiceCategory = (category: { id: string; name: string }) => {
+        const exists = selectedCategoryIds.includes(category.id);
+        const nextIds = exists
+            ? selectedCategoryIds.filter((id) => id !== category.id)
+            : [...selectedCategoryIds, category.id];
+        const nextNames = availableCategories
+            .filter((cat) => nextIds.includes(cat.id))
+            .map((cat) => cat.name);
+        setValue("serviceCategoryIds", nextIds, {
+            shouldValidate: true,
+            shouldDirty: true,
+        });
+        setValue("mainCategory", nextNames[0], { shouldDirty: true });
+        setValue("additionalCategories", nextNames.slice(1), { shouldDirty: true });
+    };
+
+    const handleConfirmGoogleLocation = (loc: ConfirmedGoogleLocation) => {
+        setValue("workingAddress", loc.formattedAddress || loc.addressLine, {
+            shouldDirty: true,
+        });
+        setValue("workingPlaceId", loc.placeId || "", { shouldDirty: true });
+        setValue("latitude", loc.latitude, { shouldDirty: true });
+        setValue("longitude", loc.longitude, { shouldDirty: true });
+        if (!values.serviceArea?.trim() && loc.city) {
+            setValue("serviceArea", loc.city, {
+                shouldValidate: true,
+                shouldDirty: true,
+            });
+        }
+        setShowMapPicker(false);
+        onStatus("Organization working location and service coverage coordinates confirmed.");
+    };
 
     const goForward = async () => {
         const isValid = await trigger(stepFields[currentStep], {
@@ -258,8 +310,27 @@ export function ProviderRegistration({
         setSubmitError(null);
         onStatus("Submitting your service provider registration…");
         try {
+            const payload: Record<string, unknown> = {
+                ...registrationValues,
+                fullName: registrationValues.organizationName,
+                travelRadiusKm:
+                    typeof registrationValues.travelRadiusKm === "number" &&
+                    Number.isFinite(registrationValues.travelRadiusKm)
+                        ? registrationValues.travelRadiusKm
+                        : 15,
+                latitude:
+                    typeof registrationValues.latitude === "number" &&
+                    Number.isFinite(registrationValues.latitude)
+                        ? registrationValues.latitude
+                        : undefined,
+                longitude:
+                    typeof registrationValues.longitude === "number" &&
+                    Number.isFinite(registrationValues.longitude)
+                        ? registrationValues.longitude
+                        : undefined,
+            };
             await registerProvider(
-                registrationValues as unknown as Record<string, unknown>,
+                payload,
                 verifiedChallengeId
             );
             setIsPreviewComplete(true);
@@ -319,27 +390,47 @@ export function ProviderRegistration({
                     <section aria-labelledby="provider-personal-title">
                         <StepHeading
                             eyebrow="Step 01"
-                            title="Build your professional profile."
-                            description="Share accurate personal and location details. A profile photograph is required for the future Admin review process."
+                            title="Register your service organization."
+                            description="Provide your company or agency details and authorized contact person. Only verified organizations can register as NEXORA Service Providers."
                             id="provider-personal-title"
                         />
                         <div className="mt-7 grid gap-5 sm:grid-cols-2">
                             <div className="sm:col-span-2">
                                 <FieldShell
-                                    id="provider-full-name"
-                                    label="Full Name"
+                                    id="provider-organization-name"
+                                    label="Company / Organization Name"
                                     required
-                                    error={errors.fullName?.message}
+                                    error={errors.organizationName?.message}
                                 >
                                     <input
-                                        {...register("fullName")}
+                                        {...register("organizationName")}
                                         className={inputClass}
-                                        id="provider-full-name"
+                                        id="provider-organization-name"
+                                        type="text"
+                                        autoComplete="organization"
+                                        placeholder="e.g. ABC Home Services"
+                                        aria-invalid={Boolean(errors.organizationName)}
+                                        aria-describedby="provider-organization-name-description"
+                                    />
+                                </FieldShell>
+                            </div>
+                            <div className="sm:col-span-2">
+                                <FieldShell
+                                    id="provider-authorized-contact"
+                                    label="Authorized Contact Person"
+                                    required
+                                    error={errors.authorizedContactPerson?.message}
+                                    hint="Person responsible for managing this organization's NEXORA account (visible to Admin, not shown as your public business name)."
+                                >
+                                    <input
+                                        {...register("authorizedContactPerson")}
+                                        className={inputClass}
+                                        id="provider-authorized-contact"
                                         type="text"
                                         autoComplete="name"
-                                        placeholder="Your full legal name"
-                                        aria-invalid={Boolean(errors.fullName)}
-                                        aria-describedby="provider-full-name-description"
+                                        placeholder="Full name of authorized representative"
+                                        aria-invalid={Boolean(errors.authorizedContactPerson)}
+                                        aria-describedby="provider-authorized-contact-description"
                                     />
                                 </FieldShell>
                             </div>
@@ -541,136 +632,141 @@ export function ProviderRegistration({
                     <section aria-labelledby="provider-professional-title">
                         <StepHeading
                             eyebrow="Step 02"
-                            title="Showcase your expertise."
-                            description="Choose your services, add practical skills and set preferences that can guide future marketplace matching."
+                            title="Services offered & coverage area."
+                            description="Select all service categories your organization provides and configure your working location and service radius."
                             id="provider-professional-title"
                         />
 
                         <fieldset className="mt-7">
                             <legend className="text-sm font-extrabold text-[#101F30]">
-                                Main Service Category{" "}
+                                Services Offered{" "}
                                 <span className="text-[#C94A4A]">*</span>
                             </legend>
+                            <p className="mt-1 text-xs leading-5 text-[#697B76]">
+                                Select one or multiple categories from the NEXORA Service Catalogue.
+                            </p>
                             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                                {availableCategories.map((category) => (
-                                    <label
-                                        className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#C6A56B] ${values.mainCategory === category ? "border-[#C6A56B] bg-[#C6A56B]/10" : "border-[#101F30]/10 bg-white hover:border-[#C6A56B]/60"}`}
-                                        key={category}
-                                    >
-                                        <input
-                                            className="sr-only"
-                                            type="radio"
-                                            name="main-category"
-                                            checked={
-                                                values.mainCategory === category
-                                            }
-                                            onChange={() => {
-                                                setValue(
-                                                    "mainCategory",
-                                                    category,
-                                                    {
-                                                        shouldValidate: true,
-                                                        shouldDirty: true,
-                                                    }
-                                                );
-                                                setValue(
-                                                    "additionalCategories",
-                                                    additionalCategories.filter(
-                                                        (item) =>
-                                                            item !== category
-                                                    ),
-                                                    { shouldDirty: true }
-                                                );
-                                            }}
-                                        />
-                                        <span
-                                            className={`grid size-9 shrink-0 place-items-center rounded-full ${values.mainCategory === category ? "bg-[#101F30] text-[#C6A56B]" : "bg-[#F2EFE9] text-[#697B76]"}`}
+                                {availableCategories.map((category) => {
+                                    const selected = selectedCategoryIds.includes(category.id);
+                                    return (
+                                        <label
+                                            className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#C6A56B] ${selected ? "border-[#C6A56B] bg-[#C6A56B]/10" : "border-[#101F30]/10 bg-white hover:border-[#C6A56B]/60"}`}
+                                            key={category.id}
                                         >
-                                            <Wrench
-                                                aria-hidden="true"
-                                                size={17}
+                                            <input
+                                                className="sr-only"
+                                                type="checkbox"
+                                                checked={selected}
+                                                onChange={() => toggleServiceCategory(category)}
                                             />
-                                        </span>
-                                        <span className="text-sm font-bold text-[#101F30]">
-                                            {category}
-                                        </span>
-                                        {values.mainCategory === category ? (
-                                            <Check
-                                                className="ml-auto text-[#9E7F46]"
-                                                aria-hidden="true"
-                                                size={18}
-                                            />
-                                        ) : null}
-                                    </label>
-                                ))}
+                                            <span
+                                                className={`grid size-9 shrink-0 place-items-center rounded-full ${selected ? "bg-[#101F30] text-[#C6A56B]" : "bg-[#F2EFE9] text-[#697B76]"}`}
+                                            >
+                                                <Wrench
+                                                    aria-hidden="true"
+                                                    size={17}
+                                                />
+                                            </span>
+                                            <span className="text-sm font-bold text-[#101F30]">
+                                                {category.name}
+                                            </span>
+                                            {selected ? (
+                                                <Check
+                                                    className="ml-auto text-[#9E7F46]"
+                                                    aria-hidden="true"
+                                                    size={18}
+                                                />
+                                            ) : null}
+                                        </label>
+                                    );
+                                })}
                             </div>
-                            {errors.mainCategory?.message ? (
+                            {errors.serviceCategoryIds?.message ? (
                                 <p
                                     className="mt-2 text-sm font-semibold text-[#A93636]"
                                     role="alert"
                                 >
-                                    {errors.mainCategory.message}
+                                    {errors.serviceCategoryIds.message}
                                 </p>
                             ) : null}
                         </fieldset>
 
-                        <fieldset className="mt-6">
-                            <legend className="text-sm font-extrabold text-[#101F30]">
-                                Additional Service Categories{" "}
-                                <span className="ml-1 text-xs font-semibold text-[#83918D]">
-                                    Optional
-                                </span>
-                            </legend>
-                            <p className="mt-1 text-xs leading-5 text-[#697B76]">
-                                Select every other category you are genuinely
-                                equipped to handle.
-                            </p>
-                            <div className="mt-3 flex flex-wrap gap-2">
-                                {availableCategories
-                                    .filter(
-                                        (category) =>
-                                            category !== values.mainCategory
-                                    )
-                                    .map((category) => {
-                                        const selected =
-                                            additionalCategories.includes(
-                                                category
-                                            );
-                                        return (
-                                            <label
-                                                className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-bold transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#C6A56B] ${selected ? "border-[#101F30] bg-[#101F30] text-white" : "border-[#101F30]/15 bg-white text-[#576561] hover:border-[#C6A56B]"}`}
-                                                key={category}
-                                            >
-                                                <input
-                                                    className="sr-only"
-                                                    type="checkbox"
-                                                    checked={selected}
-                                                    onChange={() =>
-                                                        setValue(
-                                                            "additionalCategories",
-                                                            selected
-                                                                ? additionalCategories.filter(
-                                                                      (item) =>
-                                                                          item !==
-                                                                          category
-                                                                  )
-                                                                : [
-                                                                      ...additionalCategories,
-                                                                      category,
-                                                                  ],
-                                                            {
-                                                                shouldValidate: true,
-                                                                shouldDirty: true,
-                                                            }
-                                                        )
-                                                    }
-                                                />
-                                                {category}
-                                            </label>
-                                        );
-                                    })}
+                        <div className="mt-6 rounded-2xl border border-[#101F30]/10 bg-white p-4 sm:p-5 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 className="text-sm font-extrabold text-[#101F30]">
+                                        Working Location &amp; Service Coverage Radius
+                                    </h3>
+                                    <p className="text-xs text-[#697B76]">
+                                        Pin your organization&apos;s operating hub and set your service radius for customer matching.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowMapPicker((prev) => !prev)}
+                                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#101F30] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#182C43]"
+                                >
+                                    <MapPin size={14} />
+                                    <span>
+                                        {showMapPicker
+                                            ? "Hide Map Picker"
+                                            : typeof values.latitude === "number"
+                                              ? "Change Map Location"
+                                              : "Pick Location on Google Maps"}
+                                    </span>
+                                </button>
                             </div>
-                        </fieldset>
+
+                            {values.workingAddress || typeof values.latitude === "number" ? (
+                                <div className="rounded-xl bg-[#FAF8F4] border border-[#EAE6DC] px-3.5 py-2.5 text-xs text-[#101F30] flex flex-wrap items-center justify-between gap-2">
+                                    <span>
+                                        <strong>Pinned Hub:</strong>{" "}
+                                        {values.workingAddress || `${values.latitude?.toFixed(4)}, ${values.longitude?.toFixed(4)}`}
+                                    </span>
+                                    <span className="font-mono font-bold text-[#9E7F46]">
+                                        Radius: {values.travelRadiusKm ?? 15} km
+                                    </span>
+                                </div>
+                            ) : null}
+
+                            <div className="grid gap-4 sm:grid-cols-2 items-center">
+                                <FieldShell
+                                    id="provider-travel-radius"
+                                    label="Service Coverage Radius (km)"
+                                    error={errors.travelRadiusKm?.message}
+                                    hint="Customers within this radius can discover and book your organization."
+                                >
+                                    <input
+                                        {...register("travelRadiusKm", {
+                                            valueAsNumber: true,
+                                        })}
+                                        className={inputClass}
+                                        id="provider-travel-radius"
+                                        type="number"
+                                        min={1}
+                                        max={200}
+                                        placeholder="15"
+                                    />
+                                </FieldShell>
+                            </div>
+
+                            {showMapPicker ? (
+                                <GoogleMapsLocationPicker
+                                    initialLatitude={values.latitude}
+                                    initialLongitude={values.longitude}
+                                    initialAddress={values.workingAddress || values.address}
+                                    initialCity={values.city}
+                                    initialPinCode={values.pinCode}
+                                    initialPlaceId={values.workingPlaceId}
+                                    coverageRadiusKm={values.travelRadiusKm ?? 15}
+                                    title="Select Organization Working Location"
+                                    subtitle="Search or click on the map to pin your organization's service center."
+                                    confirmLabel="Use This Working Location"
+                                    onConfirmLocation={handleConfirmGoogleLocation}
+                                    onClose={() => setShowMapPicker(false)}
+                                />
+                            ) : null}
+                        </div>
 
                         <div className="mt-6">
                             <FieldShell
@@ -1093,11 +1189,15 @@ export function ProviderRegistration({
                         />
                         <div className="mt-7 space-y-4">
                             <ReviewSection
-                                title="Personal information"
+                                title="Organization information"
                                 items={[
                                     {
-                                        label: "Full name",
-                                        value: values.fullName ?? "",
+                                        label: "Company / Organization",
+                                        value: values.organizationName ?? "",
+                                    },
+                                    {
+                                        label: "Authorized Contact",
+                                        value: values.authorizedContactPerson ?? "",
                                     },
                                     {
                                         label: "Mobile",
@@ -1106,7 +1206,7 @@ export function ProviderRegistration({
                                             : "",
                                     },
                                     {
-                                        label: "Email",
+                                        label: "Business Email",
                                         value: values.email ?? "",
                                     },
                                     {
@@ -1125,15 +1225,27 @@ export function ProviderRegistration({
                                 onEdit={() => setCurrentStep(0)}
                             />
                             <ReviewSection
-                                title="Professional information"
+                                title="Services & coverage area"
                                 items={[
                                     {
-                                        label: "Main category",
-                                        value: values.mainCategory ?? "",
+                                        label: "Services offered",
+                                        value: [
+                                            values.mainCategory,
+                                            ...additionalCategories,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(", "),
                                     },
                                     {
-                                        label: "Additional categories",
-                                        value: additionalCategories.join(", "),
+                                        label: "Coverage radius",
+                                        value: `${values.travelRadiusKm ?? 15} km`,
+                                    },
+                                    {
+                                        label: "Working hub",
+                                        value:
+                                            values.workingAddress ||
+                                            values.serviceArea ||
+                                            "",
                                     },
                                     {
                                         label: "Skills",

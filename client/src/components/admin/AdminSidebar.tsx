@@ -57,10 +57,6 @@ function getLiveBadge(
             return counts.liveServiceRequests > 0
                 ? `${counts.liveServiceRequests} Live`
                 : undefined;
-        case "manpower":
-            return counts.pendingManpower > 0
-                ? `${counts.pendingManpower} Pending`
-                : undefined;
         case "complaints":
             return counts.openComplaints > 0
                 ? `${counts.openComplaints} Open`

@@ -8,7 +8,7 @@ import {
     ServiceOfferModel,
 } from "../providers/provider.model.js";
 import { CustomerNotificationModel } from "../customers/customer.model.js";
-import { UserModel } from "../users/user.model.js";
+import { UserModel, resolveProviderDisplayName } from "../users/user.model.js";
 import { sendManpowerEventEmail } from "../../services/email/email.service.js";
 import {
     getOrCreateMatchingEngineHealth,
@@ -490,7 +490,14 @@ export class MatchingService {
                 distanceKm === null ||
                 travelRadiusKm === null ||
                 distanceKm <= travelRadiusKm;
-            const skillScore = computeSkillScore(pp.skills || [], offer);
+            const eligibleSkills =
+                Array.isArray(pp.skillCapabilities) && pp.skillCapabilities.length > 0
+                    ? pp.skillCapabilities
+                          .filter((c: any) => c?.verificationStatus === "VERIFIED")
+                          .map((c: any) => String(c.skill || ""))
+                          .filter(Boolean)
+                    : pp.skills || [];
+            const skillScore = computeSkillScore(eligibleSkills, offer);
             const pid = String(p._id);
             const isAvailable =
                 pp.isAvailable !== false && pp.availability !== "unavailable";
@@ -511,7 +518,7 @@ export class MatchingService {
 
             return {
                 id: pid,
-                name: p.fullName,
+                name: resolveProviderDisplayName(p),
                 mobile: p.mobile,
                 category: pp.mainCategory || "General",
                 skills: pp.skills || [],

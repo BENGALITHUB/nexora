@@ -1,11 +1,59 @@
-import { Menu, Shield, UserRound, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, UserRound, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { navigationItems } from "../features/landing/landingContent";
+import { getCurrentUser, logout, type PublicUser } from "../features/auth/authApi";
 import { BrandLogo } from "./BrandLogo";
 
-export function LandingHeader() {
+interface LandingHeaderProps {
+    currentUser?: PublicUser | null;
+    onUserChange?: (user: PublicUser | null) => void;
+}
+
+export function LandingHeader({
+    currentUser: controlledUser,
+    onUserChange,
+}: LandingHeaderProps = {}) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [internalUser, setInternalUser] = useState<PublicUser | null>(null);
+
+    const activeUser = controlledUser !== undefined ? controlledUser : internalUser;
+
+    useEffect(() => {
+        if (controlledUser !== undefined) return;
+        let mounted = true;
+        getCurrentUser()
+            .then(({ user }) => {
+                if (mounted) setInternalUser(user);
+            })
+            .catch(() => {
+                if (mounted) setInternalUser(null);
+            });
+        return () => {
+            mounted = false;
+        };
+    }, [controlledUser]);
+
+    const handleLogout = async () => {
+        try {
+            await logout();
+        } catch {
+            // Best-effort sign-out
+        }
+        if (onUserChange) {
+            onUserChange(null);
+        } else {
+            setInternalUser(null);
+        }
+        setIsMenuOpen(false);
+    };
+
+    const dashboardPath =
+        activeUser?.role === "admin"
+            ? "/admin/overview"
+            : activeUser?.role === "provider"
+              ? "/provider/overview"
+              : "/customer/overview";
 
     useEffect(() => {
         if (!isMenuOpen) {
@@ -53,28 +101,50 @@ export function LandingHeader() {
                     </nav>
 
                     <div className="flex items-center gap-2.5 sm:gap-3">
-                        <Link
-                            className="hidden min-h-10 items-center gap-1.5 rounded-full border border-[#101F30]/15 bg-white/70 px-3.5 py-2 text-xs font-bold text-[#101F30] shadow-xs transition hover:border-[#C6A56B] hover:bg-white hover:text-[#9E7F46] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] sm:inline-flex"
-                            to="/admin/login"
-                            title="Access NEXORA Administrative Terminal"
-                        >
-                            <Shield aria-hidden="true" size={14} className="text-[#C6A56B]" />
-                            <span>Admin</span>
-                        </Link>
-                        <span className="hidden h-5 w-px bg-[#101F30]/15 sm:inline-block" aria-hidden="true" />
-                        <Link
-                            className="hidden min-h-10 items-center gap-2 rounded-full border border-[#101F30]/15 bg-transparent px-4 py-2 text-xs font-bold text-[#101F30] transition hover:border-[#101F30] hover:bg-[#101F30] hover:text-[#F8F6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] md:inline-flex"
-                            to="/login"
-                        >
-                            <UserRound aria-hidden="true" size={15} />
-                            <span>Login / Register</span>
-                        </Link>
-                        <a
-                            className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#C6A56B] px-4 sm:px-5 py-2 text-xs sm:text-sm font-bold text-[#101F30] shadow-[0_8px_20px_rgba(198,165,107,0.22)] transition hover:-translate-y-0.5 hover:bg-[#E0C797] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101F30]"
-                            href="#become-provider"
-                        >
-                            Become a Provider
-                        </a>
+                        {activeUser ? (
+                            <div className="hidden md:flex items-center gap-2">
+                                <Link
+                                    className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#101F30]/18 bg-white/80 px-4 py-2 text-xs font-bold text-[#101F30] transition hover:border-[#C6A56B] hover:bg-white"
+                                    to={dashboardPath}
+                                >
+                                    <LayoutDashboard aria-hidden="true" size={14} className="text-[#C6A56B]" />
+                                    <span>My Dashboard</span>
+                                </Link>
+                                {activeUser.role === "customer" && (
+                                    <Link
+                                        className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#101F30]/18 bg-white/80 px-4 py-2 text-xs font-bold text-[#101F30] transition hover:border-[#C6A56B] hover:bg-white"
+                                        to="/customer/bookings"
+                                    >
+                                        <span>My Bookings</span>
+                                    </Link>
+                                )}
+                                <div className="inline-flex items-center gap-2 rounded-full bg-[#101F30] px-3.5 py-1.5 text-xs font-bold text-white">
+                                    <span className="grid size-6 place-items-center rounded-full bg-[#C6A56B] text-[11px] font-extrabold text-[#101F30]">
+                                        {(activeUser.fullName || "U").charAt(0).toUpperCase()}
+                                    </span>
+                                    <span className="max-w-[8rem] truncate">
+                                        {activeUser.fullName}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={handleLogout}
+                                        title="Sign out"
+                                        aria-label="Sign out"
+                                        className="ml-1 text-white/70 transition hover:text-[#C6A56B]"
+                                    >
+                                        <LogOut size={14} />
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <Link
+                                className="hidden min-h-10 items-center gap-2 rounded-full border border-[#101F30]/15 bg-transparent px-4 py-2 text-xs font-bold text-[#101F30] transition hover:border-[#101F30] hover:bg-[#101F30] hover:text-[#F8F6F1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] md:inline-flex"
+                                to="/login"
+                            >
+                                <UserRound aria-hidden="true" size={15} />
+                                <span>Login</span>
+                            </Link>
+                        )}
                         <button
                             className="grid size-10 place-items-center rounded-full border border-[#101F30]/15 text-[#101F30] transition hover:border-[#C6A56B] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] lg:hidden"
                             type="button"
@@ -137,29 +207,57 @@ export function LandingHeader() {
                         </div>
 
                         <div className="mt-auto grid gap-3 pt-6 border-t border-white/10">
-                            <a
-                                className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#C6A56B] px-5 py-2.5 text-sm font-bold text-[#101F30] shadow-md transition hover:bg-[#E0C797] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                                href="#become-provider"
-                                onClick={closeMenu}
-                            >
-                                Become a Provider
-                            </a>
-                            <Link
-                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-bold text-white transition hover:border-[#C6A56B] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
-                                to="/login"
-                                onClick={closeMenu}
-                            >
-                                <UserRound size={16} />
-                                <span>Login / Register</span>
-                            </Link>
-                            <Link
-                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#C6A56B]/30 bg-[#C6A56B]/10 px-5 py-2.5 text-xs font-bold text-[#C6A56B] transition hover:bg-[#C6A56B]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
-                                to="/admin/login"
-                                onClick={closeMenu}
-                            >
-                                <Shield aria-hidden="true" size={14} />
-                                <span>Admin Console</span>
-                            </Link>
+                            {activeUser ? (
+                                <>
+                                    <div className="flex items-center gap-3 rounded-2xl bg-white/5 px-4 py-3">
+                                        <span className="grid size-9 place-items-center rounded-full bg-[#C6A56B] text-sm font-extrabold text-[#101F30]">
+                                            {(activeUser.fullName || "U").charAt(0).toUpperCase()}
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="truncate text-sm font-bold text-white">
+                                                {activeUser.fullName}
+                                            </p>
+                                            <p className="text-[11px] uppercase tracking-wider text-[#C6A56B]">
+                                                {activeUser.role}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <Link
+                                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#C6A56B] px-5 py-2.5 text-sm font-extrabold text-[#101F30]"
+                                        to={dashboardPath}
+                                        onClick={closeMenu}
+                                    >
+                                        <LayoutDashboard size={16} />
+                                        <span>My Dashboard</span>
+                                    </Link>
+                                    {activeUser.role === "customer" && (
+                                        <Link
+                                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-bold text-white"
+                                            to="/customer/bookings"
+                                            onClick={closeMenu}
+                                        >
+                                            <span>My Bookings</span>
+                                        </Link>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={handleLogout}
+                                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-bold text-white/80 hover:text-white"
+                                    >
+                                        <LogOut size={16} />
+                                        <span>Logout</span>
+                                    </button>
+                                </>
+                            ) : (
+                                <Link
+                                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-bold text-white transition hover:border-[#C6A56B] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B]"
+                                    to="/login"
+                                    onClick={closeMenu}
+                                >
+                                    <UserRound size={16} />
+                                    <span>Login</span>
+                                </Link>
+                            )}
                         </div>
                     </aside>
                 </div>

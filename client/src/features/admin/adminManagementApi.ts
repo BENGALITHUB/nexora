@@ -869,12 +869,69 @@ export function actionAdminServiceRequest(
     });
 }
 
+export interface AdminOverviewTelemetryResponse {
+    customer: {
+        total: number;
+        pending: number;
+        approved: number;
+    };
+    provider: {
+        total: number;
+        pending: number;
+        approved: number;
+        kycVerified: number;
+        kycPending: number;
+        kycUnderReview: number;
+        onlineActive: number;
+    };
+    bookings: {
+        total: number;
+        completed: number;
+        completionRate: number;
+        grossRevenue: number;
+        platformCommission: number;
+        standardCommissionPercent: number;
+    };
+    support: {
+        openComplaints: number;
+        underReviewComplaints: number;
+    };
+    weeklyTrends: Array<{
+        key: string;
+        day: string;
+        bookings: number;
+        revenue: number;
+    }>;
+    categoryDistribution: Array<{
+        name: string;
+        count: number;
+        percent: number;
+        color: string;
+    }>;
+    locationAvailability: Array<{
+        area: string;
+        providers: number;
+        onlineCount: number;
+        activeRate: string;
+    }>;
+    recentBookings: Array<{
+        id: string;
+        customer: string;
+        service: string;
+        amount: string;
+        bookingStatus: string;
+    }>;
+}
+
+export function getAdminOverviewTelemetry(): Promise<AdminOverviewTelemetryResponse> {
+    return requestAdmin<AdminOverviewTelemetryResponse>("/admin/overview");
+}
+
 export interface AdminSidebarCounts {
     customers: number;
     providers: number;
     kycPending: number;
     liveServiceRequests: number;
-    pendingManpower: number;
     openComplaints: number;
 }
 

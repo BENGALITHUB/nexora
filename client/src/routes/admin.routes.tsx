@@ -12,7 +12,6 @@ import { ComplaintsPage } from "../pages/admin/ComplaintsPage";
 import { CustomersPage } from "../pages/admin/CustomersPage";
 import { KYCPage } from "../pages/admin/KYCPage";
 import { LocationsPage } from "../pages/admin/LocationsPage";
-import { ManpowerPage } from "../pages/admin/ManpowerPage";
 import { MatchingPage } from "../pages/admin/MatchingPage";
 import { NotificationsPage } from "../pages/admin/NotificationsPage";
 import { OverviewPage } from "../pages/admin/OverviewPage";
@@ -28,8 +27,6 @@ import { AdminProfilePage } from "../pages/admin/AdminProfilePage";
 import { PlatformPreferencesPage } from "../pages/admin/PlatformPreferencesPage";
 import { LegalPoliciesPage } from "../pages/admin/LegalPoliciesPage";
 import { HelpManualPage } from "../pages/admin/HelpManualPage";
-import { OngoingEnquiriesPage } from "../pages/admin/OngoingEnquiriesPage";
-import { OngoingEngagementsPage } from "../pages/admin/OngoingEngagementsPage";
 
 // Lazy-loaded Admin Login Page
 const AdminLoginPage = lazy(() =>
@@ -64,15 +61,12 @@ export const adminRoutes = (
             <Route path="requests" element={<RequestsPage />} />
             <Route path="matching" element={<MatchingPage />} />
             <Route path="bookings" element={<BookingsPage />} />
-            <Route path="manpower" element={<ManpowerPage />} />
             <Route path="payments" element={<PaymentsPage />} />
             <Route
                 path="settlements"
                 element={<SettlementsPage />}
             />
             <Route path="reviews" element={<ReviewsPage />} />
-            <Route path="ongoing-enquiries" element={<OngoingEnquiriesPage />} />
-            <Route path="ongoing-engagements" element={<OngoingEngagementsPage />} />
             <Route path="complaints" element={<ComplaintsPage />} />
             <Route path="proof" element={<ProofPage />} />
             <Route
