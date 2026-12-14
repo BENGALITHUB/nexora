@@ -1,0 +1,42 @@
+name: CD Deploy to EC2
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Production (EC2)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy backend and frontend via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            cd ~/app
+            git fetch origin main
+            git reset --hard origin/main
+
+            cd ~/app/server
+            if [ -f package-lock.json ]; then npm ci; else npm install; fi
+            npm run build
+            pm2 restart nexora-api --update-env || pm2 start dist/Server.js --name nexora-api
+            pm2 save
+
+            cd ~/app/client
+            if [ -f package-lock.json ]; then npm ci; else npm install; fi
+            npm run build
+            rm -rf /var/www/nexora-client/*
+            cp -r dist/* /var/www/nexora-client/
+
+            pm2 status
