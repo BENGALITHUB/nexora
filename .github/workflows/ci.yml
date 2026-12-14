@@ -1,0 +1,68 @@
+name: CI Checks
+
+on:
+  push:
+    branches:
+      - development
+  pull_request:
+    branches:
+      - main
+      - development
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-ci:
+    name: Code Quality & Formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Check formatting (Prettier)
+        run: |
+          npm ci
+          npm run format:check
+
+      - name: Lint client (ESLint)
+        working-directory: client
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npx eslint .
+
+  server-ci:
+    name: Server Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Install, typecheck, build and test server
+        working-directory: server
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npx tsc --noEmit
+          npm run build
+          npm test
+
+  client-ci:
+    name: Client Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Install, build and test client
+        working-directory: client
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run build
+          npx vitest run
