@@ -18,20 +18,44 @@ import {
     UserCheck,
     Users,
     Wrench,
+    X,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import heroImage from "../../assets/landing/nexora-hero.jpg";
 import { LandingFooter } from "../../components/LandingFooter";
 import { LandingHeader } from "../../components/LandingHeader";
+import {
+    GoogleMapsLocationPicker,
+    type ConfirmedGoogleLocation,
+} from "../../components/customer/GoogleMapsLocationPicker";
+import { NearbyProvidersMapSection } from "../../components/landing/NearbyProvidersMapSection";
 import {
     StatusDialog,
     type DialogContent,
 } from "../../components/StatusDialog";
 import {
+    getCurrentUser,
+    logout,
+    type PublicUser,
+} from "../../features/auth/authApi";
+import {
+    fetchPublicCatalogue,
+    type PublicCategoryItem,
+} from "../../features/categories/publicCatalogueApi";
+import {
+    buildCustomerRequestUrl,
+    saveBookingIntent,
+} from "../../features/customer/bookingIntent";
+import {
     faqItems,
     findServiceCategory,
     serviceCategories,
 } from "../../features/landing/landingContent";
+import {
+    fetchNearbyPublicProviders,
+    type PublicNearbyProvider,
+} from "../../features/public/publicDiscoveryApi";
 import { useMediaManifest } from "../../services/mediaService";
 
 const primaryButton =
@@ -125,16 +149,87 @@ const providerSteps = [
 ];
 
 export function LandingPage() {
+    const navigate = useNavigate();
     const { getMediaUrl } = useMediaManifest();
     const [dialogContent, setDialogContent] = useState<DialogContent | null>(
         null
     );
     const [serviceQuery, setServiceQuery] = useState("");
-    const [selectedLocation, setSelectedLocation] = useState("Dinhata");
+    const [confirmedLocation, setConfirmedLocation] =
+        useState<ConfirmedGoogleLocation | null>(null);
+    const [showLocationModal, setShowLocationModal] = useState(false);
+    const [catalogueCategories, setCatalogueCategories] = useState<
+        PublicCategoryItem[]
+    >([]);
+    const [radiusKm, setRadiusKm] = useState<5 | 10 | 20>(10);
+    const [hasSearchedNearby, setHasSearchedNearby] = useState(false);
+    const [nearbyProviders, setNearbyProviders] = useState<
+        PublicNearbyProvider[]
+    >([]);
+    const [nearbyLoading, setNearbyLoading] = useState(false);
+    const [nearbyError, setNearbyError] = useState<string | null>(null);
+    const [currentUser, setCurrentUser] = useState<PublicUser | null>(null);
+    const [authModalProvider, setAuthModalProvider] =
+        useState<PublicNearbyProvider | null>(null);
+    const [roleBlockProvider, setRoleBlockProvider] =
+        useState<PublicNearbyProvider | null>(null);
+
     const [searchMessage, setSearchMessage] = useState("");
     const [providerFilter, setProviderFilter] = useState("all");
     const [openFaq, setOpenFaq] = useState<number | null>(0);
     const today = new Date().toLocaleDateString("en-CA");
+
+    useEffect(() => {
+        let mounted = true;
+        getCurrentUser()
+            .then(({ user }) => {
+                if (mounted) setCurrentUser(user);
+            })
+            .catch(() => {
+                if (mounted) setCurrentUser(null);
+            });
+        fetchPublicCatalogue()
+            .then((cats) => {
+                if (mounted && Array.isArray(cats)) {
+                    setCatalogueCategories(cats);
+                }
+            })
+            .catch(() => {
+                // Fallback to static catalogue labels if offline
+            });
+        return () => {
+            mounted = false;
+        };
+    }, []);
+
+    const executeNearbySearch = useCallback(
+        async (
+            loc: ConfirmedGoogleLocation,
+            radius: 5 | 10 | 20,
+            serviceText: string
+        ) => {
+            setNearbyLoading(true);
+            setNearbyError(null);
+            try {
+                const res = await fetchNearbyPublicProviders({
+                    lat: loc.latitude,
+                    lng: loc.longitude,
+                    radiusKm: radius,
+                    service: serviceText.trim() || undefined,
+                });
+                setNearbyProviders(res.providers);
+            } catch (err) {
+                setNearbyError(
+                    err instanceof Error
+                        ? err.message
+                        : "Unable to load nearby service providers."
+                );
+            } finally {
+                setNearbyLoading(false);
+            }
+        },
+        []
+    );
 
     const openPortalNotice = () => {
         setDialogContent({
@@ -146,26 +241,78 @@ export function LandingPage() {
 
     const handleSearch = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const match = findServiceCategory(serviceQuery);
-
-        if (match) {
-            setProviderFilter(match.id);
+        if (!confirmedLocation) {
             setSearchMessage(
-                `${match.name} is part of the ${selectedLocation} MVP catalogue. Provider results will appear after verified profiles are connected.`
+                "Please select your service location on the map or via address search first."
             );
-            document.getElementById(`service-${match.id}`)?.scrollIntoView({
-                behavior: "smooth",
-                block: "center",
-            });
+            setShowLocationModal(true);
             return;
         }
 
-        setSearchMessage(
-            `No MVP category matched “${serviceQuery.trim()}”. Browse the seven available categories below.`
-        );
-        document
-            .getElementById("services")
-            ?.scrollIntoView({ behavior: "smooth" });
+        const match = findServiceCategory(serviceQuery);
+        if (match) {
+            setProviderFilter(match.id);
+        }
+        setSearchMessage("");
+        setHasSearchedNearby(true);
+        void executeNearbySearch(confirmedLocation, radiusKm, serviceQuery);
+        setTimeout(() => {
+            document.getElementById("nearby-providers")?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+            });
+        }, 80);
+    };
+
+    const handleRadiusChange = (nextRadius: 5 | 10 | 20) => {
+        setRadiusKm(nextRadius);
+        if (confirmedLocation && hasSearchedNearby) {
+            void executeNearbySearch(
+                confirmedLocation,
+                nextRadius,
+                serviceQuery
+            );
+        }
+    };
+
+    const handleBookProvider = (provider: PublicNearbyProvider) => {
+        if (!confirmedLocation) {
+            setShowLocationModal(true);
+            return;
+        }
+        const matchedCat =
+            catalogueCategories.find((c) =>
+                provider.categories.some(
+                    (pc) => pc.toLowerCase() === c.name.toLowerCase()
+                )
+            )?.name || provider.primaryCategory;
+
+        saveBookingIntent({
+            providerId: provider.id,
+            organizationName: provider.organizationName,
+            category: matchedCat,
+            serviceName: serviceQuery.trim() || provider.primaryCategory,
+            location: confirmedLocation,
+            radiusKm,
+        });
+
+        if (currentUser?.role === "customer") {
+            navigate(
+                buildCustomerRequestUrl({
+                    providerId: provider.id,
+                    category: matchedCat,
+                    serviceName: serviceQuery.trim() || provider.primaryCategory,
+                })
+            );
+            return;
+        }
+
+        if (currentUser) {
+            setRoleBlockProvider(provider);
+            return;
+        }
+
+        setAuthModalProvider(provider);
     };
 
     const handleManpowerSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -194,7 +341,10 @@ export function LandingPage() {
                 Skip to main content
             </a>
 
-            <LandingHeader />
+            <LandingHeader
+                currentUser={currentUser}
+                onUserChange={setCurrentUser}
+            />
 
             <main id="main-content">
                 <section
@@ -232,7 +382,11 @@ export function LandingPage() {
                                 aria-label="Search NEXORA services"
                             >
                                 <div className="grid gap-2 md:grid-cols-[0.8fr_1.25fr_auto]">
-                                    <label className="flex min-h-16 items-center gap-3 rounded-2xl px-4 transition focus-within:bg-[#F2EFE9]">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowLocationModal(true)}
+                                        className="flex min-h-16 items-center gap-3 rounded-2xl px-4 text-left transition hover:bg-[#F2EFE9] focus-visible:bg-[#F2EFE9] focus-visible:outline-none"
+                                    >
                                         <MapPin
                                             className="shrink-0 text-[#9E7F46]"
                                             aria-hidden="true"
@@ -242,24 +396,20 @@ export function LandingPage() {
                                             <span className="block text-[0.7rem] font-bold uppercase tracking-[0.12em] text-[#83918D]">
                                                 Select location
                                             </span>
-                                            <select
-                                                className="mt-0.5 w-full cursor-pointer appearance-none bg-transparent pr-5 text-sm font-bold text-[#101F30] outline-none"
-                                                value={selectedLocation}
-                                                onChange={(event) =>
-                                                    setSelectedLocation(
-                                                        event.target.value
-                                                    )
-                                                }
+                                            <span
+                                                className={`mt-0.5 block truncate text-sm font-bold ${
+                                                    confirmedLocation
+                                                        ? "text-[#101F30]"
+                                                        : "text-[#83918D]"
+                                                }`}
                                             >
-                                                <option value="Dinhata">
-                                                    Dinhata
-                                                </option>
-                                                <option value="Cooch Behar">
-                                                    Cooch Behar
-                                                </option>
-                                            </select>
+                                                {confirmedLocation
+                                                    ? confirmedLocation.city ||
+                                                      confirmedLocation.formattedAddress
+                                                    : "Choose service location…"}
+                                            </span>
                                         </span>
-                                    </label>
+                                    </button>
 
                                     <label className="flex min-h-16 items-center gap-3 border-[#E9E5DD] rounded-2xl px-4 transition focus-within:bg-[#F2EFE9] md:border-l">
                                         <Search
@@ -274,6 +424,7 @@ export function LandingPage() {
                                             <input
                                                 className="mt-0.5 w-full bg-transparent text-sm font-semibold text-[#101F30] outline-none placeholder:font-medium placeholder:text-[#83918D]"
                                                 type="search"
+                                                list="landing-service-catalogue"
                                                 value={serviceQuery}
                                                 onChange={(event) =>
                                                     setServiceQuery(
@@ -281,8 +432,18 @@ export function LandingPage() {
                                                     )
                                                 }
                                                 placeholder="Electrician, AC repair, painter..."
-                                                required
                                             />
+                                            <datalist id="landing-service-catalogue">
+                                                {(catalogueCategories.length > 0
+                                                    ? catalogueCategories
+                                                    : serviceCategories
+                                                ).map((cat) => (
+                                                    <option
+                                                        key={cat.id}
+                                                        value={cat.name}
+                                                    />
+                                                ))}
+                                            </datalist>
                                         </span>
                                     </label>
 
@@ -393,6 +554,27 @@ export function LandingPage() {
                     </div>
                 </section>
 
+                {hasSearchedNearby && confirmedLocation ? (
+                    <NearbyProvidersMapSection
+                        confirmedLocation={confirmedLocation}
+                        serviceQuery={serviceQuery}
+                        radiusKm={radiusKm}
+                        onRadiusChange={handleRadiusChange}
+                        onChangeLocationClick={() => setShowLocationModal(true)}
+                        providers={nearbyProviders}
+                        loading={nearbyLoading}
+                        error={nearbyError}
+                        onRetry={() =>
+                            void executeNearbySearch(
+                                confirmedLocation,
+                                radiusKm,
+                                serviceQuery
+                            )
+                        }
+                        onBookProvider={handleBookProvider}
+                    />
+                ) : null}
+
                 <section
                     className="bg-white py-20 sm:py-28"
                     id="services"
@@ -481,6 +663,27 @@ export function LandingPage() {
                     </div>
                 </section>
 
+                {hasSearchedNearby && confirmedLocation ? (
+                    <NearbyProvidersMapSection
+                        confirmedLocation={confirmedLocation}
+                        serviceQuery={serviceQuery}
+                        radiusKm={radiusKm}
+                        onRadiusChange={handleRadiusChange}
+                        onChangeLocationClick={() => setShowLocationModal(true)}
+                        providers={nearbyProviders}
+                        loading={nearbyLoading}
+                        error={nearbyError}
+                        onRetry={() =>
+                            void executeNearbySearch(
+                                confirmedLocation,
+                                radiusKm,
+                                serviceQuery
+                            )
+                        }
+                        onBookProvider={handleBookProvider}
+                    />
+                ) : null}
+
                 <section
                     className="relative overflow-hidden bg-[#101F30] py-20 text-[#F8F6F1] sm:py-28"
                     id="how-it-works"
@@ -535,6 +738,27 @@ export function LandingPage() {
                         </ol>
                     </div>
                 </section>
+
+                {hasSearchedNearby && confirmedLocation ? (
+                    <NearbyProvidersMapSection
+                        confirmedLocation={confirmedLocation}
+                        serviceQuery={serviceQuery}
+                        radiusKm={radiusKm}
+                        onRadiusChange={handleRadiusChange}
+                        onChangeLocationClick={() => setShowLocationModal(true)}
+                        providers={nearbyProviders}
+                        loading={nearbyLoading}
+                        error={nearbyError}
+                        onRetry={() =>
+                            void executeNearbySearch(
+                                confirmedLocation,
+                                radiusKm,
+                                serviceQuery
+                            )
+                        }
+                        onBookProvider={handleBookProvider}
+                    />
+                ) : null}
 
                 <section
                     className="bg-[#F8F6F1] py-20 sm:py-28"
@@ -666,6 +890,27 @@ export function LandingPage() {
                     </div>
                 </section>
 
+                {hasSearchedNearby && confirmedLocation ? (
+                    <NearbyProvidersMapSection
+                        confirmedLocation={confirmedLocation}
+                        serviceQuery={serviceQuery}
+                        radiusKm={radiusKm}
+                        onRadiusChange={handleRadiusChange}
+                        onChangeLocationClick={() => setShowLocationModal(true)}
+                        providers={nearbyProviders}
+                        loading={nearbyLoading}
+                        error={nearbyError}
+                        onRetry={() =>
+                            void executeNearbySearch(
+                                confirmedLocation,
+                                radiusKm,
+                                serviceQuery
+                            )
+                        }
+                        onBookProvider={handleBookProvider}
+                    />
+                ) : null}
+
                 <section
                     className="bg-white py-20 sm:py-28"
                     aria-labelledby="benefits-title"
@@ -712,6 +957,27 @@ export function LandingPage() {
                         </div>
                     </div>
                 </section>
+
+                {hasSearchedNearby && confirmedLocation ? (
+                    <NearbyProvidersMapSection
+                        confirmedLocation={confirmedLocation}
+                        serviceQuery={serviceQuery}
+                        radiusKm={radiusKm}
+                        onRadiusChange={handleRadiusChange}
+                        onChangeLocationClick={() => setShowLocationModal(true)}
+                        providers={nearbyProviders}
+                        loading={nearbyLoading}
+                        error={nearbyError}
+                        onRetry={() =>
+                            void executeNearbySearch(
+                                confirmedLocation,
+                                radiusKm,
+                                serviceQuery
+                            )
+                        }
+                        onBookProvider={handleBookProvider}
+                    />
+                ) : null}
 
                 <section
                     className="relative overflow-hidden bg-[#697B76] py-20 text-[#F8F6F1] sm:py-28"
@@ -897,6 +1163,27 @@ export function LandingPage() {
                     </div>
                 </section>
 
+                {hasSearchedNearby && confirmedLocation ? (
+                    <NearbyProvidersMapSection
+                        confirmedLocation={confirmedLocation}
+                        serviceQuery={serviceQuery}
+                        radiusKm={radiusKm}
+                        onRadiusChange={handleRadiusChange}
+                        onChangeLocationClick={() => setShowLocationModal(true)}
+                        providers={nearbyProviders}
+                        loading={nearbyLoading}
+                        error={nearbyError}
+                        onRetry={() =>
+                            void executeNearbySearch(
+                                confirmedLocation,
+                                radiusKm,
+                                serviceQuery
+                            )
+                        }
+                        onBookProvider={handleBookProvider}
+                    />
+                ) : null}
+
                 <section
                     className="bg-[#101F30] py-20 text-[#F8F6F1] sm:py-28"
                     id="become-provider"
@@ -956,6 +1243,27 @@ export function LandingPage() {
                         </div>
                     </div>
                 </section>
+
+                {hasSearchedNearby && confirmedLocation ? (
+                    <NearbyProvidersMapSection
+                        confirmedLocation={confirmedLocation}
+                        serviceQuery={serviceQuery}
+                        radiusKm={radiusKm}
+                        onRadiusChange={handleRadiusChange}
+                        onChangeLocationClick={() => setShowLocationModal(true)}
+                        providers={nearbyProviders}
+                        loading={nearbyLoading}
+                        error={nearbyError}
+                        onRetry={() =>
+                            void executeNearbySearch(
+                                confirmedLocation,
+                                radiusKm,
+                                serviceQuery
+                            )
+                        }
+                        onBookProvider={handleBookProvider}
+                    />
+                ) : null}
 
                 <section
                     className="bg-[#F8F6F1] py-20 sm:py-28"
@@ -1022,6 +1330,27 @@ export function LandingPage() {
                         </div>
                     </div>
                 </section>
+
+                {hasSearchedNearby && confirmedLocation ? (
+                    <NearbyProvidersMapSection
+                        confirmedLocation={confirmedLocation}
+                        serviceQuery={serviceQuery}
+                        radiusKm={radiusKm}
+                        onRadiusChange={handleRadiusChange}
+                        onChangeLocationClick={() => setShowLocationModal(true)}
+                        providers={nearbyProviders}
+                        loading={nearbyLoading}
+                        error={nearbyError}
+                        onRetry={() =>
+                            void executeNearbySearch(
+                                confirmedLocation,
+                                radiusKm,
+                                serviceQuery
+                            )
+                        }
+                        onBookProvider={handleBookProvider}
+                    />
+                ) : null}
 
                 <section
                     className="bg-white py-20 sm:py-28"
@@ -1092,6 +1421,27 @@ export function LandingPage() {
                     </div>
                 </section>
 
+                {hasSearchedNearby && confirmedLocation ? (
+                    <NearbyProvidersMapSection
+                        confirmedLocation={confirmedLocation}
+                        serviceQuery={serviceQuery}
+                        radiusKm={radiusKm}
+                        onRadiusChange={handleRadiusChange}
+                        onChangeLocationClick={() => setShowLocationModal(true)}
+                        providers={nearbyProviders}
+                        loading={nearbyLoading}
+                        error={nearbyError}
+                        onRetry={() =>
+                            void executeNearbySearch(
+                                confirmedLocation,
+                                radiusKm,
+                                serviceQuery
+                            )
+                        }
+                        onBookProvider={handleBookProvider}
+                    />
+                ) : null}
+
                 <section className="relative overflow-hidden bg-[#101F30] py-20 text-center text-[#F8F6F1] sm:py-24">
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(198,165,107,0.2),transparent_42%)]" />
                     <div className="relative mx-auto max-w-4xl px-5 sm:px-8">
@@ -1119,6 +1469,27 @@ export function LandingPage() {
                         </div>
                     </div>
                 </section>
+
+                {hasSearchedNearby && confirmedLocation ? (
+                    <NearbyProvidersMapSection
+                        confirmedLocation={confirmedLocation}
+                        serviceQuery={serviceQuery}
+                        radiusKm={radiusKm}
+                        onRadiusChange={handleRadiusChange}
+                        onChangeLocationClick={() => setShowLocationModal(true)}
+                        providers={nearbyProviders}
+                        loading={nearbyLoading}
+                        error={nearbyError}
+                        onRetry={() =>
+                            void executeNearbySearch(
+                                confirmedLocation,
+                                radiusKm,
+                                serviceQuery
+                            )
+                        }
+                        onBookProvider={handleBookProvider}
+                    />
+                ) : null}
             </main>
 
             <LandingFooter onOpenLegalNotice={openLegalNotice} />
@@ -1126,6 +1497,172 @@ export function LandingPage() {
                 content={dialogContent}
                 onClose={() => setDialogContent(null)}
             />
+
+            {/* Google Maps Location Picker Modal */}
+            {showLocationModal && (
+                <div
+                    className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0A1420]/70 p-4 backdrop-blur-xs"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="landing-location-modal-title"
+                >
+                    <div className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#101F30]/12 bg-white p-5 shadow-2xl sm:p-7">
+                        <div className="mb-4 flex items-center justify-between gap-4 border-b border-[#101F30]/10 pb-3">
+                            <div>
+                                <h3
+                                    id="landing-location-modal-title"
+                                    className="font-['Cormorant_Garamond',Georgia,serif] text-2xl font-bold text-[#101F30]"
+                                >
+                                    Select Your Service Location
+                                </h3>
+                                <p className="text-xs text-[#576561]">
+                                    Search an address, drop a pin, or use your current GPS location to discover serviceable organizations nearby.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowLocationModal(false)}
+                                aria-label="Close location picker"
+                                className="grid size-9 place-items-center rounded-full border border-[#101F30]/15 text-[#101F30] hover:bg-[#F2EFE9]"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <GoogleMapsLocationPicker
+                            initialLatitude={confirmedLocation?.latitude}
+                            initialLongitude={confirmedLocation?.longitude}
+                            initialAddress={confirmedLocation?.formattedAddress}
+                            initialCity={confirmedLocation?.city}
+                            initialPinCode={confirmedLocation?.pinCode}
+                            initialPlaceId={confirmedLocation?.placeId}
+                            onClose={() => setShowLocationModal(false)}
+                            onConfirmLocation={(loc: ConfirmedGoogleLocation) => {
+                                setConfirmedLocation(loc);
+                                setShowLocationModal(false);
+                                setSearchMessage("");
+                                if (hasSearchedNearby) {
+                                    void executeNearbySearch(
+                                        loc,
+                                        radiusKm,
+                                        serviceQuery
+                                    );
+                                }
+                            }}
+                        />
+                    </div>
+                </div>
+            )}
+
+            {/* Guest Auth Guard Modal for Book Now */}
+            {authModalProvider && (
+                <div
+                    className="fixed inset-0 z-[95] flex items-center justify-center bg-[#0A1420]/70 p-4 backdrop-blur-xs"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="booking-auth-modal-title"
+                >
+                    <div className="w-full max-w-md rounded-3xl border border-[#101F30]/12 bg-white p-6 shadow-2xl sm:p-7">
+                        <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#8A6B35]">
+                            Continue Your Booking
+                        </p>
+                        <h3
+                            id="booking-auth-modal-title"
+                            className="mt-2 font-['Cormorant_Garamond',Georgia,serif] text-3xl font-semibold text-[#101F30]"
+                        >
+                            Sign in to book {authModalProvider.organizationName}
+                        </h3>
+                        <p className="mt-2 text-sm leading-relaxed text-[#576561]">
+                            Your selected organization, service (
+                            <strong>
+                                {serviceQuery.trim() ||
+                                    authModalProvider.primaryCategory}
+                            </strong>
+                            ), and location are saved. Sign in or create a Customer
+                            account to complete your booking request.
+                        </p>
+
+                        <div className="mt-6 flex flex-col gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => navigate("/login?intent=booking")}
+                                className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#101F30] px-6 text-sm font-extrabold text-white transition hover:bg-[#1B314A] hover:text-[#C6A56B]"
+                            >
+                                Sign In as Customer
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    navigate("/register/customer?intent=booking")
+                                }
+                                className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#C6A56B] bg-[#FFFBF2] px-6 text-sm font-extrabold text-[#101F30] transition hover:bg-[#F7EEDB]"
+                            >
+                                Create Customer Account
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setAuthModalProvider(null)}
+                                className="mt-1 inline-flex min-h-10 items-center justify-center rounded-full text-xs font-bold text-[#576561] hover:text-[#101F30]"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Non-Customer Role Guard Modal */}
+            {roleBlockProvider && currentUser && (
+                <div
+                    className="fixed inset-0 z-[95] flex items-center justify-center bg-[#0A1420]/70 p-4 backdrop-blur-xs"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="role-block-modal-title"
+                >
+                    <div className="w-full max-w-md rounded-3xl border border-[#101F30]/12 bg-white p-6 shadow-2xl sm:p-7">
+                        <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#A93636]">
+                            Customer Account Required
+                        </p>
+                        <h3
+                            id="role-block-modal-title"
+                            className="mt-2 font-['Cormorant_Garamond',Georgia,serif] text-2xl font-semibold text-[#101F30]"
+                        >
+                            You are signed in as {currentUser.role}
+                        </h3>
+                        <p className="mt-2 text-sm leading-relaxed text-[#576561]">
+                            Only Customer accounts can book services with{" "}
+                            <strong>{roleBlockProvider.organizationName}</strong>.
+                            Sign out and sign in with a Customer account to continue
+                            your saved booking.
+                        </p>
+                        <div className="mt-6 flex flex-col gap-2.5">
+                            <button
+                                type="button"
+                                onClick={async () => {
+                                    try {
+                                        await logout();
+                                    } catch {
+                                        // best effort
+                                    }
+                                    setCurrentUser(null);
+                                    setRoleBlockProvider(null);
+                                    navigate("/login?intent=booking");
+                                }}
+                                className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#101F30] px-6 text-sm font-extrabold text-white transition hover:bg-[#1B314A]"
+                            >
+                                Switch to Customer Account
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setRoleBlockProvider(null)}
+                                className="inline-flex min-h-10 items-center justify-center rounded-full text-xs font-bold text-[#576561] hover:text-[#101F30]"
+                            >
+                                Keep Current Session
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

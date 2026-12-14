@@ -2,10 +2,19 @@ import { useState, type FormEvent } from "react";
 import { changeAccountPassword } from "./authApi";
 import { PasswordField, validateNewPassword } from "./PasswordField";
 
-export function ChangePasswordForm() {
+const customerInputClass =
+    "block min-h-12 w-full rounded-xl border border-[#EAE6DC] bg-[#FAF8F4] px-4 text-sm font-medium text-[#1C1B18] outline-none focus:border-[#B89A56] focus:ring-2 focus:ring-[#B89A56]/25 dark:border-[#1E293B] dark:bg-[#0B111A] dark:text-[#F8FAFC] dark:focus:border-[#D4AF37]";
+
+export function ChangePasswordForm({
+    variant = "default",
+}: {
+    variant?: "default" | "customer";
+} = {}) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [saved, setSaved] = useState(false);
+
+    const isCustomer = variant === "customer";
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -37,10 +46,22 @@ export function ChangePasswordForm() {
     }
 
     return (
-        <section className="space-y-4 rounded-2xl border border-[#E9E5DD] bg-white p-6 text-[#101F30] shadow-sm dark:border-[#1E344F] dark:bg-[#101F30] dark:text-[#F8F6F1]">
+        <section
+            className={
+                isCustomer
+                    ? "space-y-4 rounded-[20px] border border-[#EAE6DC] bg-white p-6 text-[#1C1B18] shadow-[0_2px_8px_rgba(17,49,34,0.03)] dark:border-[#1E293B] dark:bg-[#131B29] dark:text-[#F8FAFC]"
+                    : "space-y-4 rounded-2xl border border-[#EAE6DC] bg-white p-6 text-[#1C1B18] shadow-sm dark:border-[#1E293B] dark:bg-[#131B29] dark:text-[#F8FAFC]"
+            }
+        >
             <div>
-                <h2 className="text-base font-black">Change password</h2>
-                <p className="mt-1 text-sm text-[#576561] dark:text-[#B3C1BD]">
+                <h2 className="text-base font-extrabold">Change password</h2>
+                <p
+                    className={`mt-1 text-sm ${
+                        isCustomer
+                            ? "text-[#6B675E] dark:text-[#94A3B8]"
+                            : "text-[#6B675E] dark:text-[#94A3B8]"
+                    }`}
+                >
                     Use at least 15 characters. Changing your password signs you
                     out on other devices.
                 </p>
@@ -50,16 +71,19 @@ export function ChangePasswordForm() {
                     label="Current password"
                     name="currentPassword"
                     autoComplete="current-password"
+                    inputClassName={isCustomer ? customerInputClass : undefined}
                 />
                 <PasswordField
                     label="New password"
                     name="password"
                     autoComplete="new-password"
+                    inputClassName={isCustomer ? customerInputClass : undefined}
                 />
                 <PasswordField
                     label="Confirm new password"
                     name="confirmPassword"
                     autoComplete="new-password"
+                    inputClassName={isCustomer ? customerInputClass : undefined}
                 />
                 {error && (
                     <p
@@ -80,7 +104,11 @@ export function ChangePasswordForm() {
                 <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-11 rounded-xl bg-[#101F30] px-5 py-2 text-sm font-bold text-white hover:bg-[#182C43] disabled:opacity-60 dark:bg-[#C6A56B] dark:text-[#101F30]"
+                    className={
+                        isCustomer
+                            ? "min-h-11 rounded-xl bg-[#1C1B18] px-5 py-2 text-sm font-bold text-white hover:bg-[#2E2C27] disabled:opacity-60 dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A]"
+                            : "min-h-11 rounded-xl bg-[#1C1B18] px-5 py-2 text-sm font-bold text-white hover:bg-[#2E2C27] disabled:opacity-60 dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A]"
+                    }
                 >
                     {busy ? "Saving password…" : "Change password"}
                 </button>

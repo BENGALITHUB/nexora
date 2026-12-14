@@ -8,7 +8,6 @@ import {
     ProviderProfileDetailPage,
     ServiceRequestsPage,
     CustomerBookingsPage,
-    ManpowerRequirementsPage,
     CustomerMessagesPage,
     CustomerNotificationsPage,
     CustomerPaymentsPage,
@@ -48,7 +47,6 @@ export const customerRoutes = (
             <Route path="requests" element={<ServiceRequestsPage />} />
             <Route path="bookings" element={<CustomerBookingsPage />} />
             <Route path="bookings/:bookingId" element={<CustomerBookingsPage />} />
-            <Route path="manpower" element={<ManpowerRequirementsPage />} />
             <Route path="messages" element={<CustomerMessagesPage />} />
             <Route
                 path="notifications"

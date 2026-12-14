@@ -12,6 +12,7 @@ import {
     Crosshair,
 } from "lucide-react";
 import { env } from "../../config/environment";
+import { getGoogleMaps, loadGoogleMapsApi } from "../../utils/googleMapsLoader";
 import {
     checkPinCodeAvailability,
     resolveCustomerLocation,
@@ -36,11 +37,14 @@ declare global {
     interface Window {
         google?: {
             maps?: {
+                importLibrary?: (name: string) => Promise<unknown>;
                 Map: new (el: HTMLElement, opts: Record<string, unknown>) => {
                     addListener: (
                         eventName: string,
                         cb: (event: { latLng?: { lat: () => number; lng: () => number } }) => void
                     ) => void;
+                    setCenter?: (pos: { lat: number; lng: number }) => void;
+                    setZoom?: (zoom: number) => void;
                 };
                 Marker: new (opts: Record<string, unknown>) => {
                     setPosition: (pos: { lat: number; lng: number }) => void;
@@ -51,16 +55,25 @@ declare global {
     }
 }
 
-const DEFAULT_LAT = 26.3242;
-const DEFAULT_LNG = 89.451;
+// Pan-India geographic center and bounding box
+const DEFAULT_LAT = 20.5937;
+const DEFAULT_LNG = 78.9629;
 
-// Geographic viewport spanning configured regional service areas (for fallback interactive pin pad)
 const MAP_BOUNDS = {
-    minLat: 26.05,
-    maxLat: 26.45,
-    minLng: 88.7,
-    maxLng: 89.75,
+    minLat: 6.5,
+    maxLat: 35.5,
+    minLng: 68.0,
+    maxLng: 97.5,
 };
+
+const INDIA_FALLBACK_HUBS = [
+    { id: "in-del", name: "New Delhi", lat: 28.6139, lng: 77.209 },
+    { id: "in-bom", name: "Mumbai", lat: 19.076, lng: 72.8777 },
+    { id: "in-blr", name: "Bengaluru", lat: 12.9716, lng: 77.5946 },
+    { id: "in-ccu", name: "Kolkata", lat: 22.5726, lng: 88.3639 },
+    { id: "in-maa", name: "Chennai", lat: 13.0827, lng: 80.2707 },
+    { id: "in-hyd", name: "Hyderabad", lat: 17.385, lng: 78.4867 },
+];
 
 function coordsToPercent(lat: number, lng: number) {
     const xPct = Math.min(
@@ -97,15 +110,21 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
     // PIN state
     const [pinInput, setPinInput] = useState(initialPinCode);
 
-    // Map state
-    const firstCoord = locations.find((l) => l.coordinates)?.coordinates;
-    const [pinLat, setPinLat] = useState<number>(firstCoord?.lat ?? DEFAULT_LAT);
-    const [pinLng, setPinLng] = useState<number>(firstCoord?.lng ?? DEFAULT_LNG);
+    // Map state — match initialCity if present in locations, otherwise default to pan-India center
+    const matchedInitialCoord = initialCity
+        ? locations.find(
+              (l) =>
+                  l.coordinates &&
+                  l.name.toLowerCase().includes(initialCity.trim().toLowerCase())
+          )?.coordinates
+        : undefined;
+    const [pinLat, setPinLat] = useState<number>(matchedInitialCoord?.lat ?? DEFAULT_LAT);
+    const [pinLng, setPinLng] = useState<number>(matchedInitialCoord?.lng ?? DEFAULT_LNG);
     const [latText, setLatText] = useState<string>(
-        String(firstCoord?.lat ?? DEFAULT_LAT)
+        String(matchedInitialCoord?.lat ?? DEFAULT_LAT)
     );
     const [lngText, setLngText] = useState<string>(
-        String(firstCoord?.lng ?? DEFAULT_LNG)
+        String(matchedInitialCoord?.lng ?? DEFAULT_LNG)
     );
     const [mapsState, setMapsState] = useState<"idle" | "loading" | "ready" | "failed">(
         env.VITE_GOOGLE_MAPS_API_KEY?.trim() ? "idle" : "failed"
@@ -113,7 +132,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
     const [mapsFailureMessage, setMapsFailureMessage] = useState<string | null>(
         env.VITE_GOOGLE_MAPS_API_KEY?.trim()
             ? null
-            : "Live Google Maps SDK is unavailable without an API key. Use the interactive regional pin grid below or pick GPS, Search, PIN Code, or Manual Address."
+            : "Live Google Maps SDK is unavailable without an API key. Use the interactive India pin grid below or pick GPS, Search, PIN Code, or Manual Address."
     );
     const mapContainerRef = useRef<HTMLDivElement | null>(null);
     const markerRef = useRef<{ setPosition: (pos: { lat: number; lng: number }) => void } | null>(
@@ -155,42 +174,54 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
         []
     );
 
-    const initializeGoogleMap = useCallback(() => {
+    const initializeGoogleMap = useCallback(async () => {
         const apiKey = env.VITE_GOOGLE_MAPS_API_KEY?.trim();
         if (!apiKey) {
             setMapsState("failed");
             setMapsFailureMessage(
-                "Live Google Maps SDK is unavailable. Use the interactive regional pin grid below or switch to GPS, Search, PIN Code, or Manual Address."
+                "Live Google Maps SDK is unavailable. Use the interactive India pin grid below or switch to GPS, Search, PIN Code, or Manual Address."
             );
             return;
         }
 
-        window.gm_authFailure = () => {
-            setMapsState("failed");
-            setMapsFailureMessage(
-                "Google Maps authentication failed. Use the interactive fallback coordinate grid or Manual / PIN entry."
-            );
-        };
+        setMapsState("loading");
+        try {
+            await loadGoogleMapsApi(apiKey);
+            const gm = getGoogleMaps();
+            let MapCtor = gm?.Map;
+            let MarkerCtor = gm?.Marker;
+            if ((!MapCtor || !MarkerCtor) && gm?.importLibrary) {
+                const mapsLib = (await gm.importLibrary("maps")) as {
+                    Map?: typeof MapCtor;
+                };
+                MapCtor = MapCtor || mapsLib?.Map;
+                MarkerCtor = MarkerCtor || gm?.Marker;
+            }
 
-        const mountMap = () => {
-            if (!mapContainerRef.current || !window.google?.maps?.Map) {
+            if (!mapContainerRef.current || !MapCtor) {
                 setMapsState("failed");
                 setMapsFailureMessage(
                     "Maps library could not initialize. Use fallback pin selection below."
                 );
                 return;
             }
+
             const center = { lat: pinLat, lng: pinLng };
-            const map = new window.google.maps.Map(mapContainerRef.current, {
+            const isIndiaCenter =
+                Math.abs(pinLat - DEFAULT_LAT) < 0.01 &&
+                Math.abs(pinLng - DEFAULT_LNG) < 0.01;
+            const map = new MapCtor(mapContainerRef.current, {
                 center,
-                zoom: 12,
+                zoom: isIndiaCenter ? 5 : 12,
                 disableDefaultUI: false,
             });
-            markerRef.current = new window.google.maps.Marker({
-                position: center,
-                map,
-            });
-            map.addListener("click", (event) => {
+            if (MarkerCtor) {
+                markerRef.current = new MarkerCtor({
+                    position: center,
+                    map,
+                });
+            }
+            map.addListener("click", (event: { latLng?: { lat: () => number; lng: () => number } }) => {
                 const nextLat = event.latLng?.lat();
                 const nextLng = event.latLng?.lng();
                 if (typeof nextLat === "number" && typeof nextLng === "number") {
@@ -200,46 +231,19 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
             });
             setMapsState("ready");
             setMapsFailureMessage(null);
-        };
-
-        if (window.google?.maps?.Map) {
-            mountMap();
-            return;
-        }
-
-        setMapsState("loading");
-        const existingScript = document.querySelector<HTMLScriptElement>(
-            'script[data-nexora-gmaps="true"]'
-        );
-        if (existingScript) {
-            existingScript.addEventListener("load", mountMap);
-            existingScript.addEventListener("error", () => {
-                setMapsState("failed");
-                setMapsFailureMessage(
-                    "Failed to load Google Maps script. Using fallback coverage pin pad."
-                );
-            });
-            return;
-        }
-
-        const script = document.createElement("script");
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}`;
-        script.async = true;
-        script.defer = true;
-        script.dataset.nexoraGmaps = "true";
-        script.onload = mountMap;
-        script.onerror = () => {
+        } catch (err) {
             setMapsState("failed");
             setMapsFailureMessage(
-                "Failed to load Google Maps. Use the fallback coordinate pin grid or Search / PIN / Manual entry."
+                err instanceof Error
+                    ? err.message
+                    : "Failed to load Google Maps. Use the fallback India pin grid or Search / PIN / Manual entry."
             );
-        };
-        document.head.appendChild(script);
+        }
     }, [pinLat, pinLng, resolveMapCoordinates]);
 
     useEffect(() => {
         if (method === "map" && mapsState === "idle") {
-            initializeGoogleMap();
+            void initializeGoogleMap();
         }
     }, [method, mapsState, initializeGoogleMap]);
 
@@ -466,8 +470,8 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             }}
                             className={`flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-[11px] font-bold border transition ${
                                 active
-                                    ? "bg-[#C6A56B] text-[#0A1420] border-[#C6A56B] shadow-sm"
-                                    : "bg-[#F8F6F1] dark:bg-[#0A1420] text-[#576561] dark:text-[#B3C1BD] border-[#E9E5DD] dark:border-[#1E344F] hover:border-[#C6A56B]"
+                                    ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] border-[#B89A56] shadow-xs"
+                                    : "bg-[#FAF8F4] dark:bg-[#0B111A] text-[#6B675E] dark:text-[#94A3B8] border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56]/60"
                             }`}
                         >
                             <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -489,15 +493,15 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
 
             {/* Tab 1: GPS */}
             {method === "gps" && (
-                <div className="p-4 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] space-y-3">
-                    <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                <div className="p-4 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] space-y-3">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                         Detect your device coordinates to check instant service coverage in your area.
                     </p>
                     <button
                         type="button"
                         onClick={handleDetectGps}
                         disabled={busy}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] disabled:opacity-50 text-[#0A1420] text-xs font-black transition shadow-sm"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#B89A56] hover:bg-[#2E2C27] disabled:opacity-50 text-white text-xs font-bold transition shadow-xs"
                     >
                         <Crosshair className="w-4 h-4" />
                         {busy ? "Detecting GPS…" : "Use Current GPS Location"}
@@ -515,12 +519,12 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search city, area, or PIN (e.g. Dinhata or 736101)…"
-                            className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                            className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
                         <button
                             type="submit"
                             disabled={busy}
-                            className="px-4 py-2.5 rounded-xl bg-[#101F30] hover:bg-[#182C43] disabled:opacity-50 text-[#F8F6F1] text-xs font-bold"
+                            className="px-4 py-2.5 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#1C273A] dark:hover:bg-[#243044] disabled:opacity-50 text-white text-xs font-semibold transition"
                         >
                             {busy ? "Searching…" : "Search"}
                         </button>
@@ -544,17 +548,17 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                     key={reg.id}
                                     type="button"
                                     onClick={() => void handleSelectSearchRegion(reg)}
-                                    className="w-full flex items-center justify-between p-3 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] hover:border-[#C6A56B] text-left transition"
+                                    className="w-full flex items-center justify-between p-3 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#B89A56] text-left transition"
                                 >
                                     <div>
-                                        <p className="text-xs font-bold text-[#101F30] dark:text-[#F8F6F1]">
+                                        <p className="text-xs font-bold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {reg.name}, {reg.state}
                                         </p>
-                                        <p className="text-[11px] text-[#83918D]">
+                                        <p className="text-[11px] text-[#8C877E]">
                                             PINs: {reg.pincodes.join(", ")} • {reg.serviceRadiusKm} km radius
                                         </p>
                                     </div>
-                                    <span className="text-[11px] font-black text-[#C6A56B]">
+                                    <span className="text-[11px] font-bold text-[#9E7F46]">
                                         Select
                                     </span>
                                 </button>
@@ -576,12 +580,12 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={pinInput}
                             onChange={(e) => setPinInput(e.target.value)}
                             placeholder="Enter 6-digit PIN code (e.g. 736101)"
-                            className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] focus:outline-none focus:border-[#C6A56B]"
+                            className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] focus:outline-none focus:border-[#B89A56]"
                         />
                         <button
                             type="submit"
                             disabled={busy}
-                            className="px-4 py-2.5 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] disabled:opacity-50 text-[#0A1420] text-xs font-black"
+                            className="px-4 py-2.5 rounded-xl bg-[#B89A56] hover:bg-[#2E2C27] disabled:opacity-50 text-white text-xs font-bold transition"
                         >
                             {busy ? "Checking…" : "Check PIN"}
                         </button>
@@ -617,62 +621,59 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                         </div>
                     )}
 
-                    {mapsState === "ready" ? (
-                        <div
-                            ref={mapContainerRef}
-                            className={`${compact ? "h-44" : "h-56"} w-full rounded-xl border border-[#E9E5DD] dark:border-[#1E344F]`}
-                        />
-                    ) : (
-                        /* Interactive coordinate pin surface backed by real service region coordinates */
+                    {/* Always mount mapContainerRef when on the map tab so Google Maps can initialize into it */}
+                    <div
+                        ref={mapContainerRef}
+                        className={
+                            mapsState === "ready"
+                                ? `${compact ? "h-44" : "h-56"} w-full rounded-xl border border-[#EAE6DC] dark:border-[#1E293B]`
+                                : "hidden"
+                        }
+                    />
+
+                    {mapsState !== "ready" && (
+                        /* Interactive pan-India fallback coordinate pin surface */
                         <div className="space-y-2">
                             <div
                                 role="button"
                                 tabIndex={0}
-                                aria-label="Interactive regional map coordinate canvas"
+                                aria-label="Interactive India map coordinate canvas"
                                 data-testid="map-pin-canvas"
                                 onClick={handleFallbackCanvasClick}
                                 className={`relative ${
                                     compact ? "h-40" : "h-52"
-                                } w-full rounded-xl bg-gradient-to-br from-[#F8F6F1] via-white to-[#EDE8DF] dark:from-[#0A1420] dark:via-[#101F30] dark:to-[#162A42] border border-[#E9E5DD] dark:border-[#1E344F] overflow-hidden cursor-crosshair select-none`}
+                                } w-full rounded-xl bg-gradient-to-br from-[#FAF9F5] via-white to-[#EDF3EF] dark:from-[#0B1D14] dark:via-[#11291E] dark:to-[#183D2B] border border-[#EAE6DC] dark:border-[#1E293B] overflow-hidden cursor-crosshair select-none`}
                             >
                                 <div
                                     className="absolute inset-0 opacity-20 pointer-events-none"
                                     style={{
                                         backgroundImage:
-                                            "linear-gradient(to right, #C6A56B 1px, transparent 1px), linear-gradient(to bottom, #C6A56B 1px, transparent 1px)",
+                                            "linear-gradient(to right, #183E2C 1px, transparent 1px), linear-gradient(to bottom, #183E2C 1px, transparent 1px)",
                                         backgroundSize: "28px 28px",
                                     }}
                                 />
 
-                                {/* Dynamic active hub pins loaded from backend locations */}
-                                {locations
-                                    .filter((reg) => reg.coordinates)
-                                    .map((reg) => {
-                                        const pos = coordsToPercent(
-                                            reg.coordinates!.lat,
-                                            reg.coordinates!.lng
-                                        );
-                                        return (
-                                            <button
-                                                key={reg.id}
-                                                type="button"
-                                                onClick={(ev) => {
-                                                    ev.stopPropagation();
-                                                    void resolveMapCoordinates(
-                                                        reg.coordinates!.lat,
-                                                        reg.coordinates!.lng
-                                                    );
-                                                }}
-                                                style={{
-                                                    left: `${pos.xPct}%`,
-                                                    top: `${pos.yPct}%`,
-                                                }}
-                                                className="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-white/95 dark:bg-[#101F30]/95 border border-[#C6A56B] text-[10px] font-bold text-[#101F30] dark:text-[#F8F6F1] shadow hover:bg-[#C6A56B] hover:text-[#0A1420] transition"
-                                            >
-                                                {reg.name}
-                                            </button>
-                                        );
-                                    })}
+                                {/* Pan-India fallback city pins */}
+                                {INDIA_FALLBACK_HUBS.map((hub) => {
+                                    const pos = coordsToPercent(hub.lat, hub.lng);
+                                    return (
+                                        <button
+                                            key={hub.id}
+                                            type="button"
+                                            onClick={(ev) => {
+                                                ev.stopPropagation();
+                                                void resolveMapCoordinates(hub.lat, hub.lng);
+                                            }}
+                                            style={{
+                                                left: `${pos.xPct}%`,
+                                                top: `${pos.yPct}%`,
+                                            }}
+                                            className="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-0.5 rounded-full bg-white/95 dark:bg-[#131B29]/95 border border-[#B89A56] text-[10px] font-bold text-[#1C1B18] dark:text-[#F8FAFC] shadow hover:bg-[#B89A56] hover:text-white transition"
+                                        >
+                                            {hub.name}
+                                        </button>
+                                    );
+                                })}
 
                                 {/* Selected dropped map pin */}
                                 <div
@@ -683,10 +684,10 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                     }}
                                     className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center"
                                 >
-                                    <MapPin className="w-6 h-6 text-rose-600 drop-shadow" />
+                                    <MapPin className="w-6 h-6 text-[#9E7F46] drop-shadow" />
                                 </div>
 
-                                <span className="absolute bottom-2 left-2.5 text-[10px] font-semibold text-[#576561] dark:text-[#83918D] bg-white/80 dark:bg-[#0A1420]/80 px-2 py-0.5 rounded">
+                                <span className="absolute bottom-2 left-2.5 text-[10px] font-semibold text-[#6B675E] dark:text-[#94A3B8] bg-white/85 dark:bg-[#0B111A]/85 px-2 py-0.5 rounded">
                                     Click anywhere or pick a hub pin ({pinLat.toFixed(4)}, {pinLng.toFixed(4)})
                                 </span>
                             </div>
@@ -698,7 +699,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                 <div>
                                     <label
                                         htmlFor="map-pin-lat"
-                                        className="block text-[10px] font-bold uppercase text-[#83918D] mb-1"
+                                        className="block text-[10px] font-bold uppercase text-[#8C877E] mb-1"
                                     >
                                         Latitude
                                     </label>
@@ -707,13 +708,13 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                         type="text"
                                         value={latText}
                                         onChange={(e) => setLatText(e.target.value)}
-                                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold"
+                                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                                     />
                                 </div>
                                 <div>
                                     <label
                                         htmlFor="map-pin-lng"
-                                        className="block text-[10px] font-bold uppercase text-[#83918D] mb-1"
+                                        className="block text-[10px] font-bold uppercase text-[#8C877E] mb-1"
                                     >
                                         Longitude
                                     </label>
@@ -722,13 +723,13 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                                         type="text"
                                         value={lngText}
                                         onChange={(e) => setLngText(e.target.value)}
-                                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold"
+                                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                                     />
                                 </div>
                                 <button
                                     type="submit"
                                     disabled={busy}
-                                    className="px-3 py-1.5 rounded-lg bg-[#101F30] hover:bg-[#182C43] disabled:opacity-50 text-[#F8F6F1] text-xs font-bold h-8"
+                                    className="px-3 py-1.5 rounded-lg bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#1C273A] dark:hover:bg-[#243044] disabled:opacity-50 text-white text-xs font-semibold h-8 transition"
                                 >
                                     Drop Pin
                                 </button>
@@ -749,7 +750,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={manualAddressLine}
                             onChange={(e) => setManualAddressLine(e.target.value)}
                             placeholder="House / Street / Landmark"
-                            className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold"
+                            className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                         />
                         <input
                             type="text"
@@ -757,7 +758,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={manualArea}
                             onChange={(e) => setManualArea(e.target.value)}
                             placeholder="Area / Neighborhood"
-                            className="px-3 py-2 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold"
+                            className="px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                         />
                         <input
                             type="text"
@@ -766,7 +767,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={manualCity}
                             onChange={(e) => setManualCity(e.target.value)}
                             placeholder="Town / City"
-                            className="px-3 py-2 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold"
+                            className="px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                         />
                         <input
                             type="text"
@@ -774,7 +775,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={manualState}
                             onChange={(e) => setManualState(e.target.value)}
                             placeholder="State"
-                            className="px-3 py-2 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold"
+                            className="px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                         />
                         <input
                             type="text"
@@ -784,13 +785,13 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             value={manualPin}
                             onChange={(e) => setManualPin(e.target.value)}
                             placeholder="6-digit PIN Code"
-                            className="px-3 py-2 rounded-xl bg-[#F8F6F1] dark:bg-[#0A1420] border border-[#E9E5DD] dark:border-[#1E344F] text-xs font-semibold"
+                            className="px-3 py-2 rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                         />
                     </div>
                     <button
                         type="submit"
                         disabled={busy}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#C6A56B] hover:bg-[#E0C797] disabled:opacity-50 text-[#0A1420] text-xs font-black"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#B89A56] hover:bg-[#2E2C27] disabled:opacity-50 text-white text-xs font-bold transition"
                     >
                         {busy ? "Checking Address…" : "Verify Manual Address"}
                     </button>
@@ -821,7 +822,7 @@ export const LocationManagerPanel: React.FC<LocationManagerPanelProps> = ({
                             <button
                                 type="button"
                                 onClick={() => onApplyLocation(resolved)}
-                                className="px-4 py-2 rounded-lg bg-[#C6A56B] hover:bg-[#E0C797] text-[#0A1420] text-xs font-black transition shadow-sm"
+                                className="px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] text-white dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] dark:text-[#0B111A] text-xs font-bold transition shadow-xs"
                             >
                                 Apply This Location
                             </button>

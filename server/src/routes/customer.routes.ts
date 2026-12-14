@@ -7,12 +7,12 @@ import { authenticate } from "../middleware/authenticate.js";
 import { authorize } from "../middleware/authorize.js";
 import { requireTrustedOrigin } from "../middleware/trustedOrigin.js";
 import { validateBody } from "../middleware/validate.js";
+import { memoryDocumentUpload } from "../middleware/upload.js";
 import { memoryUpload, requestMediaUpload } from "../middleware/upload.js";
 import {
     createServiceRequestSchema,
     cancelServiceRequestSchema,
     cancelBookingSchema,
-    createManpowerRequirementSchema,
     createReviewSchema,
     createComplaintSchema,
     savedAddressSchemaValidation,
@@ -133,6 +133,11 @@ customerRouter.put(
 );
 
 customerRouter.post(
+    "/providers/:providerId/check-serviceability",
+    customerController.checkProviderServiceability.bind(customerController)
+);
+
+customerRouter.post(
     "/requests",
     requireTrustedOrigin,
     authorize("customer", "admin"),
@@ -180,20 +185,6 @@ customerRouter.put(
     authorize("customer", "admin"),
     validateBody(cancelBookingSchema),
     customerController.cancelBooking.bind(customerController)
-);
-
-customerRouter.post(
-    "/manpower",
-    requireTrustedOrigin,
-    authorize("customer", "admin"),
-    validateBody(createManpowerRequirementSchema),
-    customerController.createManpowerRequirement.bind(customerController)
-);
-
-customerRouter.get(
-    "/manpower",
-    authorize("customer", "admin"),
-    customerController.getManpowerRequirements.bind(customerController)
 );
 
 customerRouter.get(
@@ -295,6 +286,7 @@ customerRouter.post(
     "/support",
     requireTrustedOrigin,
     authorize("customer", "admin"),
+    memoryDocumentUpload.array("attachments", 3),
     validateBody(createComplaintSchema),
     customerController.createSupportTicket.bind(customerController)
 );
@@ -303,6 +295,20 @@ customerRouter.get(
     "/support",
     authorize("customer", "admin"),
     customerController.getSupportTickets.bind(customerController)
+);
+
+customerRouter.get(
+    "/support/:ticketId/messages",
+    authorize("customer", "admin"),
+    customerController.getSupportTicketMessages.bind(customerController)
+);
+
+customerRouter.post(
+    "/support/:ticketId/messages",
+    requireTrustedOrigin,
+    authorize("customer", "admin"),
+    memoryDocumentUpload.array("attachments", 3),
+    customerController.sendSupportTicketMessage.bind(customerController)
 );
 
 export default customerRouter;

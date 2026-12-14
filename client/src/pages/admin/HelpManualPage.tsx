@@ -8,7 +8,6 @@ import {
     FolderKanban,
     CalendarCheck,
     CreditCard,
-    HardHat,
     AlertTriangle,
     Bell,
     Settings,
@@ -165,25 +164,6 @@ export const HelpManualPage: React.FC = () => {
             quickLink: { text: "Manage Settlements", path: "/admin/settlements" },
         },
         {
-            id: "manpower",
-            title: "Bulk Manpower & Industrial Crews",
-            category: "bookings",
-            icon: HardHat,
-            summary: "Manage corporate and site requirements for construction labor, loading helpers, and multi-day crews.",
-            description:
-                "NEXORA handles bulk labor contracts for construction, commercial warehousing, agricultural logistics, and event setup in North Bengal.",
-            steps: [
-                "Navigate to 'Manpower' to review incoming group workforce requisitions.",
-                "Assign designated site supervisors to coordinate attendance and safety equipment compliance.",
-                "Track daily check-ins and overtime labor calculations.",
-                "Generate consolidated GST tax invoices for commercial enterprise clients.",
-            ],
-            importantNotes: [
-                "Group requirements require 24 hours advance notice unless marked as emergency flood/damage recovery.",
-            ],
-            quickLink: { text: "Open Manpower Desk", path: "/admin/manpower" },
-        },
-        {
             id: "complaints",
             title: "Complaints & Dispute Mediation",
             category: "support",
@@ -324,35 +304,41 @@ export const HelpManualPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header Hero */}
-            <div className="p-6 md:p-8 rounded-2xl border border-[#E9E5DD] dark:border-[#1E344F] bg-gradient-to-br from-white via-[#FAF8F5] to-[#F2EFE9] dark:from-[#101F30] dark:via-[#132438] dark:to-[#0D1A2A] shadow-xs relative overflow-hidden">
+            <div className="relative">
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-x-2 -bottom-4 top-4 rounded-3xl bg-gradient-to-b from-[#EDE2C4]/85 via-[#F6EFE0]/55 to-transparent dark:from-[#E2B94B]/22 dark:via-[#1D2430]/55 dark:to-transparent blur-xl"
+                />
+                <div className="p-6 md:p-8 rounded-2xl border border-[#E5E0D3] dark:border-[#243044] ring-1 ring-[#1C1B18]/[0.03] dark:ring-white/[0.04] bg-gradient-to-br from-white via-[#FAF8F4] to-[#F2EFE9] dark:from-[#162032] dark:via-[#192336] dark:to-[#0F1622] shadow-[0_6px_20px_-6px_rgba(28,27,24,0.08)] dark:shadow-[0_10px_28px_-8px_rgba(0,0,0,0.65)] relative overflow-hidden transition-all">
                 <div className="relative z-10 max-w-3xl space-y-4">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#C6A56B]/15 text-[#9E7F46] dark:text-[#E0C797]">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/35">
                         <BookOpen className="w-3.5 h-3.5" />
                         <span>NEXORA Standard Operating Procedures</span>
                     </div>
 
-                    <h1 className="text-2xl md:text-3xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1] leading-tight">
+                    <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC] leading-tight">
                         Operations &amp; Governance Manual
                     </h1>
-                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] leading-relaxed">
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] leading-relaxed">
                         Comprehensive guide to administrative workflows, provider onboarding protocols,
                         KYC standards, emergency matching algorithms, and financial dispute mediation.
                     </p>
 
                     {/* Search Bar */}
                     <div className="relative max-w-xl pt-2">
-                        <Search className="w-4 h-4 absolute left-3.5 top-5 text-[#83918D]" />
+                        <Search className="w-4 h-4 absolute left-3.5 top-5 text-[#8C877E] dark:text-[#94A3B8]" />
                         <input
                             type="search"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search operations, KYC guidelines, dispute protocols, or FAQs..."
-                            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#101F30]/15 dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-xs md:text-sm text-[#101F30] dark:text-[#F8F6F1] placeholder-[#83918D] shadow-xs focus:border-[#C6A56B] focus:outline-hidden"
+                            className="w-full pl-10 pr-4 py-2.5 rounded-full border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] text-xs md:text-sm text-[#1C1B18] dark:text-[#F8FAFC] placeholder-[#8C877E] shadow-2xs focus:border-[#C6A56B] focus:outline-hidden"
                         />
                     </div>
                 </div>
 
-                <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-[#C6A56B]/10 rounded-full blur-3xl pointer-events-none"></div>
+                    <div className="absolute -right-10 -bottom-10 w-64 h-64 bg-[#FAF1DA] dark:bg-[#D4AF37]/10 rounded-full blur-3xl pointer-events-none"></div>
+                </div>
             </div>
 
             {/* Category Filter Pills */}
@@ -368,10 +354,10 @@ export const HelpManualPage: React.FC = () => {
                     <button
                         key={cat.id}
                         onClick={() => setSelectedCategory(cat.id)}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${
                             selectedCategory === cat.id
-                                ? "bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] shadow-xs"
-                                : "border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-[#576561] dark:text-[#B3C1BD] hover:bg-[#F2EFE9] dark:hover:bg-[#182C43]"
+                                ? "bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] shadow-2xs"
+                                : "border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-[#6B675E] dark:text-[#94A3B8] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A]"
                         }`}
                     >
                         {cat.label}
@@ -382,21 +368,21 @@ export const HelpManualPage: React.FC = () => {
             {/* Operations Guide Grid / Accordion */}
             <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                    <h2 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1]">
+                    <h2 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC] tabular-nums">
                         Operational Modules &amp; SOPs ({filteredSections.length})
                     </h2>
-                    <span className="text-xs text-[#83918D]">
+                    <span className="text-xs text-[#8C877E] dark:text-[#94A3B8]">
                         Click any module to inspect step-by-step procedures
                     </span>
                 </div>
 
                 {filteredSections.length === 0 ? (
-                    <div className="p-8 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-center space-y-2">
-                        <HelpCircle className="w-8 h-8 text-[#83918D] mx-auto" />
-                        <h3 className="font-bold text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                    <div className="p-8 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-center space-y-2">
+                        <HelpCircle className="w-8 h-8 text-[#8C877E] mx-auto" />
+                        <h3 className="font-bold text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                             No manual procedures match "{searchQuery}"
                         </h3>
-                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             Try clearing your search keyword or switching categories
                         </p>
                     </div>
@@ -409,24 +395,24 @@ export const HelpManualPage: React.FC = () => {
                             return (
                                 <div
                                     key={sec.id}
-                                    className="rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs overflow-hidden transition-all"
+                                    className="rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs overflow-hidden transition-all"
                                 >
                                     <button
                                         type="button"
                                         onClick={() =>
                                             setExpandedSection(isExpanded ? null : sec.id)
                                         }
-                                        className="w-full p-4 md:p-5 text-left flex items-start sm:items-center justify-between gap-4 hover:bg-[#FAF8F5] dark:hover:bg-[#182C43]/50 transition-colors"
+                                        className="w-full p-4 md:p-5 text-left flex items-start sm:items-center justify-between gap-4 hover:bg-[#FAF8F4] dark:hover:bg-[#1C273A]/50 transition-colors"
                                     >
                                         <div className="flex items-start sm:items-center gap-3.5">
-                                            <div className="p-2.5 rounded-xl bg-[#C6A56B]/15 text-[#9E7F46] dark:text-[#E0C797] shrink-0">
+                                            <div className="p-2.5 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/35 shrink-0">
                                                 <IconComponent className="w-5 h-5" />
                                             </div>
                                             <div>
-                                                <h3 className="font-headline font-bold text-sm md:text-base text-[#101F30] dark:text-[#F8F6F1]">
+                                                <h3 className="font-bold tracking-tight text-sm md:text-base text-[#1C1B18] dark:text-[#F8FAFC]">
                                                     {sec.title}
                                                 </h3>
-                                                <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5 line-clamp-1">
+                                                <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5 line-clamp-1">
                                                     {sec.summary}
                                                 </p>
                                             </div>
@@ -437,34 +423,34 @@ export const HelpManualPage: React.FC = () => {
                                                 <Link
                                                     to={sec.quickLink.path}
                                                     onClick={(e) => e.stopPropagation()}
-                                                    className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#182C43] text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B] transition-colors"
+                                                    className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#0B111A] text-[#1C1B18] dark:text-[#F8FAFC] hover:border-[#C6A56B] transition-colors"
                                                 >
                                                     <span>{sec.quickLink.text}</span>
-                                                    <ExternalLink className="w-3 h-3 text-[#83918D]" />
+                                                    <ExternalLink className="w-3 h-3 text-[#8C877E] dark:text-[#94A3B8]" />
                                                 </Link>
                                             )}
                                             {isExpanded ? (
-                                                <ChevronDown className="w-5 h-5 text-[#83918D]" />
+                                                <ChevronDown className="w-5 h-5 text-[#8C877E] dark:text-[#94A3B8]" />
                                             ) : (
-                                                <ChevronRight className="w-5 h-5 text-[#83918D]" />
+                                                <ChevronRight className="w-5 h-5 text-[#8C877E] dark:text-[#94A3B8]" />
                                             )}
                                         </div>
                                     </button>
 
                                     {isExpanded && (
-                                        <div className="px-5 pb-5 pt-1 border-t border-[#E9E5DD] dark:border-[#1E344F] space-y-4 animate-in fade-in duration-150 text-xs">
-                                            <p className="text-[#576561] dark:text-[#B3C1BD] leading-relaxed">
+                                        <div className="px-5 pb-5 pt-1 border-t border-[#EAE6DC] dark:border-[#1E293B] space-y-4 animate-in fade-in duration-150 text-xs">
+                                            <p className="text-[#6B675E] dark:text-[#94A3B8] leading-relaxed pt-3">
                                                 {sec.description}
                                             </p>
 
                                             <div>
-                                                <h4 className="font-bold text-[#101F30] dark:text-[#F8F6F1] uppercase tracking-wider text-[11px] mb-2">
+                                                <h4 className="font-bold text-[#1C1B18] dark:text-[#F8FAFC] uppercase tracking-wider text-[11px] mb-2">
                                                     Standard Operating Steps
                                                 </h4>
-                                                <ol className="space-y-2 list-decimal list-inside text-[#576561] dark:text-[#B3C1BD]">
+                                                <ol className="space-y-2 list-decimal list-inside text-[#6B675E] dark:text-[#94A3B8]">
                                                     {sec.steps.map((step, idx) => (
                                                         <li key={idx} className="leading-relaxed">
-                                                            <span className="font-medium text-[#101F30] dark:text-[#F8F6F1]">
+                                                            <span className="font-medium text-[#1C1B18] dark:text-[#F8FAFC]">
                                                                 {step}
                                                             </span>
                                                         </li>
@@ -473,15 +459,15 @@ export const HelpManualPage: React.FC = () => {
                                             </div>
 
                                             {sec.importantNotes && sec.importantNotes.length > 0 && (
-                                                <div className="p-3.5 rounded-lg bg-[#FAF8F5] dark:bg-[#182C43] border border-[#C6A56B]/30 space-y-1.5">
-                                                    <div className="font-bold text-[11px] text-[#9E7F46] dark:text-[#E0C797] flex items-center gap-1.5">
+                                                <div className="p-3.5 rounded-xl bg-[#FAF1DA]/70 dark:bg-[#0B111A] border border-[#EDE0C2] dark:border-[#D4AF37]/35 space-y-1.5">
+                                                    <div className="font-bold text-[11px] text-[#9E7F46] dark:text-[#E2B94B] flex items-center gap-1.5">
                                                         <Shield className="w-3.5 h-3.5" />
                                                         <span>Mandatory Compliance Note</span>
                                                     </div>
                                                     {sec.importantNotes.map((note, idx) => (
                                                         <p
                                                             key={idx}
-                                                            className="text-[11px] text-[#576561] dark:text-[#B3C1BD]"
+                                                            className="text-[11px] text-[#6B675E] dark:text-[#94A3B8]"
                                                         >
                                                             • {note}
                                                         </p>
@@ -493,7 +479,7 @@ export const HelpManualPage: React.FC = () => {
                                                 <div className="pt-2 flex justify-end">
                                                     <Link
                                                         to={sec.quickLink.path}
-                                                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#C6A56B] hover:text-[#9E7F46] dark:hover:text-[#E0C797] transition-colors"
+                                                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9E7F46] hover:text-[#1C1B18] dark:text-[#E2B94B] transition-colors"
                                                     >
                                                         <span>Open {sec.title} Workspace</span>
                                                         <ExternalLink className="w-3.5 h-3.5" />
@@ -510,14 +496,14 @@ export const HelpManualPage: React.FC = () => {
             </div>
 
             {/* Frequently Asked Questions (FAQ) Section */}
-            <div className="p-6 md:p-8 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] shadow-xs space-y-6">
-                <div className="flex items-center gap-2 border-b border-[#E9E5DD] dark:border-[#1E344F] pb-4">
-                    <HelpCircle className="w-5 h-5 text-[#C6A56B]" />
+            <div className="p-6 md:p-8 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] shadow-2xs space-y-6">
+                <div className="flex items-center gap-2 border-b border-[#EAE6DC] dark:border-[#1E293B] pb-4">
+                    <HelpCircle className="w-5 h-5 text-[#B69348]" />
                     <div>
-                        <h2 className="font-headline font-bold text-base md:text-lg text-[#101F30] dark:text-[#F8F6F1]">
+                        <h2 className="font-bold tracking-tight text-base md:text-lg text-[#1C1B18] dark:text-[#F8FAFC]">
                             Frequently Asked Operational Questions (FAQ)
                         </h2>
-                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD]">
+                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8]">
                             Direct answers to common administrative questions, edge cases, and policy decisions
                         </p>
                     </div>
@@ -529,28 +515,28 @@ export const HelpManualPage: React.FC = () => {
                         return (
                             <div
                                 key={faq.id}
-                                className="rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#182C43] transition-colors"
+                                className="rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] transition-colors"
                             >
                                 <button
                                     type="button"
                                     onClick={() => setExpandedFaq(isExpanded ? null : faq.id)}
-                                    className="w-full p-4 text-left flex items-center justify-between gap-3 text-xs md:text-sm font-semibold text-[#101F30] dark:text-[#F8F6F1]"
+                                    className="w-full p-4 text-left flex items-center justify-between gap-3 text-xs md:text-sm font-semibold text-[#1C1B18] dark:text-[#F8FAFC]"
                                 >
                                     <div className="flex items-center gap-2">
-                                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#C6A56B]/15 text-[#9E7F46] dark:text-[#E0C797]">
+                                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B]">
                                             {faq.category}
                                         </span>
                                         <span>{faq.question}</span>
                                     </div>
                                     {isExpanded ? (
-                                        <ChevronDown className="w-4 h-4 text-[#83918D] shrink-0" />
+                                        <ChevronDown className="w-4 h-4 text-[#8C877E] dark:text-[#94A3B8] shrink-0" />
                                     ) : (
-                                        <ChevronRight className="w-4 h-4 text-[#83918D] shrink-0" />
+                                        <ChevronRight className="w-4 h-4 text-[#8C877E] dark:text-[#94A3B8] shrink-0" />
                                     )}
                                 </button>
 
                                 {isExpanded && (
-                                    <div className="px-4 pb-4 pt-1 border-t border-[#E9E5DD] dark:border-[#1E344F] text-xs text-[#576561] dark:text-[#B3C1BD] leading-relaxed animate-in fade-in duration-150">
+                                    <div className="px-4 pb-4 pt-2 border-t border-[#EAE6DC] dark:border-[#1E293B] text-xs text-[#6B675E] dark:text-[#94A3B8] leading-relaxed animate-in fade-in duration-150">
                                         {faq.answer}
                                     </div>
                                 )}
@@ -561,13 +547,13 @@ export const HelpManualPage: React.FC = () => {
             </div>
 
             {/* Quick Operational Assistance Card */}
-            <div className="p-5 rounded-xl border border-[#C6A56B]/30 bg-gradient-to-r from-[#C6A56B]/10 to-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+            <div className="p-5 rounded-2xl border border-[#EDE0C2] dark:border-[#D4AF37]/35 bg-gradient-to-r from-[#C6A56B]/10 to-transparent dark:from-[#D4AF37]/15 dark:to-transparent flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
                 <div className="space-y-1">
-                    <div className="font-bold text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
-                        <Terminal className="w-4 h-4 text-[#C6A56B]" />
+                    <div className="font-bold text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
+                        <Terminal className="w-4 h-4 text-[#B69348]" />
                         <span>System Architecture &amp; Developer Escalations</span>
                     </div>
-                    <p className="text-[#576561] dark:text-[#B3C1BD]">
+                    <p className="text-[#6B675E] dark:text-[#94A3B8]">
                         For gateway outages, SMS DLT deliverability failures, or MongoDB Atlas connectivity drops,
                         refer to the platform environment runbooks.
                     </p>
@@ -576,13 +562,13 @@ export const HelpManualPage: React.FC = () => {
                 <div className="flex items-center gap-2 shrink-0">
                     <Link
                         to="/admin/audit"
-                        className="px-3 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] font-bold text-xs text-[#101F30] dark:text-[#F8F6F1] hover:border-[#C6A56B] transition-colors"
+                        className="px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] font-semibold text-xs text-[#1C1B18] dark:text-[#F8FAFC] hover:border-[#C6A56B] transition-colors"
                     >
                         Audit Ledger
                     </Link>
                     <Link
                         to="/admin/preferences"
-                        className="px-3.5 py-2 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] font-bold text-xs shadow-xs transition-colors"
+                        className="px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] font-semibold text-xs shadow-2xs transition-colors"
                     >
                         Adjust System Rules
                     </Link>

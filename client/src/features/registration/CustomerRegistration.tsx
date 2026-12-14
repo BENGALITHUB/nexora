@@ -1,8 +1,21 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, CheckCircle2, LoaderCircle, PartyPopper } from "lucide-react";
+import { Check, CheckCircle2, LoaderCircle, MapPin, PartyPopper } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AuthApiError, registerCustomer } from "../auth/authApi";
+import GoogleMapsLocationPicker, {
+    type ConfirmedGoogleLocation,
+} from "../../components/customer/GoogleMapsLocationPicker";
+import {
+    AuthApiError,
+    registerCustomer,
+    type RoleLegalPolicySet,
+} from "../auth/authApi";
+import {
+    DEFAULT_REGISTRATION_POLICIES,
+    PolicyFullModal,
+    RegistrationPolicySection,
+    type PolicyKind,
+} from "./RegistrationPolicies";
 import { RegistrationEmailVerifier } from "./RegistrationEmailVerifier";
 import {
     useForm,
@@ -14,7 +27,6 @@ import {
     FieldShell,
     FileUploadField,
     inputClass,
-    LocationUnavailableCard,
     RegistrationStepper,
     ReviewSection,
 } from "./registrationComponents";
@@ -22,22 +34,48 @@ import {
     customerRegistrationSchema,
     type CustomerRegistrationValues,
 } from "./registrationSchemas";
+import {
+    bindManualPostalEdit,
+    buildPostalReviewItem,
+    PinCodeField,
+    PostalMetadataFields,
+} from "./PostalLocationFields";
+import { usePinCodeLookup } from "./usePinCodeLookup";
 
 const steps = ["Personal", "Location", "Review"] as const;
 
 const stepFields: readonly (readonly FieldPath<CustomerRegistrationValues>[])[] =
     [
         ["fullName", "mobile", "email", "profilePhoto"],
-        ["state", "district", "city", "pinCode", "address"],
+        [
+            "state",
+            "district",
+            "city",
+            "pinCode",
+            "postOffice",
+            "block",
+            "division",
+            "region",
+            "address",
+        ],
         ["termsAccepted", "privacyAcknowledged"],
     ];
 
 type CustomerRegistrationProps = {
     onStatus: (message: string) => void;
+    policies?: RoleLegalPolicySet;
+    onViewPolicy?: (type: PolicyKind) => void;
 };
 
-export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
+export function CustomerRegistration({
+    onStatus,
+    policies = DEFAULT_REGISTRATION_POLICIES.customer,
+    onViewPolicy,
+}: CustomerRegistrationProps) {
+    const [standalonePolicyModal, setStandalonePolicyModal] =
+        useState<PolicyKind | null>(null);
     const [currentStep, setCurrentStep] = useState(0);
+    const [showMapPicker, setShowMapPicker] = useState(false);
     const [isPreviewComplete, setIsPreviewComplete] = useState(false);
     const [verifiedChallengeId, setVerifiedChallengeId] = useState<string | null>(null);
     const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
@@ -64,13 +102,24 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
             district: "",
             city: "",
             pinCode: "",
+            postOffice: "",
+            block: "",
+            division: "",
+            region: "",
             address: "",
+            latitude: undefined,
+            longitude: undefined,
             termsAccepted: false,
             privacyAcknowledged: false,
         },
     });
 
     const values = useWatch({ control });
+    const pinLookup = usePinCodeLookup({
+        pinCode: values.pinCode ?? "",
+        setValue,
+        onStatus,
+    });
 
     const goForward = async () => {
         const isValid = await trigger(stepFields[currentStep], {
@@ -149,7 +198,7 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                     Welcome to NEXORA.
                 </h2>
                 <p className="mt-4 text-base leading-7 text-[#576561]">
-                    Registration submitted successfully. Your account is awaiting administrator approval. You will receive an email notification once your profile has been approved for sign-in.
+                    Your NEXORA customer account is now active! Your login details and temporary password have been sent to your verified email address. You can sign in immediately (you will be prompted to set a new password on your first login).
                 </p>
                 <div className="mt-6 rounded-xl bg-[#F2EFE9] p-4 text-sm leading-6 text-[#576561]">
                     ✓ Your email is verified. Your mobile number remains
@@ -159,7 +208,7 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                 <div className="mt-7">
                     <Link
                         className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#101F30] px-6 text-sm font-extrabold text-white transition hover:bg-[#182C43] hover:text-[#C6A56B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C6A56B] shadow-md"
-                        to="/login"
+                        to="/login?intent=booking"
                     >
                         Sign in to your account
                     </Link>
@@ -314,12 +363,22 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                 error={errors.state?.message}
                             >
                                 <input
-                                    {...register("state")}
+                                    {...bindManualPostalEdit(
+                                        register("state"),
+                                        "state",
+                                        pinLookup.markFieldManuallyEdited
+                                    )}
                                     className={inputClass}
                                     id="customer-state"
                                     type="text"
+                                    autoComplete="address-level1"
                                     placeholder="West Bengal"
                                     aria-invalid={Boolean(errors.state)}
+                                    aria-describedby={
+                                        errors.state
+                                            ? "customer-state-description"
+                                            : undefined
+                                    }
                                 />
                             </FieldShell>
                             <FieldShell
@@ -329,12 +388,22 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                 error={errors.district?.message}
                             >
                                 <input
-                                    {...register("district")}
+                                    {...bindManualPostalEdit(
+                                        register("district"),
+                                        "district",
+                                        pinLookup.markFieldManuallyEdited
+                                    )}
                                     className={inputClass}
                                     id="customer-district"
                                     type="text"
+                                    autoComplete="address-level2"
                                     placeholder="Cooch Behar"
                                     aria-invalid={Boolean(errors.district)}
+                                    aria-describedby={
+                                        errors.district
+                                            ? "customer-district-description"
+                                            : undefined
+                                    }
                                 />
                             </FieldShell>
                             <FieldShell
@@ -344,31 +413,54 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                 error={errors.city?.message}
                             >
                                 <input
-                                    {...register("city")}
+                                    {...bindManualPostalEdit(
+                                        register("city"),
+                                        "city",
+                                        pinLookup.markFieldManuallyEdited
+                                    )}
                                     className={inputClass}
                                     id="customer-city"
                                     type="text"
+                                    autoComplete="address-level2"
                                     placeholder="Dinhata"
                                     aria-invalid={Boolean(errors.city)}
+                                    aria-describedby={
+                                        errors.city
+                                            ? "customer-city-description"
+                                            : undefined
+                                    }
                                 />
                             </FieldShell>
-                            <FieldShell
+                            <PinCodeField
                                 id="customer-pincode"
-                                label="PIN Code"
-                                required
-                                error={errors.pinCode?.message}
-                            >
-                                <input
-                                    {...register("pinCode")}
-                                    className={inputClass}
-                                    id="customer-pincode"
-                                    type="text"
-                                    inputMode="numeric"
-                                    maxLength={6}
-                                    placeholder="736135"
-                                    aria-invalid={Boolean(errors.pinCode)}
-                                />
-                            </FieldShell>
+                                register={register}
+                                setValue={setValue}
+                                errors={errors}
+                                lookupStatus={pinLookup.lookupStatus}
+                                lookupMessage={pinLookup.lookupMessage}
+                                onRetry={pinLookup.retryLookup}
+                            />
+                            <PostalMetadataFields
+                                prefix="customer"
+                                register={register}
+                                errors={errors}
+                                postOffices={pinLookup.postOffices}
+                                selectedPostOfficeName={
+                                    pinLookup.selectedPostOfficeName
+                                }
+                                isManualPostOffice={
+                                    pinLookup.isManualPostOffice
+                                }
+                                onPostOfficeSelect={
+                                    pinLookup.handlePostOfficeSelect
+                                }
+                                onSwitchToDropdown={
+                                    pinLookup.switchToPostOfficeDropdown
+                                }
+                                onFieldManualEdit={
+                                    pinLookup.markFieldManuallyEdited
+                                }
+                            />
                             <div className="sm:col-span-2">
                                 <FieldShell
                                     id="customer-address"
@@ -381,13 +473,99 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                         className={`${inputClass} min-h-24 resize-y py-3`}
                                         id="customer-address"
                                         rows={3}
+                                        autoComplete="street-address"
                                         placeholder="Flat, building, street, or landmark"
                                         aria-invalid={Boolean(errors.address)}
+                                        aria-describedby={
+                                            errors.address
+                                                ? "customer-address-description"
+                                                : undefined
+                                        }
                                     />
                                 </FieldShell>
                             </div>
                         </div>
-                        <LocationUnavailableCard />
+                        <div className="mt-5 rounded-2xl border border-[#101F30]/10 bg-white p-4 sm:p-5 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 className="text-sm font-extrabold text-[#101F30]">
+                                        Pin Location on Map
+                                    </h3>
+                                    <p className="text-xs text-[#697B76]">
+                                        Optionally pin your exact service address on Google Maps for accurate provider matching.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowMapPicker((prev) => !prev)}
+                                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#101F30] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#182C43]"
+                                >
+                                    <MapPin size={14} />
+                                    <span>
+                                        {showMapPicker
+                                            ? "Hide Map Picker"
+                                            : typeof values.latitude === "number"
+                                              ? "Change Map Pin"
+                                              : "Pin Location on Google Maps"}
+                                    </span>
+                                </button>
+                            </div>
+
+                            {typeof values.latitude === "number" &&
+                            typeof values.longitude === "number" ? (
+                                <div className="rounded-xl bg-[#FAF8F4] border border-[#EAE6DC] px-3.5 py-2 text-xs text-[#101F30] flex flex-wrap items-center justify-between gap-2">
+                                    <span>
+                                        <strong>Pinned Coordinates:</strong>{" "}
+                                        {values.latitude.toFixed(5)}, {values.longitude.toFixed(5)}
+                                    </span>
+                                    <span className="text-[11px] font-semibold text-[#16866A]">
+                                        Map pin connected
+                                    </span>
+                                </div>
+                            ) : null}
+
+                            {showMapPicker ? (
+                                <GoogleMapsLocationPicker
+                                    initialLatitude={values.latitude}
+                                    initialLongitude={values.longitude}
+                                    initialAddress={values.address}
+                                    initialCity={values.city}
+                                    initialPinCode={values.pinCode}
+                                    title="Pin Your Service Location"
+                                    subtitle="Search or click on the map to set your exact address coordinates."
+                                    confirmLabel="Use This Map Pin"
+                                    onConfirmLocation={(loc: ConfirmedGoogleLocation) => {
+                                        setValue("latitude", loc.latitude, {
+                                            shouldDirty: true,
+                                        });
+                                        setValue("longitude", loc.longitude, {
+                                            shouldDirty: true,
+                                        });
+                                        if (!values.address?.trim() && (loc.formattedAddress || loc.addressLine)) {
+                                            setValue("address", loc.formattedAddress || loc.addressLine, {
+                                                shouldValidate: true,
+                                                shouldDirty: true,
+                                            });
+                                        }
+                                        if (!values.city?.trim() && loc.city) {
+                                            setValue("city", loc.city, {
+                                                shouldValidate: true,
+                                                shouldDirty: true,
+                                            });
+                                        }
+                                        if (!values.pinCode?.trim() && loc.pinCode) {
+                                            setValue("pinCode", loc.pinCode, {
+                                                shouldValidate: true,
+                                                shouldDirty: true,
+                                            });
+                                        }
+                                        setShowMapPicker(false);
+                                        onStatus("Map pin location confirmed.");
+                                    }}
+                                    onClose={() => setShowMapPicker(false)}
+                                />
+                            ) : null}
+                        </div>
                     </section>
                 ) : null}
 
@@ -442,6 +620,7 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                             .filter(Boolean)
                                             .join(", "),
                                     },
+                                    ...buildPostalReviewItem(values),
                                     {
                                         label: "Address",
                                         value: values.address ?? "",
@@ -450,18 +629,43 @@ export function CustomerRegistration({ onStatus }: CustomerRegistrationProps) {
                                 onEdit={() => setCurrentStep(1)}
                             />
                         </div>
-                        <ConsentField
-                            id="customer-terms"
-                            label="I accept the Terms and Conditions required to prepare this registration."
-                            error={errors.termsAccepted?.message}
-                            input={register("termsAccepted")}
+                        <RegistrationPolicySection
+                            roleLabel="Customer"
+                            policies={policies}
+                            termsCheckbox={{
+                                id: "customer-terms",
+                                label: "I accept the Terms and Conditions required to prepare this registration.",
+                                error: errors.termsAccepted?.message,
+                                input: register("termsAccepted"),
+                            }}
+                            privacyCheckbox={{
+                                id: "customer-privacy",
+                                label: "I acknowledge that the Privacy Policy must govern any future collection and processing of my account information.",
+                                error: errors.privacyAcknowledged?.message,
+                                input: register("privacyAcknowledged"),
+                            }}
+                            onViewPolicy={(type) => {
+                                if (onViewPolicy) {
+                                    onViewPolicy(type);
+                                } else {
+                                    setStandalonePolicyModal(type);
+                                }
+                            }}
                         />
-                        <ConsentField
-                            id="customer-privacy"
-                            label="I acknowledge that the Privacy Policy must govern any future collection and processing of my account information."
-                            error={errors.privacyAcknowledged?.message}
-                            input={register("privacyAcknowledged")}
-                        />
+                        {!onViewPolicy ? (
+                            <PolicyFullModal
+                                isOpen={Boolean(standalonePolicyModal)}
+                                roleLabel="Customer"
+                                policyType={standalonePolicyModal ?? "terms"}
+                                points={
+                                    standalonePolicyModal === "privacy"
+                                        ? policies.privacyPolicy
+                                        : policies.termsAndConditions
+                                }
+                                updatedAt={policies.updatedAt}
+                                onClose={() => setStandalonePolicyModal(null)}
+                            />
+                        ) : null}
                         <div
                             className="mt-5 flex items-start gap-3 rounded-xl border border-[#16866A]/25 bg-[#16866A]/8 p-4 text-sm leading-6 text-[#16866A]"
                             role="note"

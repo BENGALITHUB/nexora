@@ -7,6 +7,8 @@ export const createManpowerSchema = z.object({
     numWorkers: z.coerce.number().int().min(1, "At least 1 worker is required").max(100),
     requiredSkills: z.array(z.string().trim().min(1)).default([]),
     address: z.string().trim().min(5, "Work location address is required").max(300),
+    formattedAddress: z.string().trim().max(400).optional(),
+    placeId: z.string().trim().max(256).optional(),
     city: z.string().trim().min(2).max(80).default("Dinhata"),
     district: z.string().trim().min(2).max(80).default("Cooch Behar"),
     state: z.string().trim().min(2).max(80).default("West Bengal"),
@@ -30,6 +32,23 @@ export const createManpowerSchema = z.object({
             })
         )
         .optional(),
+}).superRefine((data, ctx) => {
+    const hasLat = data.latitude !== undefined;
+    const hasLng = data.longitude !== undefined;
+    if (hasLat !== hasLng) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Both latitude and longitude must be provided together.",
+            path: hasLat ? ["longitude"] : ["latitude"],
+        });
+    }
+    if (hasLat && hasLng && data.latitude === 0 && data.longitude === 0) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Please select a valid work-site location on the map.",
+            path: ["latitude"],
+        });
+    }
 });
 
 export const adminReviewManpowerSchema = z.object({

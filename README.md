@@ -82,3 +82,9 @@ Automated tests mock delivery and never send email. To explicitly validate an
 approved developer-controlled inbox, set `SMTP_SMOKE_RECIPIENT` and run
 `npm run smtp:smoke` from `server`; this command is never run by the test suite
 or server startup.
+
+## Ongoing Service Enquiries, Recurring Schedule & Reviews
+
+- **Independent Workflows**: One-Time Service Requests (60-second sequential provider matching) and Ongoing Service Enquiries (Direct invite or simultaneous Broadcast, multi-proposal comparison, and `OngoingEngagement` lifecycle) operate in separate modules (`ongoingEnquiries` vs `providers`/`customers`) while sharing `ProviderScheduleGuard` concurrency protection.
+- **Recurring Schedule & Duration**: `recurringSchedule.service.ts` evaluates `DAILY`, `WEEKLY`, `MONTHLY` (with end-of-month clamping), and `CUSTOM` schedules in `Asia/Kolkata`, checks all future confirmed `BookingModel`s uncapped, evaluates `INDEFINITE` ongoing commitments over a 1,461-day (4-year Gregorian leap cycle) rolling horizon, and snapshots `durationMinutes` from `ServiceCategoryModel.estimatedDuration` (falling back to 60 minutes only when unavailable/unparseable).
+- **Indexes & Deployment**: Before deploying to production, verify there are no duplicate `eventKey` notifications or `(bookingId, reviewerId)` reviews, then run `npm run db:create-indexes` from `server` during a controlled rollout to build indexes for `OngoingServiceEnquiry`, `ProviderEnquiryResponse`, `OngoingEngagement`, `ProviderScheduleGuard`, `Review`, `ModerationRule`, `UserWarning`, and partial-unique notification `eventKey` indexes.

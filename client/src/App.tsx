@@ -10,7 +10,7 @@ export function App() {
                 <Suspense
                     fallback={
                         <div
-                            className="grid min-h-screen place-items-center bg-[#F8F6F1] px-5 text-center font-['Manrope',system-ui,sans-serif] text-sm font-bold text-[#697B76]"
+                            className="grid min-h-screen place-items-center bg-[#FAF9F5] dark:bg-[#0B1D14] px-5 text-center font-['Inter','Manrope',system-ui,sans-serif] antialiased text-sm font-semibold text-[#5F6D66] dark:text-[#96ABA0]"
                             role="status"
                         >
                             Preparing your NEXORA experience…

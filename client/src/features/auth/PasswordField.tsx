@@ -9,11 +9,13 @@ export function PasswordField({
     name,
     autoComplete,
     placeholder,
+    inputClassName,
 }: {
     label: string;
     name: string;
     autoComplete: "current-password" | "new-password";
     placeholder?: string;
+    inputClassName?: string;
 }) {
     const id = useId();
     const [visible, setVisible] = useState(false);
@@ -31,14 +33,18 @@ export function PasswordField({
                     maxLength={72}
                     required
                     placeholder={placeholder}
-                    className={`${credentialInputClass} pr-12`}
+                    className={`${inputClassName ?? credentialInputClass} pr-12`}
                 />
                 <button
                     type="button"
                     aria-controls={id}
                     aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
                     onClick={() => setVisible(!visible)}
-                    className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-[#576561] hover:text-[#9E7F46] focus-visible:outline-2 focus-visible:outline-[#9E7F46] dark:text-[#B3C1BD]"
+                    className={`absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl ${
+                        inputClassName
+                            ? "text-[#7A857F] hover:text-[#E06236] focus-visible:outline-2 focus-visible:outline-[#E06236] dark:text-[#9FB0A7]"
+                            : "text-[#576561] hover:text-[#9E7F46] focus-visible:outline-2 focus-visible:outline-[#9E7F46] dark:text-[#B3C1BD]"
+                    }`}
                 >
                     {visible ? (
                         <EyeOff size={18} aria-hidden />

@@ -76,12 +76,6 @@ export const ADMIN_NAVIGATION: NavSection[] = [
                 path: "/admin/bookings",
                 icon: "CalendarCheck",
             },
-            {
-                id: "manpower",
-                name: "Manpower Requirements",
-                path: "/admin/manpower",
-                icon: "Briefcase",
-            },
         ],
     },
     {
@@ -115,6 +109,12 @@ export const ADMIN_NAVIGATION: NavSection[] = [
                 name: "Complaints & Support",
                 path: "/admin/complaints",
                 icon: "LifeBuoy",
+            },
+            {
+                id: "proof",
+                name: "Proof",
+                path: "/admin/proof",
+                icon: "Image",
             },
             {
                 id: "notifications",
@@ -156,6 +156,18 @@ export const ADMIN_NAVIGATION: NavSection[] = [
                 name: "Platform Preferences",
                 path: "/admin/preferences",
                 icon: "Sliders",
+            },
+            {
+                id: "terms-conditions",
+                name: "Terms & Conditions",
+                path: "/admin/terms-conditions",
+                icon: "FileText",
+            },
+            {
+                id: "privacy-policy",
+                name: "Privacy Policy",
+                path: "/admin/privacy-policy",
+                icon: "Shield",
             },
             {
                 id: "profile",
@@ -255,15 +267,6 @@ export const overviewStats = [
         isPositive: true,
         icon: "TrendingUp",
         sub: "Net platform margin",
-    },
-    {
-        id: "manpower",
-        title: "Pending Manpower Req.",
-        value: "4",
-        change: "34 workers needed",
-        isPositive: false,
-        icon: "Briefcase",
-        sub: "Bulk labour requests",
     },
     {
         id: "comp",
@@ -710,18 +713,7 @@ export const activeMatchingFeeds = [
 /*                                8. BOOKINGS                                 */
 /* -------------------------------------------------------------------------- */
 
-export const BOOKING_STATUSES = [
-    "REQUESTED",
-    "PROVIDER_ASSIGNED",
-    "PROVIDER_ACCEPTED",
-    "PROVIDER_ARRIVED",
-    "SERVICE_STARTED",
-    "SERVICE_COMPLETED",
-    "CUSTOMER_CONFIRMED",
-    "PAYMENT_COMPLETED",
-    "RATING_COMPLETED",
-    "CANCELLED",
-] as const;
+export { BOOKING_STATUSES, type BookingStatus } from "../features/admin/adminManagementApi";
 
 export const mockBookings = [
     {

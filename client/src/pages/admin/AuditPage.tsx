@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { mockAuditLogs } from "../../data/mockAdminData";
 import { DataTable } from "../../components/admin/DataTable";
 import { StatCard } from "../../components/admin/StatCard";
@@ -52,15 +53,17 @@ export const AuditPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div>
-                <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
-                    Immutable Audit Logs
-                </h1>
-                <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                    Tamper-evident chronological audit trail of all staff
-                    operations, status overrides, and financial disbursements
-                </p>
-            </div>
+            <AdminHeaderBanner>
+                <div>
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
+                        Immutable Audit Logs
+                    </h1>
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
+                        Tamper-evident chronological audit trail of all staff
+                        operations, status overrides, and financial disbursements
+                    </p>
+                </div>
+            </AdminHeaderBanner>
 
             {/* KPI Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -124,40 +127,40 @@ export const AuditPage: React.FC = () => {
 
             {/* Audit Detail Preview Box if selected */}
             {selectedLog && (
-                <div className="p-4 rounded-xl border border-[#C6A56B]/30 dark:border-[#C6A56B]/30 bg-[#FAF8F5] dark:bg-[#101F30] space-y-2 animate-in fade-in duration-200">
+                <div className="p-4 rounded-2xl border border-[#EDE0C2] dark:border-[#D4AF37]/35 bg-[#FAF1DA]/70 dark:bg-[#131B29] space-y-2 animate-in fade-in duration-200">
                     <div className="flex items-center justify-between">
-                        <span className="font-mono font-bold text-xs text-[#9E7F46] dark:text-[#E0C797]">
+                        <span className="font-mono font-bold tabular-nums text-xs text-[#9E7F46] dark:text-[#E2B94B]">
                             Detailed Justification: {selectedLog.id}
                         </span>
-                        <span className="text-[11px] text-[#576561] dark:text-[#B3C1BD] font-mono">
+                        <span className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] font-mono tabular-nums">
                             {selectedLog.timestamp}
                         </span>
                     </div>
-                    <p className="text-xs md:text-sm text-[#101F30] dark:text-[#F8F6F1] font-medium">
+                    <p className="text-xs md:text-sm text-[#1C1B18] dark:text-[#F8FAFC] font-medium">
                         "{selectedLog.reason}"
                     </p>
-                    <div className="text-[11px] text-[#576561] dark:text-[#B3C1BD] pt-1 flex items-center gap-4">
+                    <div className="text-[11px] text-[#6B675E] dark:text-[#94A3B8] pt-1 flex items-center gap-4 flex-wrap">
                         <span>
                             Admin:{" "}
-                            <strong className="text-[#101F30] dark:text-[#F8F6F1]">
+                            <strong className="text-[#1C1B18] dark:text-[#F8FAFC]">
                                 {selectedLog.admin}
                             </strong>
                         </span>
                         <span>
                             Module:{" "}
-                            <strong className="text-[#101F30] dark:text-[#F8F6F1]">
+                            <strong className="text-[#1C1B18] dark:text-[#F8FAFC]">
                                 {selectedLog.module}
                             </strong>
                         </span>
                         <span>
                             Record:{" "}
-                            <strong className="text-[#101F30] dark:text-[#F8F6F1]">
+                            <strong className="text-[#1C1B18] dark:text-[#F8FAFC] font-mono">
                                 {selectedLog.recordId}
                             </strong>
                         </span>
                         <span>
                             IP:{" "}
-                            <strong className="text-[#101F30] dark:text-[#F8F6F1]">
+                            <strong className="text-[#1C1B18] dark:text-[#F8FAFC] font-mono tabular-nums">
                                 {selectedLog.ip}
                             </strong>
                         </span>

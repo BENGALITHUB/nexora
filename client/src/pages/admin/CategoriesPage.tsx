@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import { StatCard } from "../../components/admin/StatCard";
 import {
     getAdminServiceCategories,
@@ -176,12 +177,12 @@ export const CategoriesPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <AdminHeaderBanner>
                 <div>
-                    <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
                         Service Catalogue &amp; Trades
                     </h1>
-                    <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Live marketplace skill categories, base visiting tariffs,
                         and active trade listings from database
                     </p>
@@ -192,7 +193,7 @@ export const CategoriesPage: React.FC = () => {
                         type="button"
                         onClick={loadCategories}
                         disabled={isLoading}
-                        className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] hover:bg-[#FAF8F5] dark:hover:bg-[#182C43] transition-colors disabled:opacity-60"
+                        className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors disabled:opacity-60"
                     >
                         <RefreshCw
                             className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`}
@@ -201,13 +202,13 @@ export const CategoriesPage: React.FC = () => {
                     </button>
                     <button
                         onClick={() => setIsAddModalOpen(true)}
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] text-xs md:text-sm font-semibold shadow-xs transition-colors"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] text-xs md:text-sm font-semibold shadow-2xs transition-colors"
                     >
                         <Plus className="w-4 h-4" />
                         <span>Add New Trade</span>
                     </button>
                 </div>
-            </div>
+            </AdminHeaderBanner>
 
             {loadError && (
                 <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-700 dark:text-red-400 flex items-center justify-between gap-3">
@@ -270,12 +271,12 @@ export const CategoriesPage: React.FC = () => {
             </div>
 
             {isLoading && categories.length === 0 ? (
-                <div className="flex items-center justify-center py-16 text-xs text-[#576561] dark:text-[#B3C1BD] gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin text-[#C6A56B]" />
+                <div className="flex items-center justify-center py-16 text-xs text-[#6B675E] dark:text-[#94A3B8] gap-2">
+                    <Loader2 className="w-5 h-5 animate-spin text-[#B69348]" />
                     <span>Loading service catalogue from database…</span>
                 </div>
             ) : categories.length === 0 ? (
-                <div className="p-10 rounded-xl border border-[#E9E5DD] dark:border-[#1E344F] bg-white dark:bg-[#101F30] text-center text-xs text-[#576561] dark:text-[#B3C1BD]">
+                <div className="p-10 rounded-2xl border border-[#EAE6DC] dark:border-[#1E293B] bg-white dark:bg-[#131B29] text-center text-xs text-[#6B675E] dark:text-[#94A3B8]">
                     No service categories found in the database.
                 </div>
             ) : (
@@ -288,15 +289,15 @@ export const CategoriesPage: React.FC = () => {
                         return (
                             <div
                                 key={cat.id}
-                                className={`p-5 rounded-xl border bg-white dark:bg-[#101F30] shadow-xs flex flex-col justify-between transition-all ${
+                                className={`p-5 rounded-2xl border bg-white dark:bg-[#131B29] shadow-2xs flex flex-col justify-between transition-all ${
                                     cat.active
-                                        ? "border-[#E9E5DD] dark:border-[#1E344F] hover:border-[#C6A56B]/40 dark:hover:border-[#C6A56B]/40"
-                                        : "border-[#E9E5DD]/60 dark:border-[#1E344F]/60 bg-[#FAF8F5]/60 dark:bg-[#0A1420]/60 opacity-75"
+                                        ? "border-[#EAE6DC] dark:border-[#1E293B] hover:border-[#C6A56B]/50 dark:hover:border-[#D4AF37]/50"
+                                        : "border-[#EAE6DC]/60 dark:border-[#1E293B]/60 bg-[#FAF8F4]/60 dark:bg-[#0B111A]/60 opacity-75"
                                 }`}
                             >
                                 <div>
                                     <div className="flex items-start justify-between gap-3">
-                                        <div className="w-12 h-12 rounded-xl bg-[#C6A56B]/15 dark:bg-[#C6A56B]/20 text-[#9E7F46] dark:text-[#E0C797] flex items-center justify-center shrink-0">
+                                        <div className="w-12 h-12 rounded-xl bg-[#FAF1DA] dark:bg-[#D4AF37]/20 text-[#9E7F46] dark:text-[#E2B94B] border border-[#EDE0C2] dark:border-[#D4AF37]/35 flex items-center justify-center shrink-0">
                                             <IconComp className="w-6 h-6" />
                                         </div>
                                         <div className="flex items-center gap-2">
@@ -309,7 +310,7 @@ export const CategoriesPage: React.FC = () => {
                                                     )
                                                 }
                                                 disabled={isBusy}
-                                                className="text-[#9E7F46] dark:text-[#E0C797] hover:opacity-80 transition-opacity disabled:opacity-50"
+                                                className="text-[#B69348] hover:opacity-80 transition-opacity disabled:opacity-50"
                                                 title={
                                                     cat.active
                                                         ? "Deactivate Category"
@@ -319,53 +320,53 @@ export const CategoriesPage: React.FC = () => {
                                                 {cat.active ? (
                                                     <ToggleRight className="w-7 h-7 text-[#16A34A] dark:text-[#4ADE80]" />
                                                 ) : (
-                                                    <ToggleLeft className="w-7 h-7 text-[#83918D]" />
+                                                    <ToggleLeft className="w-7 h-7 text-[#8C877E] dark:text-[#94A3B8]" />
                                                 )}
                                             </button>
                                         </div>
                                     </div>
 
                                     <div className="mt-4">
-                                        <h3 className="font-headline font-bold text-base text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
+                                        <h3 className="font-bold tracking-tight text-base text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
                                             {cat.name}
                                             {cat.active ? (
-                                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#DCFCE7] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80]">
+                                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#E6F4EC] dark:bg-[#16A34A]/20 text-[#16A34A] dark:text-[#4ADE80]">
                                                     ACTIVE
                                                 </span>
                                             ) : (
-                                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#F2EFE9] dark:bg-[#182C43] text-[#576561] dark:text-[#B3C1BD]">
+                                                <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#F2EFE9] dark:bg-[#192336] text-[#6B675E] dark:text-[#94A3B8]">
                                                     DISABLED
                                                 </span>
                                             )}
                                         </h3>
-                                        <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-1.5 leading-relaxed">
+                                        <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-1.5 leading-relaxed">
                                             {cat.description}
                                         </p>
                                     </div>
                                 </div>
 
-                                <div className="mt-5 pt-4 border-t border-[#E9E5DD] dark:border-[#1E344F] flex items-center justify-between text-xs">
+                                <div className="mt-5 pt-4 border-t border-[#EAE6DC] dark:border-[#1E293B] flex items-center justify-between text-xs">
                                     <div>
-                                        <span className="text-[#83918D] block text-[10px] uppercase font-semibold">
+                                        <span className="text-[#8C877E] dark:text-[#94A3B8] block text-[10px] uppercase font-semibold">
                                             Base Tariff
                                         </span>
-                                        <span className="font-bold text-[#9E7F46] dark:text-[#E0C797] font-mono text-sm">
+                                        <span className="font-bold tabular-nums text-[#9E7F46] dark:text-[#E2B94B] font-mono text-sm">
                                             ₹{cat.startingPrice.toLocaleString("en-IN")}
                                         </span>
                                     </div>
                                     <div className="text-center">
-                                        <span className="text-[#83918D] block text-[10px] uppercase font-semibold">
+                                        <span className="text-[#8C877E] dark:text-[#94A3B8] block text-[10px] uppercase font-semibold">
                                             Providers
                                         </span>
-                                        <span className="font-semibold text-[#101F30] dark:text-[#F8F6F1]">
+                                        <span className="font-semibold text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {cat.providersCount} Active
                                         </span>
                                     </div>
                                     <div className="text-right">
-                                        <span className="text-[#83918D] block text-[10px] uppercase font-semibold">
+                                        <span className="text-[#8C877E] dark:text-[#94A3B8] block text-[10px] uppercase font-semibold">
                                             Catalogue
                                         </span>
-                                        <span className="font-medium text-[#101F30] dark:text-[#F8F6F1]">
+                                        <span className="font-medium text-[#1C1B18] dark:text-[#F8FAFC]">
                                             {cat.servicesCount} Service
                                             {cat.servicesCount === 1 ? "" : "s"}
                                         </span>
@@ -379,21 +380,21 @@ export const CategoriesPage: React.FC = () => {
 
             {/* Add Category Modal */}
             {isAddModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A1420]/65 dark:bg-[#0A1420]/80 backdrop-blur-xs animate-in fade-in duration-200">
-                    <div className="rounded-xl bg-white dark:bg-[#101F30] border border-[#E9E5DD] dark:border-[#1E344F] shadow-xl max-w-md w-full overflow-hidden transition-colors">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C1B18]/55 backdrop-blur-xs animate-in fade-in duration-200">
+                    <div className="rounded-2xl bg-white dark:bg-[#131B29] border border-[#EAE6DC] dark:border-[#1E293B] shadow-xl max-w-md w-full overflow-hidden transition-colors">
                         <div className="p-6">
-                            <h3 className="font-headline text-base font-bold text-[#101F30] dark:text-[#F8F6F1] flex items-center gap-2">
-                                <Layers className="w-5 h-5 text-[#C6A56B]" />
+                            <h3 className="tracking-tight text-base font-bold text-[#1C1B18] dark:text-[#F8FAFC] flex items-center gap-2">
+                                <Layers className="w-5 h-5 text-[#B69348]" />
                                 Add New Skill Category
                             </h3>
-                            <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-1">
+                            <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-1">
                                 Expand NEXORA's on-demand local services
                                 catalogue
                             </p>
 
                             <div className="mt-4 space-y-3">
                                 <div>
-                                    <label className="block text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    <label className="block text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                         Trade Category Title *
                                     </label>
                                     <input
@@ -403,12 +404,12 @@ export const CategoriesPage: React.FC = () => {
                                         onChange={(e) =>
                                             setNewCategoryName(e.target.value)
                                         }
-                                        className="w-full px-3 py-2 text-xs md:text-sm rounded-lg bg-white dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] dark:focus:border-[#C6A56B] focus:outline-hidden"
+                                        className="w-full px-3 py-2 text-xs md:text-sm rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] dark:focus:border-[#C6A56B] focus:outline-hidden"
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    <label className="block text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                         Base Visiting / Inspection Fee (₹) *
                                     </label>
                                     <input
@@ -419,12 +420,12 @@ export const CategoriesPage: React.FC = () => {
                                         onChange={(e) =>
                                             setNewBasePrice(e.target.value)
                                         }
-                                        className="w-full px-3 py-2 text-xs md:text-sm rounded-lg bg-white dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] dark:focus:border-[#C6A56B] focus:outline-hidden font-mono"
+                                        className="w-full px-3 py-2 text-xs md:text-sm rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] dark:focus:border-[#C6A56B] focus:outline-hidden font-mono"
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    <label className="block text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                         Micro-Services (comma-separated)
                                     </label>
                                     <input
@@ -434,12 +435,12 @@ export const CategoriesPage: React.FC = () => {
                                         onChange={(e) =>
                                             setNewSubcategories(e.target.value)
                                         }
-                                        className="w-full px-3 py-2 text-xs md:text-sm rounded-lg bg-white dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] dark:focus:border-[#C6A56B] focus:outline-hidden"
+                                        className="w-full px-3 py-2 text-xs md:text-sm rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] dark:focus:border-[#C6A56B] focus:outline-hidden"
                                     />
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-[#101F30] dark:text-[#F8F6F1] mb-1">
+                                    <label className="block text-xs font-semibold text-[#1C1B18] dark:text-[#F8FAFC] mb-1">
                                         Service Scope &amp; Deliverables *
                                     </label>
                                     <textarea
@@ -449,24 +450,24 @@ export const CategoriesPage: React.FC = () => {
                                         onChange={(e) =>
                                             setNewDesc(e.target.value)
                                         }
-                                        className="w-full px-3 py-2 text-xs md:text-sm rounded-lg bg-white dark:bg-[#182C43] border border-[#E9E5DD] dark:border-[#1E344F] text-[#101F30] dark:text-[#F8F6F1] focus:border-[#C6A56B] dark:focus:border-[#C6A56B] focus:outline-hidden resize-none"
+                                        className="w-full px-3 py-2 text-xs md:text-sm rounded-xl bg-[#FAF8F4] dark:bg-[#0B111A] border border-[#EAE6DC] dark:border-[#1E293B] text-[#1C1B18] dark:text-[#F8FAFC] focus:border-[#C6A56B] dark:focus:border-[#C6A56B] focus:outline-hidden resize-none"
                                     />
                                 </div>
                             </div>
                         </div>
 
-                        <div className="p-4 border-t border-[#E9E5DD] dark:border-[#1E344F] bg-[#FAF8F5] dark:bg-[#0A1420] flex items-center justify-end gap-3">
+                        <div className="p-4 border-t border-[#EAE6DC] dark:border-[#1E293B] bg-[#FAF8F4] dark:bg-[#0B111A] flex items-center justify-end gap-3">
                             <button
                                 onClick={() => setIsAddModalOpen(false)}
                                 disabled={isCreating}
-                                className="px-4 py-2 rounded-lg text-xs font-semibold border border-[#E9E5DD] dark:border-[#1E344F] text-[#576561] dark:text-[#B3C1BD] hover:bg-[#E9E5DD] dark:hover:bg-[#182C43] transition-colors disabled:opacity-50"
+                                className="px-4 py-2 rounded-xl text-xs font-semibold border border-[#EAE6DC] dark:border-[#1E293B] text-[#6B675E] dark:text-[#94A3B8] hover:bg-[#F2EFE9] dark:hover:bg-[#1C273A] transition-colors disabled:opacity-50"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={handleAddCategory}
                                 disabled={isCreating}
-                                className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#101F30] hover:bg-[#182C43] text-white dark:bg-[#C6A56B] dark:hover:bg-[#E0C797] dark:text-[#101F30] transition-colors disabled:opacity-60"
+                                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#1C1B18] hover:bg-[#2E2C27] dark:bg-[#D4AF37] dark:hover:bg-[#E2B94B] text-white dark:text-[#0B111A] transition-colors disabled:opacity-60"
                             >
                                 {isCreating ? "Creating..." : "Create Category"}
                             </button>

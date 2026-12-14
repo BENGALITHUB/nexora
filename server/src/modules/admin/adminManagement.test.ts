@@ -168,6 +168,7 @@ describe("Admin Management Controller & Models", () => {
                 cancellation: { freeCancellationWindowMinutes: 15 },
                 locations: { supportedDistricts: [] },
                 notifications: { otpExpiryMinutes: 5 },
+                ongoingEnquiries: { enabled: true, defaultExpiryDays: 7, maxExtensions: 3 },
                 save: vi.fn().mockResolvedValue(true),
             };
             vi.spyOn(PlatformPreferencesModel, "findOne").mockResolvedValue(mockPrefs as never);
@@ -183,6 +184,11 @@ describe("Admin Management Controller & Models", () => {
                         settlementCycle: "weekly",
                         instantPayoutFeePercent: 2,
                     },
+                ongoingEnquiries: {
+                    enabled: false,
+                    defaultExpiryDays: 14,
+                    maxExtensions: 2,
+                },
                 },
             } as any;
             const res = {
@@ -193,6 +199,11 @@ describe("Admin Management Controller & Models", () => {
             await updateAdminPlatformPreferences(req, res);
 
             expect(mockPrefs.commission.standardCommissionPercent).toBe(12);
+            expect(mockPrefs.ongoingEnquiries).toEqual({
+                enabled: false,
+                defaultExpiryDays: 14,
+                maxExtensions: 2,
+            });
             expect(mockPrefs.save).toHaveBeenCalled();
             expect(res.status).toHaveBeenCalledWith(200);
         });

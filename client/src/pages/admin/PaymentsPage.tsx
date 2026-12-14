@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { AdminHeaderBanner } from "../../components/admin/AdminHeaderBanner";
 import {
     paymentSummaryCards,
     mockTransactions,
@@ -39,15 +40,17 @@ export const PaymentsPage: React.FC = () => {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div>
-                <h1 className="text-xl md:text-2xl font-bold font-headline text-[#101F30] dark:text-[#F8F6F1]">
-                    Payments &amp; Transactions Ledger
-                </h1>
-                <p className="text-xs md:text-sm text-[#576561] dark:text-[#B3C1BD] mt-0.5">
-                    Real-time transaction tracking, 10% platform take-rate
-                    calculations, and UPI/Cash reconciliation
-                </p>
-            </div>
+            <AdminHeaderBanner>
+                <div>
+                    <h1 className="text-xl md:text-2xl font-bold tracking-tight text-[#1C1B18] dark:text-[#F8FAFC]">
+                        Payments &amp; Transactions Ledger
+                    </h1>
+                    <p className="text-xs md:text-sm text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
+                        Real-time transaction tracking, 10% platform take-rate
+                        calculations, and UPI/Cash reconciliation
+                    </p>
+                </div>
+            </AdminHeaderBanner>
 
             {/* 6 Summary Stat Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -64,18 +67,18 @@ export const PaymentsPage: React.FC = () => {
             </div>
 
             {/* 10% Commission Economics Banner */}
-            <div className="p-4 rounded-xl border border-[#C6A56B]/30 dark:border-[#C6A56B]/30 bg-[#FAF8F5] dark:bg-[#101F30] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-colors">
+            <div className="p-4 rounded-2xl border border-[#EDE0C2] dark:border-[#D4AF37]/35 bg-[#FAF1DA]/70 dark:bg-[#131B29] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-colors">
                 <div>
-                    <h3 className="font-headline font-bold text-sm text-[#101F30] dark:text-[#F8F6F1]">
+                    <h3 className="font-bold tracking-tight text-sm text-[#1C1B18] dark:text-[#F8FAFC]">
                         NEXORA Standard 10% Marketplace Commission Model
                     </h3>
-                    <p className="text-xs text-[#576561] dark:text-[#B3C1BD] mt-0.5">
+                    <p className="text-xs text-[#6B675E] dark:text-[#94A3B8] mt-0.5">
                         Example: On a ₹500 job, ₹50 is retained as platform
                         commission, and ₹450 is automatically disbursed to the
                         provider's bank account.
                     </p>
                 </div>
-                <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#101F30] text-white dark:bg-[#C6A56B] dark:text-[#101F30] shrink-0 shadow-xs">
+                <span className="px-3 py-1 rounded-full text-xs font-bold tabular-nums bg-[#1C1B18] text-white dark:bg-[#D4AF37] dark:text-[#0B111A] shrink-0 shadow-2xs">
                     10% Flat Model Locked
                 </span>
             </div>

@@ -191,6 +191,24 @@ describe("Admin Management API & Client Integrations", () => {
     });
 
     it("renders AdminSidebar with admin avatar image when provided", () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn().mockResolvedValue({
+                ok: true,
+                json: async () => ({
+                    success: true,
+                    data: {
+                        customers: 0,
+                        providers: 0,
+                        kycPending: 0,
+                        liveServiceRequests: 0,
+                        pendingManpower: 0,
+                        openComplaints: 0,
+                    },
+                }),
+            })
+        );
+
         const adminWithPhoto = {
             id: "adm-100",
             fullName: "Monidip Mukherjee",

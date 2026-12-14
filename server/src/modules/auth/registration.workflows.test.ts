@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { registerCustomer, registerProvider } from "./registration.controller.js";
-import { UserModel } from "../users/user.model.js";
+import { UserModel, resolveProviderDisplayName } from "../users/user.model.js";
 import { OtpChallengeModel } from "./otpChallenge.model.js";
 import { SavedAddressModel } from "../customers/customer.model.js";
 import { ProviderNotificationModel } from "../providers/provider.model.js";
@@ -31,7 +31,8 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
 
     const validProviderInput = {
         challengeId: "22222222-2222-4222-8222-222222222222",
-        fullName: "Biswajit Roy",
+        organizationName: "ABC Home Services",
+        authorizedContactPerson: "Biswajit Roy",
         email: "biswajit.roy@example.com",
         mobile: "9832145678",
         address: "Station Road, Ward 7, College Para",
@@ -39,8 +40,11 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
         district: "Cooch Behar",
         city: "Dinhata",
         pinCode: "736135",
-        mainCategory: "Electrician",
-        additionalCategories: ["Plumber"],
+        workingAddress: "Station Road, Dinhata, West Bengal",
+        latitude: 26.1336,
+        longitude: 89.4694,
+        travelRadiusKm: 15,
+        serviceCategoryIds: ["cat-electrician", "cat-plumber"],
         skills: ["Wiring", "Inverter Repair"],
         yearsExperience: 5,
         serviceArea: "Dinhata Subdivision",
@@ -95,9 +99,10 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
                 fullName: "Aarav Sharma",
                 mobile: "9876543210",
                 role: "customer",
-                status: "pending",
-                accountStatus: "pending",
-                approvalStatus: "pending",
+                status: "active",
+                accountStatus: "active",
+                approvalStatus: "approved",
+                activationSource: "automatic",
                 emailVerified: true,
                 emailVerifiedAt: new Date(),
                 phoneVerified: false,
@@ -107,6 +112,7 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
             const savedAddressCreate = vi
                 .spyOn(SavedAddressModel, "create")
                 .mockResolvedValue({} as never);
+            vi.spyOn(emailService, "sendAccountActivation").mockResolvedValue(true);
 
             const req = {
                 body: { data: validCustomerInput },
@@ -118,25 +124,26 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
             };
 
             await registerCustomer(req as never, res as never);
-            expect(emailService.queueAccountEmail).toHaveBeenCalledOnce();
-            expect(emailService.queueAccountEmail).toHaveBeenCalledWith(
-                expect.objectContaining({ role: "customer" }),
-                "receipt"
+            expect(emailService.sendAccountActivation).toHaveBeenCalledOnce();
+            expect(emailService.sendAccountActivation).toHaveBeenCalledWith(
+                expect.objectContaining({ role: "customer" })
             );
 
             expect(res.status).toHaveBeenCalledWith(201);
             expect(res.json).toHaveBeenCalledWith(
                 expect.objectContaining({
                     success: true,
-                    message: "Registration submitted successfully. Your account is awaiting administrator approval.",
-                    data: {
+                    message: expect.stringContaining("account is active"),
+                    data: expect.objectContaining({
+                        activated: true,
+                        emailSent: true,
                         user: expect.objectContaining({
                             email: "aarav.sharma@example.com",
                             role: "customer",
-                            status: "pending",
+                            status: "active",
                             emailVerified: true,
                         }),
-                    },
+                    }),
                 })
             );
             expect(savedAddressCreate).toHaveBeenCalledWith(
@@ -145,6 +152,64 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
                     city: "Kolkata",
                     pinCode: "700016",
                     isDefault: true,
+                })
+            );
+        });
+
+        it("persists optional postal fields (postOffice, block, division, region) in user location when provided", async () => {
+            vi.spyOn(UserModel, "exists").mockResolvedValue(null as never);
+            vi.spyOn(OtpChallengeModel, "updateOne").mockResolvedValue({
+                modifiedCount: 1,
+            } as never);
+
+            const userCreate = vi
+                .spyOn(UserModel, "create")
+                .mockResolvedValue({
+                    id: "user_cust_456",
+                    _id: "user_cust_456",
+                    email: "aarav.sharma@example.com",
+                    normalizedEmail: "aarav.sharma@example.com",
+                    fullName: "Aarav Sharma",
+                    mobile: "9876543210",
+                    role: "customer",
+                    status: "pending",
+                    accountStatus: "pending",
+                    approvalStatus: "pending",
+                    emailVerified: true,
+                    emailVerifiedAt: new Date(),
+                    phoneVerified: false,
+                } as never);
+            vi.spyOn(SavedAddressModel, "create").mockResolvedValue({} as never);
+
+            const req = {
+                body: {
+                    data: {
+                        ...validCustomerInput,
+                        pinCode: "700001",
+                        postOffice: "Council House Street",
+                        block: "Kolkata",
+                        division: "Kolkata Central",
+                        region: "Calcutta",
+                    },
+                },
+                files: {},
+            };
+            const res = {
+                status: vi.fn().mockReturnThis(),
+                json: vi.fn().mockReturnThis(),
+            };
+
+            await registerCustomer(req as never, res as never);
+            expect(res.status).toHaveBeenCalledWith(201);
+            expect(userCreate).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    location: expect.objectContaining({
+                        pinCode: "700001",
+                        postOffice: "Council House Street",
+                        block: "Kolkata",
+                        division: "Kolkata Central",
+                        region: "Calcutta",
+                    }),
                 })
             );
         });
@@ -306,9 +371,23 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
                 })
             );
 
-            // Verify provider lifecycle status is strictly pending and kycStatus is pending
+            // Verify provider lifecycle status is strictly pending, kycStatus is pending, and organization fields persist
             expect(createdPayload.role).toBe("provider");
+            expect(createdPayload.fullName).toBe("ABC Home Services");
             expect(createdPayload.status).toBe("pending");
+            expect(createdPayload.providerProfile.organizationName).toBe("ABC Home Services");
+            expect(createdPayload.providerProfile.authorizedContactPerson).toBe("Biswajit Roy");
+            expect(createdPayload.providerProfile.serviceCategoryIds).toEqual([
+                "cat-electrician",
+                "cat-plumber",
+            ]);
+            expect(createdPayload.providerProfile.mainCategory).toBe("Electrician");
+            expect(createdPayload.providerProfile.additionalCategories).toEqual(["Plumber"]);
+            expect(createdPayload.providerProfile.travelRadiusKm).toBe(15);
+            expect(createdPayload.providerProfile.coordinates).toEqual({
+                type: "Point",
+                coordinates: [89.4694, 26.1336],
+            });
             expect(createdPayload.providerProfile.kycStatus).toBe("pending");
             expect(notifCreate).toHaveBeenCalledWith(
                 expect.objectContaining({
@@ -316,6 +395,90 @@ describe("Registration Workflows and Mandatory Email Verification", () => {
                     type: "KYC",
                 })
             );
+        });
+
+        it("rejects provider registration when organizationName or authorizedContactPerson is missing", async () => {
+            const reqNoOrg = {
+                body: {
+                    data: {
+                        ...validProviderInput,
+                        organizationName: "",
+                    },
+                },
+                files: {
+                    profilePhoto: [dummyFile],
+                    identityDocument: [dummyFile],
+                },
+            };
+            const reqNoContact = {
+                body: {
+                    data: {
+                        ...validProviderInput,
+                        authorizedContactPerson: "",
+                    },
+                },
+                files: {
+                    profilePhoto: [dummyFile],
+                    identityDocument: [dummyFile],
+                },
+            };
+            const res = {
+                status: vi.fn().mockReturnThis(),
+                json: vi.fn().mockReturnThis(),
+            };
+
+            await expect(
+                registerProvider(reqNoOrg as never, res as never)
+            ).rejects.toMatchObject({ statusCode: 400 });
+
+            await expect(
+                registerProvider(reqNoContact as never, res as never)
+            ).rejects.toMatchObject({ statusCode: 400 });
+        });
+
+        it("rejects provider registration with invalid serviceCategoryIds", async () => {
+            vi.spyOn(UserModel, "exists").mockResolvedValue(null as never);
+            const req = {
+                body: {
+                    data: {
+                        ...validProviderInput,
+                        serviceCategoryIds: ["cat-nonexistent"],
+                    },
+                },
+                files: {
+                    profilePhoto: [dummyFile],
+                    identityDocument: [dummyFile],
+                },
+            };
+            const res = {
+                status: vi.fn().mockReturnThis(),
+                json: vi.fn().mockReturnThis(),
+            };
+
+            await expect(
+                registerProvider(req as never, res as never)
+            ).rejects.toMatchObject({
+                statusCode: 400,
+                code: "INVALID_SERVICE_CATEGORIES",
+            });
+        });
+
+        it("resolves legacy provider display name safely without fabricating organizationName", () => {
+            expect(
+                resolveProviderDisplayName({
+                    role: "provider",
+                    fullName: "Legacy Individual Name",
+                    providerProfile: {},
+                })
+            ).toBe("Legacy Individual Name");
+
+            expect(
+                resolveProviderDisplayName({
+                    role: "provider",
+                    fullName: "Legacy Individual Name",
+                    providerProfile: { organizationName: "ABC Home Services" },
+                })
+            ).toBe("ABC Home Services");
         });
 
         it("rejects client attempts to forge role as admin or auto-approve status", async () => {

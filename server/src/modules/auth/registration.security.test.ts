@@ -35,7 +35,7 @@ describe("registration security", () => {
             json: vi.fn().mockReturnThis(),
         };
         errorHandler(
-            { code: 11000 },
+            { code: 11000, keyPattern: { email: 1 } },
             {} as never,
             response as never,
             vi.fn()

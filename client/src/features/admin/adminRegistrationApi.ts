@@ -4,6 +4,8 @@ export interface RegistrationItem {
     id: string;
     userId: string;
     fullName: string;
+    organizationName?: string;
+    authorizedContactPerson?: string;
     email: string;
     mobile: string;
     role: "customer" | "provider";
@@ -24,16 +26,31 @@ export interface RegistrationItem {
     createdAt: string;
     registeredAt: string;
     approvedAt?: string;
+    activationSource?: "automatic" | "admin" | "migration";
+    activatedAt?: string;
     approvedBy?: { id: string; name: string; email: string } | null;
     rejectedAt?: string;
     rejectedBy?: { id: string; name: string; email: string } | null;
     profilePhoto?: { publicId: string; secureUrl?: string };
     providerProfile?: {
+        organizationName?: string;
+        authorizedContactPerson?: string;
+        serviceCategoryIds?: string[];
         mainCategory?: string;
         additionalCategories?: string[];
         skills?: string[];
+        skillCapabilities?: Array<{
+            skill: string;
+            category?: string;
+            categoryId?: string;
+            verificationStatus: "PENDING_VERIFICATION" | "VERIFIED" | "REJECTED";
+            updatedAt?: string;
+        }>;
+        capabilitiesUpdatedAt?: string | null;
         yearsExperience?: number;
         serviceArea?: string;
+        travelRadiusKm?: number;
+        workingAddress?: string;
         expectedCharges?: number;
         availability?: string;
         isAvailable?: boolean;
@@ -191,6 +208,20 @@ export function decideProviderKyc(
         {
             method: "PATCH",
             body: JSON.stringify({ status, remarks, reason }),
+        }
+    );
+}
+
+export function updateAccountStatus(
+    id: string,
+    action: "suspend" | "reactivate",
+    reason: string
+): Promise<{ id: string; status: string; accountStatus: string }> {
+    return adminApi<{ id: string; status: string; accountStatus: string }>(
+        `/admin/registrations/${id}/status`,
+        {
+            method: "PATCH",
+            body: JSON.stringify({ action, reason }),
         }
     );
 }

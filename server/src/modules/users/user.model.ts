@@ -65,6 +65,11 @@ const userSchema = new Schema(
         rejectionReason: { type: String, trim: true, maxlength: 1000 },
         approvedBy: { type: Schema.Types.ObjectId, ref: "User" },
         approvedAt: { type: Date },
+        activationSource: {
+            type: String,
+            enum: ["automatic", "admin", "migration"],
+        },
+        activatedAt: { type: Date },
         rejectedBy: { type: Schema.Types.ObjectId, ref: "User" },
         rejectedAt: { type: Date },
         underReviewAt: { type: Date },
@@ -89,21 +94,94 @@ const userSchema = new Schema(
             district: { type: String, trim: true, maxlength: 60 },
             city: { type: String, trim: true, maxlength: 80 },
             pinCode: { type: String, trim: true },
+            postOffice: { type: String, trim: true, maxlength: 100 },
+            block: { type: String, trim: true, maxlength: 100 },
+            division: { type: String, trim: true, maxlength: 100 },
+            region: { type: String, trim: true, maxlength: 100 },
             latitude: { type: Number },
             longitude: { type: Number },
         },
         providerProfile: {
+            organizationName: { type: String, trim: true, maxlength: 150 },
+            authorizedContactPerson: { type: String, trim: true, maxlength: 100 },
+            serviceCategoryIds: [String],
             mainCategory: String,
             additionalCategories: [String],
             skills: [String],
+            skillCapabilities: [
+                {
+                    skill: { type: String, required: true, trim: true },
+                    category: { type: String, trim: true },
+                    categoryId: { type: String, trim: true },
+                    verificationStatus: {
+                        type: String,
+                        enum: ["PENDING_VERIFICATION", "VERIFIED", "REJECTED"],
+                        default: "PENDING_VERIFICATION",
+                    },
+                    updatedAt: { type: Date, default: Date.now },
+                    _id: false,
+                },
+            ],
+            capabilitiesUpdatedAt: Date,
             bio: { type: String, trim: true, maxlength: 1000 },
             yearsExperience: Number,
             serviceArea: String,
             workingStart: String,
             workingEnd: String,
+            breakStart: String,
+            breakEnd: String,
+            serviceDays: [String],
+            weeklySchedule: [
+                {
+                    day: {
+                        type: String,
+                        enum: [
+                            "Monday",
+                            "Tuesday",
+                            "Wednesday",
+                            "Thursday",
+                            "Friday",
+                            "Saturday",
+                            "Sunday",
+                        ],
+                        required: true,
+                    },
+                    enabled: { type: Boolean, default: true },
+                    startTime: { type: String, default: "09:00" },
+                    endTime: { type: String, default: "18:00" },
+                    breaks: [
+                        {
+                            id: String,
+                            startTime: { type: String, required: true },
+                            endTime: { type: String, required: true },
+                            label: { type: String, default: "Break" },
+                            _id: false,
+                        },
+                    ],
+                    _id: false,
+                },
+            ],
+            temporaryUnavailablePeriods: [
+                {
+                    id: { type: String, required: true },
+                    date: { type: String, required: true },
+                    fullDay: { type: Boolean, default: true },
+                    startTime: String,
+                    endTime: String,
+                    reason: { type: String, default: "Unavailable" },
+                    _id: false,
+                },
+            ],
             expectedCharges: Number,
             availability: String,
             isAvailable: { type: Boolean, default: true },
+            emergencyJobsEnabled: { type: Boolean, default: false },
+            acceptingOngoingEnquiries: { type: Boolean, default: false },
+            temporaryOffDate: String,
+            travelRadiusKm: Number,
+            workingAddress: String,
+            workingPlaceId: String,
+            workingLocationUpdatedAt: Date,
             supportsGroupManpower: { type: Boolean, default: true },
             coordinates: {
                 type: {
@@ -122,6 +200,7 @@ const userSchema = new Schema(
             bankAccountName: String,
             bankAccountLast4: String,
             bankIfsc: String,
+            bankName: String,
             kycStatus: {
                 type: String,
                 enum: [
@@ -191,19 +270,52 @@ export const UserModel = model("User", userSchema);
 export type UserDocument = InstanceType<typeof UserModel>;
 export type UserFilter = QueryFilter<InferSchemaType<typeof userSchema>>;
 
+export function resolveProviderDisplayName(
+    user:
+        | {
+              role?: string | null;
+              fullName?: string | null;
+              providerProfile?: {
+                  organizationName?: string | null;
+              } | null;
+          }
+        | null
+        | undefined
+): string {
+    if (!user) return "Service Provider";
+    const orgName = user.providerProfile?.organizationName?.trim();
+    if (orgName) return orgName;
+    return user.fullName?.trim() || "Service Provider";
+}
+
 export function toSafeUser(user: UserDocument) {
+    const isProvider = user.role === "provider";
     return {
         id: user.id as string,
         email: user.email as string,
         normalizedEmail:
             user.normalizedEmail || (user.email ? user.email.toLowerCase().trim() : ""),
-        fullName: user.fullName as string,
+        fullName: isProvider
+            ? resolveProviderDisplayName(user)
+            : (user.fullName as string),
+        ...(isProvider
+            ? {
+                  organizationName:
+                      user.providerProfile?.organizationName || undefined,
+                  authorizedContactPerson:
+                      user.providerProfile?.authorizedContactPerson || undefined,
+                  needsOrganizationProfile:
+                      !user.providerProfile?.organizationName?.trim(),
+              }
+            : {}),
         role: user.role as UserRole,
         status: user.status as AccountStatus,
         accountStatus: (user.accountStatus || user.status) as AccountStatus,
         approvalStatus: (user.approvalStatus || (user.role === "admin" ? "approved" : "pending")) as ApprovalStatus,
         rejectionReason: user.rejectionReason,
         approvedAt: user.approvedAt,
+        activationSource: user.activationSource,
+        activatedAt: user.activatedAt,
         rejectedAt: user.rejectedAt,
         emailVerified: Boolean(user.emailVerified),
         emailVerifiedAt: user.emailVerifiedAt,
