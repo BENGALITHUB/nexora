@@ -28,13 +28,13 @@ jobs:
             git reset --hard origin/main
 
             cd ~/app/server
-            if [ -f package-lock.json ]; then npm ci; else npm install; fi
+            npm install
             npm run build
             pm2 restart nexora-api --update-env || pm2 start dist/Server.js --name nexora-api
             pm2 save
 
             cd ~/app/client
-            if [ -f package-lock.json ]; then npm ci; else npm install; fi
+            npm install
             npm run build
             rm -rf /var/www/nexora-client/*
             cp -r dist/* /var/www/nexora-client/
