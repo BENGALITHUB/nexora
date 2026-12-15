@@ -30,8 +30,8 @@ jobs:
       - name: Build client on GitHub runner
         working-directory: client
         env:
-          VITE_API_BASE_URL: http://${{ secrets.EC2_HOST }}/api/v1
-          VITE_SOCKET_URL: http://${{ secrets.EC2_HOST }}
+          VITE_API_BASE_URL: https://nexora.bengalithub.com/api/v1
+          VITE_SOCKET_URL: https://nexora.bengalithub.com
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
         run: |
           npm install
