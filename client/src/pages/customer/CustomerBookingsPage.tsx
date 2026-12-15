@@ -42,7 +42,8 @@ const TABS = [
     { key: "UPCOMING", label: "Upcoming" },
     { key: "IN_PROGRESS", label: "In Progress" },
     { key: "COMPLETED", label: "Completed" },
-    { key: "CANCELLED", label: "Cancelled" },
+    { key: "CANCELLED", label: 
+        "Cancelled" },
 ];
 
 const STATUS_FILTER_OPTIONS = [
