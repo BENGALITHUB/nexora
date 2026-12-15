@@ -1,0 +1,84 @@
+name: CD Deploy to EC2
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build & Deploy to Production (EC2)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Build server on GitHub runner
+        working-directory: server
+        run: |
+          npm install
+          npm run build
+
+      - name: Build client on GitHub runner
+        working-directory: client
+        env:
+          VITE_API_BASE_URL: http://${{ secrets.EC2_HOST }}/api/v1
+          VITE_SOCKET_URL: http://${{ secrets.EC2_HOST }}
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+        run: |
+          npm install
+          npm run build
+
+      - name: Package deploy bundle
+        run: |
+          mkdir -p deploy-bundle
+          cp -r server/dist deploy-bundle/server-dist
+          cp -r client/dist deploy-bundle/client-dist
+          tar -czf deploy-bundle.tar.gz -C deploy-bundle .
+
+      - name: Upload bundle to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "deploy-bundle.tar.gz"
+          target: "/tmp"
+
+      - name: Extract and restart on EC2
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            rm -rf /tmp/nexora-deploy
+            mkdir -p /tmp/nexora-deploy
+            tar -xzf /tmp/deploy-bundle.tar.gz -C /tmp/nexora-deploy
+            rm -f /tmp/deploy-bundle.tar.gz
+
+            cd ~/app
+            git fetch origin main
+            git reset --hard origin/main
+
+            cd ~/app/server
+            npm install --omit=dev
+            rm -rf dist
+            mv /tmp/nexora-deploy/server-dist dist
+            pm2 restart nexora-api --update-env || pm2 start dist/Server.js --name nexora-api
+            pm2 save
+
+            rm -rf /var/www/nexora-client/*
+            cp -r /tmp/nexora-deploy/client-dist/* /var/www/nexora-client/
+            rm -rf /tmp/nexora-deploy
+
+            pm2 status

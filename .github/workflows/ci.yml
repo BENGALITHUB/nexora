@@ -1,0 +1,78 @@
+name: CI Checks
+
+on:
+  push:
+    branches:
+      - development
+  pull_request:
+    branches:
+      - main
+      - development
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-ci:
+    name: Code Quality & Formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Check formatting (Prettier)
+        continue-on-error: true
+        run: |
+          npm ci
+          npm run format:check
+
+      - name: Lint client (ESLint)
+        working-directory: client
+        continue-on-error: true
+        run: |
+          npm install
+          npx eslint .
+
+  server-ci:
+    name: Server Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Install, typecheck and build server
+        working-directory: server
+        run: |
+          npm install
+          npx tsc --noEmit
+          npm run build
+
+      - name: Run server tests
+        working-directory: server
+        continue-on-error: true
+        run: npm test
+
+  client-ci:
+    name: Client Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Install and build client
+        working-directory: client
+        run: |
+          npm install
+          npm run build
+
+      - name: Run client tests
+        working-directory: client
+        continue-on-error: true
+        run: npx vitest run
