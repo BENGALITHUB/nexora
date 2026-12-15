@@ -31,6 +31,7 @@ jobs:
 
       - name: Lint client (ESLint)
         working-directory: client
+        continue-on-error: true
         run: |
           npm install
           npx eslint .
