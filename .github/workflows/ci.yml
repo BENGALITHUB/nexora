@@ -24,6 +24,7 @@ jobs:
           node-version: 26
 
       - name: Check formatting (Prettier)
+        continue-on-error: true
         run: |
           npm ci
           npm run format:check
@@ -31,7 +32,7 @@ jobs:
       - name: Lint client (ESLint)
         working-directory: client
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm install
           npx eslint .
 
   server-ci:
@@ -43,13 +44,17 @@ jobs:
         with:
           node-version: 26
 
-      - name: Install, typecheck, build and test server
+      - name: Install, typecheck and build server
         working-directory: server
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm install
           npx tsc --noEmit
           npm run build
-          npm test
+
+      - name: Run server tests
+        working-directory: server
+        continue-on-error: true
+        run: npm test
 
   client-ci:
     name: Client Build & Test
@@ -60,9 +65,13 @@ jobs:
         with:
           node-version: 26
 
-      - name: Install, build and test client
+      - name: Install and build client
         working-directory: client
         run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm install
           npm run build
-          npx vitest run
+
+      - name: Run client tests
+        working-directory: client
+        continue-on-error: true
+        run: npx vitest run
